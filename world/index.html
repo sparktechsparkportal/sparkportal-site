@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<title>SPARKADE · courtyard preview</title>
+<style>
+  :root { color-scheme: dark; --gold: #f2c14e; --gold-deep: #c98d1e; --navy: #131c3a; --cream: #fff4dc; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #0b0d16; overflow: hidden; }
+  body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--cream); -webkit-tap-highlight-color: transparent; }
+  #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+  /* The stage keeps the picture's own shape. --u is one hundredth of its height, set by the script,
+     so picture, figures, shadows and screen furniture scale together at every window size. */
+  #stage { --u: 9px; position: relative; width: min(100vw, calc(100vh * var(--ar, 1.7778))); aspect-ratio: var(--ar, 1.7778); overflow: hidden; background: #1a1410; }
+  #stage > canvas, #stage > img.layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #target { object-fit: cover; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+  #stage.show-target #target { opacity: 1; }
+  #hud { position: absolute; inset: 0; pointer-events: none; font-size: calc(var(--u) * 2.1); }
+  #wordmark { position: absolute; left: calc(var(--u) * 2.6); top: calc(var(--u) * 2.2); width: calc(var(--u) * 33); height: auto; filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .9) rgba(40, 20, 0, .55)); }
+  #purse { position: absolute; right: calc(var(--u) * 3.2); top: calc(var(--u) * 3.2); display: flex; align-items: center; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * .8) calc(var(--u) * 2.4) calc(var(--u) * .8) calc(var(--u) * 1.6);
+    background: linear-gradient(#1f2b58, #121a38); border: calc(var(--u) * .3) solid var(--gold); border-radius: calc(var(--u) * 6); box-shadow: 0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(15, 8, 0, .45); transform-origin: 80% 50%; }
+  #purse svg { width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); }
+  #purse b { font-size: calc(var(--u) * 3.4); letter-spacing: .02em; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; line-height: 1; }
+  #purse span { font-size: calc(var(--u) * 1.8); opacity: .82; }
+  #who { position: absolute; left: calc(var(--u) * 3); bottom: calc(var(--u) * 3.2); padding: calc(var(--u) * 1) calc(var(--u) * 2); background: rgba(15, 20, 44, .74); border-radius: calc(var(--u) * 1.6); border: calc(var(--u) * .22) solid rgba(242, 193, 78, .6); line-height: 1.28; }
+  #who b { display: block; font-size: calc(var(--u) * 2.5); }
+  #who span { display: block; font-size: calc(var(--u) * 1.75); opacity: .86; }
+  #who i { display: block; font-style: normal; font-size: calc(var(--u) * 1.45); opacity: .62; margin-top: calc(var(--u) * .3); }
+  #bar { position: absolute; right: calc(var(--u) * 3.2); bottom: calc(var(--u) * 3.2); display: flex; gap: calc(var(--u) * 1.4); pointer-events: auto; }
+  #bar button { font: inherit; font-weight: 700; font-size: calc(var(--u) * 2.2); color: #2a1a00; padding: calc(var(--u) * 1.15) calc(var(--u) * 2.6); min-height: 44px; border-radius: calc(var(--u) * 6); border: calc(var(--u) * .28) solid #fff1c4;
+    background: linear-gradient(#ffe08a, var(--gold) 55%, var(--gold-deep)); box-shadow: 0 calc(var(--u) * .45) 0 #8a5a0c, 0 calc(var(--u) * .9) calc(var(--u) * 1.6) rgba(15, 8, 0, .4); cursor: pointer; }
+  #bar button:active { transform: translateY(calc(var(--u) * .3)); box-shadow: 0 calc(var(--u) * .15) 0 #8a5a0c; }
+  #bar button:focus-visible { outline: calc(var(--u) * .4) solid #fff; outline-offset: calc(var(--u) * .3); }
+  #bar button[aria-pressed="true"] { background: linear-gradient(#fffdf2, #ffe9a8); }
+  #bar button.quiet { background: rgba(15, 20, 44, .8); color: var(--cream); border-color: rgba(242, 193, 78, .7); box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 1.4) rgba(15, 8, 0, .35); font-weight: 600; }
+  #toast { position: absolute; left: 50%; top: calc(var(--u) * 3.4); transform: translate(-50%, -180%); opacity: 0; padding: calc(var(--u) * 1.1) calc(var(--u) * 3); border-radius: calc(var(--u) * 6); font-size: calc(var(--u) * 2.9); font-weight: 700; color: #2a1a00;
+    background: linear-gradient(#fff6d6, #ffd766); border: calc(var(--u) * .32) solid #fff; box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 2) rgba(15, 8, 0, .4); white-space: nowrap; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 0 8%; background: #14100c; transition: opacity .6s ease; font-size: calc(var(--u) * 2.6); letter-spacing: .04em; line-height: 1.4; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #stage.bare #hud { display: none; }
+  /* upright phone: furniture stacks at the bottom, clear of the pair */
+  #stage.tall #wordmark { width: calc(var(--u) * 27); }
+  #stage.tall #bar { left: calc(var(--u) * 2.4); right: calc(var(--u) * 2.4); flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.2); bottom: calc(var(--u) * 3); }
+  #stage.tall #bar button { font-size: calc(var(--u) * 2.5); padding: calc(var(--u) * 1.3) calc(var(--u) * 2.6); }
+  #stage.tall #who { left: 50%; transform: translateX(-50%); bottom: calc(var(--u) * 17.5); text-align: center; white-space: nowrap; }
+  #stage.show-target #who, #stage.show-target #purse, #stage.show-target #wordmark { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { #target, #loading { transition: none; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="view" aria-label="A pupil and a baby dragon in the SPARKADE castle courtyard at golden hour"></canvas>
+    <img id="target" class="layer" alt="The World Book target picture for this courtyard" hidden>
+    <div id="hud">
+      <img id="wordmark" src="assets/wordmark.webp" alt="SPARKADE">
+      <div id="purse" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2c14e" stroke="#fff6d6" stroke-width=".8" stroke-linejoin="round" d="M12 1.6l2.5 6.6 6.9.5-5.3 4.5 1.7 6.8L12 16.3 6.2 20l1.7-6.8L2.6 8.7l6.9-.5z"/></svg>
+        <b id="count">12</b><span>Sparkles</span>
+      </div>
+      <div id="toast" role="status"></div>
+      <div id="who"><b>Sample pupil</b><span>Example Otters · Prism Dragon, Hatchling</span><i>Invented preview data. No real pupils or Sparkles.</i></div>
+      <div id="bar">
+        <button id="b-pet" type="button">Pet</button>
+        <button id="b-award" type="button">Give 2 Sparkles</button>
+        <button id="b-hat" type="button" aria-pressed="false">Star Hat</button>
+        <button id="b-target" type="button" class="quiet" aria-pressed="false">Target picture</button>
+      </div>
+    </div>
+    <div id="loading">Opening the castle…</div>
+  </div>
+</div>
+<script type="module" src="world.js?v=007ba497d0"></script>
+</body>
+</html>
