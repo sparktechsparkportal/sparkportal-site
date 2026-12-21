@@ -3,11 +3,6 @@ const tabs=['Avatar','Hair','Clothes','Extras'];
 const pins=['none','star','bow','tiara'], glasses=['none','round','square','sun'];
 const wand='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 12-12 4 4L7 21zM12 8l4 4M4 3v6M1 6h6M19 14v6m-3-3h6M20 2v3m-1.5-1.5h3"/></svg>';
 const reset='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .4 5"/></svg>';
-const poseIcons=[
- '<path d="m7 13-3-6q-1-2 1-2l4 6-3-7q-.4-2 1.6-1.7l4.1 7.5-2-7q.2-1.8 1.9-1l3.1 7.7-.9-5.3q1-1.7 2-.2l2.7 8 1-3q2-2 2.4.1l-1.3 7c-1.4 7.6-10 7.4-13.4 2L3 12q1.5-1.7 4 1Z"/>',
- '<circle cx="15" cy="4" r="2"/><path d="m5 11 3-4 5 1 4 5 4-2M13 8l-3 7 5 2v5m-5-7-3 4H2M1 7h3"/>',
- '<path d="M8 17V6l12-3v11M8 9l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>'
-];
 const choose=arr=>arr[Math.floor(Math.random()*arr.length)];
 export function fittingRoom(root,current,hasPet,trails,B,I){
  let look={...current},tab=0,pictures=[];
@@ -38,8 +33,7 @@ export function fittingRoom(root,current,hasPet,trails,B,I){
   const focus=retain?document.activeElement?.dataset.cmd:null;
   pictures=[];
   root.innerHTML='<div class="studio">'+
-   '<section class="tryOn" aria-label="Avatar preview"><div class="stageSpace"></div><div class="poseDock">'+
-    ['wave','run','dance'].map((k,i)=>B('style:pose:'+k,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+poseIcons[i]+'</svg>'+['Wave','Run','Dance'][i],'poseBtn')).join('')+'</div></section>'+
+   '<section class="tryOn" aria-label="Avatar preview"><div class="stageSpace"></div></section>'+
    '<section class="fittingBook" aria-label="Customize your avatar"><div class="fitHeader"><h1>'+(hasPet?'My avatar':'Create your avatar')+'</h1></div>'+
     '<div class="fitTabs">'+tabs.map((v,i)=>selected('tab:'+i,v,v,'fitTab',tab===i)).join('')+'</div>'+
     '<div class="fitBody">'+options()+'</div>'+

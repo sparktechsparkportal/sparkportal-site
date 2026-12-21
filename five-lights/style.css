@@ -100,14 +100,9 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
 #app[data-page=wardrobe] #scene{top:var(--bar);height:calc(100% - var(--bar));background-position:46% 85%;filter:blur(1.6px);transform:scale(1.016)}
 #app[data-page=wardrobe] #scene:after{background:linear-gradient(to top,#0a174386,transparent 25%),linear-gradient(90deg,#3416370f,transparent 47%,#0c17405e)}
 .studio{position:absolute;inset:var(--bar) 0 0;display:grid;grid-template-columns:1fr min(45%,570px);width:min(95%,1370px);margin:auto;align-items:center;gap:1.6vw;padding:clamp(12px,3.5vh,44px) 1.2vw}
-.tryOn{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;height:100%;width:100%;padding-bottom:2vh}
+.tryOn{display:grid;grid-template-rows:minmax(0,1fr);justify-items:center;height:100%;width:100%;padding-bottom:4vh}
 .stageSpace{width:100%;height:100%}
-.poseDock{display:flex;align-items:center;background:linear-gradient(#1c3866f7,#081936f7);border:1px solid #ffd786;box-shadow:inset 0 0 0 3px #19284b,0 5px 18px #21143459;border-radius:50px;padding:4px 9px}
-.poseBtn{display:flex;align-items:center;justify-content:center;gap:.44em;font-size:clamp(15px,1.3vw,19px);padding:.58em 1em;border-radius:30px;color:#ffefc5}
-.poseBtn svg{width:1.27em;height:1.27em;color:#ffda7a}
-.poseBtn:hover{background:#ffffff1c}
-.poseBtn+.poseBtn{position:relative}
-.poseBtn+.poseBtn:before{position:absolute;content:"";left:0;top:18%;width:1px;height:64%;background:#fff6c85c}
+
 .fittingBook{
  --g:clamp(12px,2.6vh,25px);--brown:#784719;--navy:#172c50;
  pointer-events:auto;position:relative;display:flex;flex-direction:column;gap:var(--g);min-height:0;max-height:100%;
@@ -156,11 +151,11 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
 .fitActions .gold svg{width:1.25em;height:1.25em;stroke-width:2.4}
 .toolBtn{padding:.5em .78em;font-size:clamp(14px,1.26vw,17px);min-height:44px;color:#56380f}.toolBtn svg{width:1.3em}
 .studentFace{width:auto;max-height:clamp(34px,6.5vh,66px);border-radius:10px;filter:drop-shadow(0 2px 3px #070c29)}
-@media (max-width:1000px){.studio{grid-template-columns:1fr 49%}.fittingBook{padding:21px 18px;--g:15px}.fitActions{gap:7px}.poseBtn{padding:.6em .75em}.aTile{font-size:15px}.toolBtn{padding:8px}.fitActions .gold{min-height:45px}.fitTab{font-size:15px}}
+@media (max-width:1000px){.studio{grid-template-columns:1fr 49%}.fittingBook{padding:21px 18px;--g:15px}.fitActions{gap:7px}.aTile{font-size:15px}.toolBtn{padding:8px}.fitActions .gold{min-height:45px}.fitTab{font-size:15px}}
 @media (max-width:865px){.shuffle span{display:none}.toolBtn{padding:.55em;min-width:40px}.extras .aTile span{font-size:13px}.fitGrid{gap:7px}}
 @media(max-width:740px) and (orientation:portrait){
  .studio{inset:var(--bar) 0 0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;width:min(95vw,490px);gap:13px;padding:0 4px 13px}
- .tryOn{padding:0;min-height:0;min-width:0}.poseBtn{font-size:14px;padding:.4em .9em}.poseDock{padding:2px 4px}
+ .tryOn{padding:0;min-height:0;min-width:0}
  .fittingBook{padding:15px 17px;max-height:52dvh;--g:10px;border-radius:22px;min-height:0}
  .fitHeader h1{font-size:23px}.fitTab{min-height:35px;font-size:15px;padding:.33em .1em}
  .fitHeader{gap:10px}.fitHeader:before,.fitHeader:after{width:19px}
@@ -175,12 +170,12 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  .fitActions .gold{padding:.54em .5em;min-height:43px}
  #app[data-page=wardrobe] #scene{background-position:center 67%;height:47dvh}
 }
-@media(max-height:710px) and (orientation:portrait){.studio{gap:8px;padding-bottom:10px}.fittingBook{max-height:51dvh;--g:8px;padding:12px 16px}.fitHeader{display:none}.aTile canvas{max-height:9dvh}.fitTab{min-height:32px}.poseBtn{padding:.35em .85em}}
+@media(max-height:710px) and (orientation:portrait){.studio{gap:8px;padding-bottom:10px}.fittingBook{max-height:51dvh;--g:8px;padding:12px 16px}.fitHeader{display:none}.aTile canvas{max-height:9dvh}.fitTab{min-height:32px}}
 @media(max-height:580px) and (orientation:landscape){
  .studio{padding:10px 4px;grid-template-columns:1fr 50%}.fittingBook{padding:12px 16px;--g:8px;border-radius:16px}
  .fitHeader{display:none}.fitTab{min-height:30px;padding:4px}.aTile canvas{max-height:14dvh}.aTile span{padding:.18em}
  .fitActions .gold,.toolBtn{min-height:33px;font-size:15px;padding:.4em}.aDot{width:35px}
- .fitGroup h3,.palette h3{font-size:15px}.fitGroup,.palette{gap:4px}.poseBtn{padding:.4em .57em;font-size:14px}
+ .fitGroup h3,.palette h3{font-size:15px}.fitGroup,.palette{gap:4px}
 }
 /* Keep tab targets still when the number of options changes. */
 .studio{grid-template-rows:minmax(0,1fr)}
@@ -197,4 +192,102 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  .suits .aTile canvas,.extras .aTile canvas{height:min(10dvh,56px)}
  .suits .aTile{gap:0;padding-top:1px}
  .suits .aTile span{font-size:13px}
+}
+
+/* School entrance and class setup */
+#app[data-page=welcome] #top{display:none}
+#app[data-page=welcome] #ui{overflow:auto;pointer-events:auto}
+#app[data-page=welcome] #scene{background-position:40% 80%}
+#app[data-page=welcome] #scene:after{background:linear-gradient(90deg,#100f2007,#081d4005 35%,#0817376b),linear-gradient(#08265717,transparent 64%,#081e4445)}
+#app[data-page=welcome] #magic{z-index:0}
+.schoolFront{position:relative;margin:auto;width:min(95%,1380px);min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) min(46vw,510px);align-items:center;gap:1vw;padding:clamp(20px,4vh,52px) 2vw}
+.welcomeArt{position:relative;width:100%;height:clamp(260px,77dvh,840px);align-self:center}
+.friends{position:absolute;inset:0;width:100%;height:100%}
+.schoolBook{--ink:#142949;--brown:#744615;--gap:clamp(10px,1.6vh,18px);position:relative;display:flex;flex-direction:column;align-items:stretch;gap:var(--gap);color:var(--ink);padding:clamp(21px,3.5vh,34px) clamp(22px,2.6vw,36px);text-align:center;
+ background:radial-gradient(ellipse at 50% 28%,#fffffa,#fff5da 68%,#ffe7ba);
+ border-radius:32px;border:2px solid #fff1b4;box-shadow:0 0 0 1px #904312,0 0 0 4px #e9b452,0 0 0 5px #76380f,0 14px 42px #160e2c77,inset 0 0 0 3px #fff6d6,inset 0 0 0 5px #d49c496e,inset 0 0 29px #cd831d3d}
+.schoolBook a,.setupGuide a{text-decoration:none;color:inherit;touch-action:manipulation}
+.schoolBook a:focus-visible,.schoolBook button:focus-visible{outline:3px solid #1467b6;outline-offset:2px}
+.schoolBook h1 img{display:block;width:77%;margin:auto;height:clamp(55px,8.3vh,83px);object-fit:contain}
+.schoolLabel{display:flex;align-items:center;justify-content:center;gap:13px;font-size:clamp(13px,1.7vh,16px);text-transform:uppercase;color:var(--brown);letter-spacing:.14em}
+.schoolLabel:before,.schoolLabel:after{content:'';height:1px;background:linear-gradient(90deg,#dfaf6115,#b9823d);flex:1}
+.schoolLabel:after{transform:scaleX(-1)}
+.schoolBook .schoolLink{display:flex;gap:clamp(10px,1vw,18px);align-items:center;padding:clamp(12px,1.95vh,22px) clamp(12px,1.45vw,21px);border-radius:19px;box-shadow:inset 0 1px 0 #fff9,0 3px 0 #091f46,0 5px 9px #4e2d082e;transition:filter .15s,transform .15s}
+.schoolBook .teacherDoor{color:white;background:linear-gradient(#305a9b,#15376c);border:1px solid #12305e}
+.schoolLink span{flex:1;text-align:left}
+.schoolLink b{font:700 clamp(22px,min(3vw,3.35vh),32px)/1.14 var(--heading);letter-spacing:-.03em}
+.schoolBook small{font:700 clamp(14px,min(1.6vw,1.96vh),17px)/1.3 var(--body);display:block}
+.schoolLink small{margin-top:3px}
+.schoolLink svg:first-child{width:clamp(32px,3vw,46px);height:auto}
+.schoolLink svg:last-child{width:1.6em;height:auto}
+.teacherDoor svg{color:#ffe39b}
+.schoolBook .studentDoor{color:#432701;background:linear-gradient(#fff1b5,#ffda71 63%,#f9c556);border:1px solid #cd8f30;box-shadow:inset 0 1px 1px #fff,0 3px 0 #ab6821,0 5px 9px #4e2d082e}
+.schoolLink:hover,.setupGuide a:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.schoolBook .signInHint{font-size:clamp(14px,1.76vh,16px);color:#555968;line-height:1.3}
+.howTo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.howTo button,.projector,.demoLine a{display:flex;gap:.45em;justify-content:center;align-items:center;font-size:clamp(15px,1.36vw,18px)}
+.howTo button{color:#1c3966;border-radius:13px;background:#fffef8;border:1px solid #d6ae70;box-shadow:0 2px #e1bd83;min-height:clamp(44px,6vh,52px)}
+.howTo button:hover{background:white;box-shadow:0 2px #bc7633}
+.howTo svg,.projector svg,.demoLine svg{width:1.21em;height:1.21em}
+.schoolBook .projector,.demoLine a{color:#354b69;min-height:38px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#96816b85;align-self:center}
+.projector:hover,.demoLine a:hover{color:#164a8b;text-decoration-color:currentColor}
+.schoolBook .projector{margin:-5px 0;font-size:clamp(14px,1.8vh,17px)}
+.demoLine{margin-top:2px}
+.demoLine a{font-size:clamp(16px,2vh,19px)}
+.demoLine small{color:#62513b;font-size:clamp(13px,1.64vh,15px)}
+.setupGuide{display:grid;gap:17px}
+.setupGuide ol{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:step;text-align:left;line-height:1.48;font-size:clamp(16px,2.05vh,19px);color:#f6faff}
+.setupGuide li{position:relative;padding-left:2.45em;counter-increment:step}
+.setupGuide li:before{content:counter(step);position:absolute;left:0;top:0;width:1.65em;height:1.65em;display:grid;place-items:center;border:1px solid #dbaf66;color:var(--gold);border-radius:50%;font-size:.91em}
+.setupGuide b{color:#ffe1a1}
+.setupGuide p{color:#cedffa;font-size:15px}
+.setupGuide .gold{color:#291908;margin-bottom:5px}
+.exitDemo{display:flex;align-items:center;gap:.85em;font-size:clamp(14px,1.16vw,19px);color:#fff9df;white-space:nowrap}
+.exitDemo b{order:-1;border:1px solid #ddb667;background:#203c6a;color:#fff2ca;border-radius:40px;padding:.6em 1em}
+.exitDemo span{color:#cbdcff}
+@media(max-width:1000px){.exitDemo{flex-direction:column;gap:1px;font-size:13px}.exitDemo b{padding:.25em .8em}.exitDemo span{font-size:11px}.schoolFront{grid-template-columns:1fr min(50vw,430px);padding-inline:0 1vw}.schoolBook{padding-inline:21px}.schoolBook .schoolLink{gap:10px}.howTo{gap:6px}}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .schoolFront{width:100%;grid-template-columns:min(91vw,460px);justify-content:center;grid-template-rows:1fr auto;gap:0;padding:0 0 max(20px,env(safe-area-inset-bottom))}
+ .welcomeArt{min-height:154px;height:100%;max-height:44dvh}
+ .schoolBook{--gap:clamp(7px,1.18vh,13px);padding:18px 21px 20px;border-radius:25px}
+ .schoolBook h1 img{height:clamp(42px,6.3vh,66px)}
+ .schoolLink b{font-size:clamp(20px,5.8vw,26px)}
+ .schoolLink small{font-size:clamp(12px,3.4vw,15px)}
+ .schoolBook .schoolLink{padding:12px;gap:8px}
+ .schoolLink svg:first-child{width:27px}
+ .schoolLink svg:last-child{width:20px}
+ .howTo button{font-size:clamp(13px,3.7vw,16px)}
+ .schoolBook .signInHint{margin-top:3px}
+ .exitDemo{flex-direction:row;gap:8px;font-size:14px}.exitDemo span{font-size:12px}.exitDemo b{padding:.62em .9em}
+ #app[data-page=welcome] #scene{position:fixed;height:54dvh;background-position:50% 87%}
+ #app[data-page=welcome] #scene:after{background:linear-gradient(transparent 53%,#0b1937)}
+}
+@media(max-height:650px) and (orientation:landscape){
+ .schoolFront{grid-template-columns:1fr clamp(335px,50vw,420px);padding-block:14px}
+ .welcomeArt{height:90dvh;position:sticky;top:5dvh;align-self:start}
+ .schoolBook{--gap:6px;padding:13px 20px}
+ .schoolBook h1 img{height:40px}.schoolLabel{font-size:12px}
+ .schoolBook .schoolLink{padding:8px 12px}.schoolLink b{font-size:20px}
+ .schoolLink svg:first-child{width:25px}.schoolLink svg:last-child{width:18px}
+ .schoolLink small{font-size:13px}.schoolBook .signInHint{font-size:13px}
+ .howTo button{min-height:36px;font-size:14px}
+ .schoolBook .projector{margin:-4px 0 -3px;min-height:30px}
+ .demoLine a{min-height:28px;font-size:15px}
+ .demoLine{margin-top:0}
+ .exitDemo{font-size:12px}.exitDemo b{padding:.15em .65em}
+}
+@media(max-width:360px){
+ .schoolBook{padding-inline:15px}.schoolBook .schoolLink{padding-inline:9px}.schoolLink svg:last-child{display:none}
+ .exitDemo{flex-direction:column;gap:1px}.exitDemo b{padding:.22em .78em}
+ .howTo button{gap:.25em}
+}
+.friends:first-child{transform:scaleX(-1)}
+@media(max-height:425px) and (orientation:landscape){
+ .schoolBook .schoolLink{padding:7px 10px}
+ .schoolBook .schoolLink small{display:none}
+ .schoolBook h1 img{height:34px}
+ .schoolBook .signInHint{font-size:12px}
+ .schoolBook{--gap:5px}
+ .schoolBook .projector{margin:-2px auto}
+ .schoolFront{padding-block:10px}
 }

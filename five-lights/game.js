@@ -1,6 +1,7 @@
 import {createActors,drawFaces} from './cast.js?v=2';
 import {normalizeLook,renderPortrait} from './avatar.js';
-import {fittingRoom} from './fitting.js';
+import {fittingRoom} from './fitting.js?v=3';
+import {schoolDoors,setupGuide} from './entry.js?v=3';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
 const Rules=PointsCore.SPARKADE, pets=Rules.COMPANIONS, care=PointsCore.CARE;
@@ -60,7 +61,7 @@ function close(){modal='';veil.hidden=true;ui.inert=play.inert=topbar.inert=fals
 let audioEl=new Audio(),audioCtx,musicFile='';
 audioEl.loop=true;audioEl.volume=.22;
 function music(){
- if(!db.audio||document.hidden){audioEl.pause();return}
+ if(!db.audio||document.hidden||page==='welcome'){audioEl.pause();return}
  const file=night()?'night':'day'; if(file!==musicFile){musicFile=file;audioEl.src='assets/audio/sparkade-'+file+'.mp3'}
  if(audioEl.paused)audioEl.play().catch(()=>{});
 }
@@ -73,8 +74,9 @@ function chime(kind='tap'){
 }
 function night(){return page==='game'?[1,3,4].includes(activeRoom):page==='select'&&!preview?false:db.night}
 function header(){
+ if(page==='welcome'){topbar.replaceChildren();return}
  let ctrl=R('audio',db.audio?'sound':'mute',db.audio?'Mute sound':'Enable sound')+R('menu','menu','Game menu');
- const emblem=B('home','<img src="assets/wordmark.webp" alt="SPARKADE">','brand','aria-label="SPARKADE home"');
+ const emblem=B('classes','<span>Avatar demo</span><b>‹ Classes</b>','exitDemo','aria-label="Leave demo and return to classes"');
  const tabs=[['home','castle','My Castle'],['companion','paw','Companion'],['wardrobe','hanger','Wardrobe'],['shop','bag','Shop']];
  const normal=emblem+'<nav aria-label="Castle">'+tabs.map(([id,icon,label])=>B(id,I(icon)+label,'navbtn'+(id===page||page==='select'&&id==='home'?' active':''))).join('')+'</nav><div class="rail">'+B('wallet',coin+'<b>'+wallet()+'</b><span>Sparkles</span>','pill','aria-label="Sparkles wallet"')+ctrl+'</div>';
  topbar.innerHTML=page==='game'?'<div class="rail">'+R('map','map','Castle map')+'<h3>'+rooms[activeRoom]+'</h3></div><div id="progress"></div><div class="rail">'+ctrl+'</div>':normal;
@@ -107,7 +109,31 @@ function home(){if(p.pet===null){select();return}change('home');court();setActor
 // Render the movable party independently from the painted locations.
 let configType='',fitting;
 function setActors(t){configType=t;actor=true;engine??=createActors(canvas)}
+let friends, lastGreeting=-1;
+function welcome(){
+ change('welcome');bg('court-day-v2.webp');preview=false;friends=null;lastGreeting=-1;ui.scrollTop=0;
+ ui.innerHTML=schoolDoors(I);
+ const [boy,girl]=ui.querySelectorAll('.friends');
+ friends=[createActors(boy),createActors(girl)];
+ document.title='SPARKADE · Classes and students';
+ welcomeActors(clock);
+}
+function welcomeActors(t){
+ if(t-lastGreeting<.08)return;
+ lastGreeting=t;
+ const area=$('.welcomeArt');
+ if(!area||!friends)return;
+ const {clientHeight:h,clientWidth:w}=area;
+ if(!h||!w)return;
+ const size=Math.min(h*.78,w/2.06,455);
+ const common={night:false,action:'idle',showChild:true,pet:'wolf',stage:1,scene:'wardrobe',size:size/h};
+ friends[0].update({...common,...normalizeLook({base:'girl',outfit:2,pin:'star',skin:1,jacket:'#8e3f51'}),x:.5-.54*size/w,y:.874,showPet:false});
+ friends[0].frame(t+1.8);
+ friends[1].update({...common,...normalizeLook({base:'boy',outfit:1,hairColor:'#171421'}),x:.5-.54*size/w,y:.902,showPet:true});
+ friends[1].frame(t);
+}
 function actors(t){
+ if(page==='welcome'){welcomeActors(t);return}
  if(!engine||!actor)return;
  canvas.style.visibility='visible';
  const ratio=innerWidth/innerHeight, aspect=innerHeight/innerWidth;
@@ -121,7 +147,6 @@ function actors(t){
   v.size=Math.min(rect.height*.782,rect.width/(pair?1.51:1.06),533)/innerHeight;
   v.x=(rect.left+rect.width*.5)/innerWidth-v.size*aspect*(pair?.255:0);
   if(v.action==='idle'&&pair&&t%13>11.5)v.action='pet';
-  if(walk){v.x+=rect.width/innerWidth*.094*Math.sin(t*3.6);v.dx=Math.cos(t*3.6);v.moving=true}
  }else if(configType==='preview'){
   if(v.action==='idle'&&t%12>10.34&&t%12<11.5)v.action='pet';let r=scene.getBoundingClientRect();v.y=(r.top+r.height*.91)/innerHeight;v.size=Math.min(r.height/innerHeight*.76,ratio*.63);v.x=ratio<1.05?.5-v.size*aspect*.26:.36;
  }else if(configType==='lobby'){v={...v,...pos,size:Math.min(.235+(pos.y-.59)*.77,ratio*.59)}}
@@ -327,7 +352,7 @@ function journal(){
  let old=p.journal.slice(0,5);show('Quest journal','<p>'+names[p.id]+' · '+p.clear.length+' of 5 lights restored</p>'+(old.length?old.map(v=>'<div class="entry"><h3>'+rooms[v.i]+'</h3><p class="muted">'+(v.level==='starter'?'Starter':'Explorer')+' · '+v.first+' of 3 right on the first try</p>'+v.errors.map(e=>{let q=LESSONS[v.level][v.i][e];return '<details><summary>'+q.q+'</summary><p>'+q.choices[q.answer]+' · '+q.why+'</p></details>'}).join('')+'</div>').join(''):'<p class="muted">Finish a quest to see which questions to practise again.</p>')+B('menu','Menu','sub'),true)
 }
 function menu(){
- show('Game menu','<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
+ show('Game menu',B('classes',I('book')+'Back to classes')+'<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
 }
 function help(){show('How to play','<div class="stack help"><h3>Make your avatar</h3><p>Open Wardrobe to change your look. Save it, then choose a companion.</p><h3>Find the lights</h3><p>Choose a companion, then tap each glowing object. You can also walk with the arrow keys or WASD. Press Space to jump. Walk up to the castle door to open your map.</p><h3>Open the seals</h3><p>Walk to a glowing ring, tap the answer, or press 1, 2 or 3. A miss costs nothing. Read the clue and try again.</p><h3>Light the castle</h3><p>Open three seals in each place. The five lights unlock the royal celebration. Only teacher awards add Sparkles.</p></div>'+B('menu','Menu','sub'))}
 function walletView(){
@@ -337,7 +362,7 @@ function walletView(){
 function roster(fn,selected,all=false){return '<div class="roster">'+db.players.map((s,i)=>B(fn+':'+i,'<canvas class="studentFace" data-child="'+i+'" width="212" height="160" aria-hidden="true"></canvas>'+names[i]+(fn==='switch'?'<span>'+(s.pet===null?'Choose a pet':pets[s.pet].name)+'</span>':'<span>'+coin+wallet(s)+'</span>'),'skill'+(selected===i?' on':''))).join('')+(all?B('who:5','Whole class','skill'+(selected===5?' on':'')):'')+'</div>'}
 function teacher(){
  let last=db.ledger.at(-1);
- show('Teacher demo','<p class="muted">Practice awards for five sample players on this browser.</p>'+roster('who',teacherIndex,true)+'<div class="sep">Award '+(teacherIndex===5?'the whole class':names[teacherIndex])+'</div><div class="roster awards">'+PointsCore.defaultBehaviours().slice(0,8).map((v,i)=>B('award:'+i,v.label+'<b>+'+v.points+'</b>','skill')).join('')+B('award:9','Off task<b>−1</b>','skill')+'</div><p class="muted">'+(last?last.label+' · '+(last.who===5?'Whole class':names[last.who])+' · '+(last.points>0?'+':'')+last.points:'Choose a player or the whole class.')+'</p><div class="row">'+B('undo','Undo last','sub',last?'':'disabled')+B('close','Done','gold')+'</div>',true,'teacher')
+ show('Teacher demo','<p class="muted">These awards only affect the five sample players.</p>'+B('classes',I('book')+'Go to school sign-in')+roster('who',teacherIndex,true)+'<div class="sep">Award '+(teacherIndex===5?'the whole class':names[teacherIndex])+'</div><div class="roster awards">'+PointsCore.defaultBehaviours().slice(0,8).map((v,i)=>B('award:'+i,v.label+'<b>+'+v.points+'</b>','skill')).join('')+B('award:9','Off task<b>−1</b>','skill')+'</div><p class="muted">'+(last?last.label+' · '+(last.who===5?'Whole class':names[last.who])+' · '+(last.points>0?'+':'')+last.points:'Choose a player or the whole class.')+'</p><div class="row">'+B('undo','Undo last','sub',last?'':'disabled')+B('close','Done','gold')+'</div>',true,'teacher')
 }
 function award(i){
  let v=PointsCore.defaultBehaviours()[i];if(!v)return;
@@ -356,8 +381,10 @@ function choosePlayer(i){
 }
 function trigger(cmd){
  const [action,s,n]=cmd.split(':'),i=Number(s);
- if(db.audio&&action!=='audio'){music();if(!['get','answer','award'].includes(action))chime()}
+ if(page!=='welcome'&&db.audio&&action!=='audio'&&action!=='classes'){music();if(!['get','answer','award'].includes(action))chime()}
  switch(action){
+ case 'guide':setupGuide(s,show);break;
+ case 'classes':location.hash='classes';break;
  case 'pick': choice=i;preview=true;select();animate('wave',.94);break;
  case 'start':start();break;
  case 'level':level=s;start();break;
@@ -373,10 +400,8 @@ function trigger(cmd){
   if(s==='save'){
    p.look=normalizeLook(fitting.look);p.created=true;save();home();chime('yes');
    if(saved)notice('Avatar saved for '+names[p.id]+'!');
-  }else if(s==='pose'){
-    actEnd=0;walk=n==='run';animate(walk?'idle':n,walk?1.74:n==='dance'?1.4:1.1);
   }else{
-    fitting.change(s,n);if(s==='base'||s==='shuffle')animate('wave',1);
+    fitting.change(s,n);
   }
   break;
  case 'equip':if(owned(s)){p.look.hat=s;save();closet();animate('wave')}break;
@@ -409,9 +434,9 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();if(e.altKey||e.metaKey||e.ctrlKey)return;
- if(k==='escape'){if(modal)close();else menu();return}
+ if(k==='escape'){if(modal)close();else if(page!=='welcome')menu();return}
  if(modal){
-  if(k==='tab'){const els=panel.querySelectorAll('button:not(:disabled),summary');if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els[els.length-1].focus()}else if(!e.shiftKey&&document.activeElement===els[els.length-1]){e.preventDefault();els[0].focus()}}
+  if(k==='tab'){const els=panel.querySelectorAll('button:not(:disabled),summary,a[href]');if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els[els.length-1].focus()}else if(!e.shiftKey&&document.activeElement===els[els.length-1]){e.preventDefault();els[0].focus()}}
   return
  }
  if(page==='game'||page==='home'){
@@ -434,5 +459,13 @@ function frame(ms){
 function landing(){
  if(!p.created && p.pet===null)dress('wardrobe');else home()
 }
-if(location.hash==='#avatar')dress('wardrobe');else landing();
+function route(){
+ if(location.hash==='#avatar'||location.hash==='#demo'){
+   friends=null;
+   document.title='SPARKADE · Avatar demo';
+   if(location.hash==='#avatar')dress('wardrobe');else landing();
+ } else welcome();
+}
+window.addEventListener('hashchange',route);
+route();
 requestAnimationFrame(frame);
