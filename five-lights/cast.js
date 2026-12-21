@@ -1,6 +1,8 @@
 // A full-body cel animation system. Each figure shares the same horizon, light, and ground plane.
 const image=name=>{const i=new Image();i.src='assets/'+name+'.png';return i};
 import {kidCell} from './avatar.js';
+import {dressCompanion,petLift,petMood} from './companion-art.js';
+const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const critters=image('pets');
 let elders;
 const ids=['dragon','wolf','sunbird','otter','grove'];
@@ -44,17 +46,21 @@ function ellipse(g,x,y,s,d,alpha){
  const grad=g.createRadialGradient(0,0,0,0,0,1);
  grad.addColorStop(0,'rgba(40,16,32,'+alpha+')');grad.addColorStop(.55,'rgba(38,15,35,'+alpha*.5+')');grad.addColorStop(1,'rgba(48,12,32,0)');g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore()
 }
-function sprite(g,tile,x,y,scale,anchor,base,flip,jump,night,reflection,shadow=1){
+function sprite(g,tile,x,y,scale,anchor,base,flip,jump,night,reflection,shadow=1,details){
  if(!tile)return;
  const w=tile.width*scale,h=tile.height*scale,u=anchor*scale,v=base*scale;
+ function draw(reflected=false){
+  g.drawImage(tile,-u,-v,w,h);
+  if(details){g.save();g.translate(-u,-v);g.scale(scale,scale);details(g,reflected);g.restore()}
+ }
  g.save();g.translate(x,y);
  // Ground reflection fades away from the boots. A drifting second shadow would make the feet look loose.
- if(reflection&&!jump){g.save();g.scale(flip?-1:1,-.42);g.globalAlpha=.14;g.drawImage(tile,-u,-v,w,h);g.restore()}
+ if(reflection&&!jump){g.save();g.scale(flip?-1:1,-.42);g.globalAlpha=.14;draw(true);g.restore()}
  ellipse(g,w*.10,1,w*.62,min(h*.074,w*.14),.49*shadow);
  ellipse(g,0,-1,w*.41,min(h*.043,w*.065),.72*shadow);
  g.save();g.translate(0,-jump);g.scale(flip?-1:1,1);
- 
- g.drawImage(tile,-u,-v,w,h);
+
+ draw();
  g.restore();g.restore()
 }
 function magicEgg(g,x,y,size,id,t){
@@ -76,19 +82,55 @@ function charm(g,t,x,y,h,id){
   g.restore()
  }g.restore()
 }
+const bounds=[[[31,13,223,222],[331,12,201,223],[604,12,190,222],[878,34,220,200],[1156,18,203,218]],[[31,262,234,236],[321,263,221,235],[591,263,220,234],[855,282,257,214],[1149,263,226,235]],[[25,525,247,242],[314,529,224,239],[568,528,240,240],[858,546,252,220],[1143,527,242,240]],[[21,796,256,293],[307,807,236,283],[556,794,257,295],[839,816,268,271],[1124,797,269,293]]];
 function grown(id,stage){
  elders??=image('grown');
- const bounds=[[[31,13,223,222],[331,12,201,223],[604,12,190,222],[878,34,220,200],[1156,18,203,218]],[[31,262,234,236],[321,263,221,235],[591,263,220,234],[855,282,257,214],[1149,263,226,235]],[[25,525,247,242],[314,529,224,239],[568,528,240,240],[858,546,252,220],[1143,527,242,240]],[[21,796,256,293],[307,807,236,283],[556,794,257,295],[839,816,268,271],[1124,797,269,293]]];
  const [x,y,w,h]=bounds[stage-2][id];
  return frame(elders,[x-4,y-4,w+8,h+8],'adult'+id+':'+stage)
+}
+function detailsFor(id,stage,row,gear,t,pat,age){
+ const [x,y]=stage===1?frames[row][id]:bounds[stage-2][id],pad=stage===1?2:4;
+ return (g,reflected)=>{
+  g.translate(pad-x,pad-y);
+  dressCompanion(g,id,stage,row,gear);
+  if(!reflected&&t!=null)petMood(g,id,stage,row,gear?.personality,t,pat,age)
+ }
+}
+const portraitRequests=new WeakMap();
+const speciesId=pet=>Number.isInteger(pet)&&ids[pet]?pet:max(0,ids.indexOf(pet));
+const stageOf=value=>limit(Math.floor(Number(value??1))||0,0,5);
+// Render at the supplied pixel size, even if the canvas has no CSS layout.
+// A previous image load must never replace a more recently selected outfit.
+export function drawPetPortrait(canvas,pet,stage=1,petGear={}){
+ const g=canvas.getContext('2d'),id=speciesId(pet),w=canvas.width,h=canvas.height;
+ stage=stageOf(stage);
+ portraitRequests.delete(canvas);
+ g.clearRect(0,0,w,h);
+ if(stage===0){magicEgg(g,w/2,h*.95,min(w,h)*.87,id,0);return}
+ const tile=stage===1?petCell(id,0):grown(id,stage);
+ if(!tile){
+  const src=stage===1?critters:elders;
+  if(src.complete)return;
+  const render=()=>{if(portraitRequests.get(canvas)===render)drawPetPortrait(canvas,pet,stage,petGear)};
+  portraitRequests.set(canvas,render);src.addEventListener('load',render,{once:true});return
+ }
+ const margin=petGear?.style==='crown'?.12:.035;
+ const k=min(w*.94/tile.width,h*(.96-margin)/tile.height);
+ g.save();g.imageSmoothingQuality='high';
+ g.translate((w-tile.width*k)/2,(h-tile.height*k)/2+h*(margin-.035)/2);g.scale(k,k);
+ g.drawImage(tile,0,0);detailsFor(id,stage,0,petGear)(g);g.restore()
 }
 export function createActors(canvas){
  const g=canvas.getContext('2d');let c,prev=0,start=0,lastAction='',stride=0,petX=0,petY=0,stamp='',face=1;
  function paint(t){
-  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=min(2,devicePixelRatio||1);
+  if(!c)return;
+  const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;
+  const dpr=canvas.clientWidth&&canvas.clientHeight?min(2,globalThis.devicePixelRatio||1):1;
+  const still=reduced?.matches||c.reducedMotion;
+  if(!w||!h)return;
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.imageSmoothingQuality='high';
-  const dt=limit(t-prev,0,.12);prev=t;let x=c.x*w,y=c.y*h,s=c.size*h,id=ids.indexOf(c.pet);
+  const dt=limit(t-prev,0,.12);prev=t;let x=c.x*w,y=c.y*h,s=c.size*h,id=speciesId(c.pet);
   if(lastAction!==c.action){start=t;lastAction=c.action}
   const age=t-start,cheer=c.action==='dance',wave=c.action==='wave',pat=c.action==='pet',jump=c.action==='jump',running=c.moving;
   if(running){stride+=dt*11.8;if(abs(c.dx)>.15)face=c.dx<0?-1:1}else face=1;
@@ -102,17 +144,18 @@ export function createActors(canvas){
   }else if(pat)cursor=3;
   else if(wave)cursor=2;
   else if((t+1.2)%4.85<.14)cursor=1;
+  if(still){cursor=pat?3:wave?2:0;lift=0}
   const reflection=['select','home','wardrobe'].includes(c.scene);
-  const stage=c.stage,spacing=(stage>1?.62:.524);
+  const stage=stageOf(c.stage),spacing=(stage>1?.62:.524);
   if(c.showPet){
    const destination=min(w-s*.264,x+(c.showChild?s*(spacing+(running?.162:0)-(pat?.024:0)):0));
    const key=c.scene+id+stage+c.showChild;
    if(key!==stamp||Math.abs(destination-petX)>s*1.7||!c.showChild||!c.playing){petX=destination;petY=y;stamp=key}
-   const follow=1-exp(-dt*15);
+   const follow=still?1:1-exp(-dt*15);
    petX+=(destination-petX)*follow;petY+=(y-petY)*follow;
-   if(stage===0)magicEgg(g,petX,petY,s,id,t);
+   if(stage===0)magicEgg(g,petX,petY,s,id,still?0:t);
    else{
-    let r=running?1:(cheer||pat||jump||wave&&age>.4)?2:0;
+    let r=running?(still?0:1):(cheer||pat||jump||wave&&age>.4)?2:0;
     let tile=stage===1?petCell(id,r):grown(id,stage);
     if(tile){
      let intended=s*(c.showChild?[0,.56,.60,.68,.714,.78][stage]:1);
@@ -120,14 +163,17 @@ export function createActors(canvas){
      const factor=min(intended/tile.height,(c.showChild?(stage>1?.842:r===1?.748:.633)*s:s*1.17)/tile.width);
      let hop=running?.092*s*bounce((t*3.08)%1):cheer?.115*s*bounce((age*1.72)%1):jump?.097*s*bounce(age/.6):0;
      if(id===2&&running)hop+=s*.085;
-     sprite(g,tile,petX,petY,factor,tile.width*.5,tile.height-3,running&&face>0,hop,c.night,reflection,max(.51,1-hop/s*2))
+     if(still)hop=0;
+     else if(!running&&!cheer&&!jump&&!wave)hop+=tile.height*factor*petLift(id,c.petGear?.personality,t,pat,age);
+     const details=detailsFor(id,stage,r,c.petGear,still||running||cheer||jump||wave?null:t,pat,age);
+     sprite(g,tile,petX,petY,factor,tile.width*.5,tile.height-3,running&&face>0,hop,c.night,reflection,max(.51,1-hop/s*2),details)
     }
    }
   }
   if(c.showChild){
    const {tile,pin,feet}=kidCell(c,cursor);
    if(tile)sprite(g,tile,x,y,s/348,pin,feet,face<0,lift,c.night,reflection,cursor===8?.45:1);
-   charm(g,t,x,y,s,c.hat)
+   if(!still)charm(g,t,x,y,s,c.hat)
   }
  }
  return {update(v){c=v},frame:paint}
