@@ -1,3 +1,4 @@
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=8';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
   const el=document.createElement(tag)
@@ -20,7 +21,7 @@ const safeStudent=s=>{
   return {studentId,name,creature,active,points,peak,balance,look,avatarV2,wear,pet,companion,market:gear,mood,care,order}
 }
 
-export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,portrait,editLook}){
+export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook}){
   const main=box('main'),dialog=node('dialog','modal'),notice=box('notice')
   const logo=Object.assign(node('img','logo'),{src:'assets/wordmark.webp',alt:'SPARKADE'})
   const top=box('top',logo,btn('My classes',()=>load()),btn('Sign out',logout,'quiet'))
@@ -86,15 +87,28 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(id&&d.cls?.classId!==id)throw Error()
     return d
   }
-  function load(id,mode,success=''){
-    return work(()=>refresh(id,mode,success),'Opening your classes…')
+  function load(id,mode,success='',code=''){
+    return work(()=>refresh(id,mode,success,code),'Opening your classes…')
   }
-  async function refresh(id,mode,success=''){
+  async function refresh(id,mode,success='',code=''){
     close()
     status('Opening your classes…')
-    try{data=await fetchData(id)}
+    try{
+      let response=await fetchData(id)
+      if(code){
+        const matches=response.classes.filter(c=>classCode(c.code)===code)
+        if(matches.length===1){
+          const target=matches[0].classId
+          if(response.cls?.classId!==target)response=await fetchData(target)
+          if(response.cls?.classId!==target||classCode(response.cls.code)!==code)throw Error()
+          id=target
+        }else success='Could not match '+code+'. Choose an active class below.'
+      }
+      data=response
+      syncShortcuts(data.classes)
+    }
     catch{
-      main.replaceChildren(btn('Try again',()=>load(id,mode,success),'gold'))
+      main.replaceChildren(btn('Try again',()=>load(id,mode,success,code),'gold'),btn('All classes',()=>load()))
       status(success?'Saved. Reopen the class to see the update.':'Could not load your classes. Check your connection and sign-in.',true)
       return
     }
@@ -104,6 +118,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     picked.clear()
     multi=false
     shell.scrollTop=0
+    shell.classList.toggle('tb-list',!cls)
     if(cls)board()
     else classes(mode)
     if(mode==='add-class'||(!data.classes.length&&mode==='add-students'))addClass()
@@ -129,15 +144,15 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     },'Opening the castle…')
   }
   function classes(mode){
-    const adding=mode==='add-students'
-    main.replaceChildren(row(node('h1','','My classes'),btn('Add a class',addClass,'gold')),
-      text(adding?'Choose which class needs new students.':'Choose a class to give points or open its castle.'),
-      box('classes',...data.classes.map(({classId:id,code,name,students})=>{
-        const label=box('class-title',node('h2','',code),text(name&&name!==code?name+' · '+count(students):count(students)))
-        return box('class',btn(label,()=>load(id,adding?mode:null),'cover'),
-          row(btn(adding?'Add students':'View class',()=>load(id,adding?mode:null),'gold'),btn('Open castle',()=>castle(id))))
-      })))
-    if(!data.classes.length)main.append(box('empty','Add your first class to get started.'))
+    const adding=mode==='add-students',list=data.classes
+    const tools={
+      logout,addClass,adding,
+      refresh:()=>load(),
+      open:c=>load(c.classId,adding?'add-students':null),
+      castle:c=>castle(c.classId),
+      addStudents:()=>classes(adding?'classes':'add-students')
+    }
+    main.replaceChildren(dashboard(list,tools))
   }
   function addClass(){
     const code=input({required:true,maxLength:16,placeholder:'e.g. 1-3CM1',autocomplete:'off'})
@@ -334,5 +349,5 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }
     modal(s.name+' · Pet & wishes',...parts)
   }
-  await load(initialClassId,initial)
+  await load(initialClassId,initial,'',initialCode)
 }

@@ -1,7 +1,7 @@
 import {createActors,drawFaces} from './cast.js?v=5';
 import {normalizeLook,renderPortrait} from './avatar.js';
 import {fittingRoom} from './fitting.js?v=6';
-import {schoolDoors} from './entry.js?v=6';
+import {classHome,readCode} from './entry.js?v=8';
 import {openStudio} from './studio.js?v=6';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
@@ -117,31 +117,12 @@ function home(){if(p.pet===null){select();return}change('home');court();setActor
 // Render the movable party independently from the painted locations.
 let configType='',fitting;
 function setActors(t){configType=t;actor=true;engine??=createActors(canvas)}
-let friends, lastGreeting=-1;
-function welcome(){
- change('welcome');bg('court-day-v2.webp');preview=false;friends=null;lastGreeting=-1;ui.scrollTop=0;
- ui.innerHTML=schoolDoors(I);
- const [boy,girl]=ui.querySelectorAll('.friends');
- friends=[createActors(boy),createActors(girl)];
- document.title='SPARKADE · Classes and students';
- welcomeActors(clock);
-}
-function welcomeActors(t){
- if(t-lastGreeting<.08)return;
- lastGreeting=t;
- const area=$('.welcomeArt');
- if(!area||!friends)return;
- const {clientHeight:h,clientWidth:w}=area;
- if(!h||!w)return;
- const size=Math.min(h*.78,w/2.06,455);
- const common={night:false,action:'idle',showChild:true,pet:'wolf',stage:1,scene:'wardrobe',size:size/h};
- friends[0].update({...common,...normalizeLook({base:'girl',outfit:2,pin:'star',skin:1,jacket:'#8e3f51'}),x:.5-.54*size/w,y:.874,showPet:false});
- friends[0].frame(t+1.8);
- friends[1].update({...common,...normalizeLook({base:'boy',outfit:1,hairColor:'#171421'}),x:.5-.54*size/w,y:.902,showPet:true});
- friends[1].frame(t);
+function welcome(hash){
+ change('welcome');preview=false;ui.scrollTop=0;
+ ui.replaceChildren(classHome(hash));
+ document.title='My classes · SPARKADE'
 }
 function actors(t){
- if(page==='welcome'){welcomeActors(t);return}
  if(!engine||!actor)return;
  canvas.style.visibility='visible';
  const ratio=innerWidth/innerHeight, aspect=innerHeight/innerWidth;
@@ -392,7 +373,7 @@ function trigger(cmd){
  if(page!=='welcome'&&db.audio&&action!=='audio'&&action!=='classes'){music();if(!['get','answer','award'].includes(action))chime()}
  switch(action){
  case 'classes':location.hash='home';break;
- case 'schoolteacher':location.hash='classes';break;
+ case 'schoolteacher':location.hash='teacher';break;
  case 'gear':
   if(p.pet===null||page!=='companion'||studioOff)break;
   studioOff=openStudio({name:names[db.active],companion:{species:pets[p.pet].id,stage:stage||1},previewLook:p.look,petGear:p.petGear},{pet:true,demo:true,apply:gear=>{p.petGear=gear;save()},close:()=>{studioOff=null}});
@@ -463,7 +444,7 @@ document.addEventListener('keydown',e=>{
 });document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();music()});
 window.addEventListener('resize',()=>{if(page==='game'&&phase==='answer')placeAnswers()});
 function frame(ms){
- if(page==='school'||ms-lastFrame<15)return requestAnimationFrame(frame);
+ if(page==='school'||page==='welcome'||ms-lastFrame<15)return requestAnimationFrame(frame);
  let dt=lastFrame?Math.min((ms-lastFrame)/1000,.28):0;lastFrame=ms;
  if(!modal){for(let remain=dt;remain>0;remain-=.026){let tick=Math.min(remain,.026);clock+=tick;move(tick)}if(clock>actEnd)walk=false;
  if(page==='festival'&&clock>=festivalAt){burst(.14+Math.random()*.72,.1+Math.random()*.4,55,['#ffb861','#ff88a0','#89dfff'][Math.floor(Math.random()*3)]);festivalAt=clock+.52}
@@ -479,20 +460,21 @@ function route(){
  schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
  const hash=location.hash.slice(1);
  if(hash==='castle'){location.replace('./castle.html');return}
- if(['classes','student','add-class','add-students'].includes(hash)){
-   friends=null;change('school');ui.scrollTop=0;
+ const selected=hash.startsWith('open/')?readCode(hash.slice(5)):'';
+ if(selected||['teacher','student','add-class','add-students'].includes(hash)){
+   change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=6').then(({mountSchool})=>{
-    if(stamp===routeId)schoolOff=mountSchool(ui,hash);
+   import('./school.js?v=8').then(({mountSchool})=>{
+    if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;
  }
  if(location.hash==='#avatar'||location.hash==='#demo'){
-   friends=null;
+
    document.title='SPARKADE · Avatar demo';
    if(location.hash==='#avatar')dress('wardrobe');else landing();
- } else welcome();
+ } else welcome(hash);
 }
 window.addEventListener('hashchange',route);
 route();

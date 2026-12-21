@@ -64,11 +64,11 @@ const css = '<style>' +
   '.schoolGate [data-google]{display:grid;justify-items:center;min-height:42px}' +
   '</style>';
 
-function gate(root, teacher) {
+function gate(root, teacher, selected='') {
   root.innerHTML = '<div class="schoolGate">' + css +
     '<article aria-labelledby="gateTitle"><img src="assets/wordmark.webp" alt="SPARKADE">' +
     '<h1 id="gateTitle"></h1><p data-note></p><div data-stage></div>' +
-    '<p role="status" aria-live="polite"></p><a href="./" class="back">← Back to SPARKADE</a></article></div>';
+    '<p role="status" aria-live="polite"></p><a href="./" class="back">Back to my classes</a></article></div>';
   const card = root.querySelector('.schoolGate');
   const stage = card.querySelector('[data-stage]');
   const status = card.querySelector('[role=status]');
@@ -147,9 +147,9 @@ function gate(root, teacher) {
   }
   window.addEventListener('pagehide', pageHide);
   if (location.origin !== school) {
-    const hash = !teacher ? '#student' : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#classes';
-    show(teacher ? 'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
-      '<a class="enter" href="' + school + '/five-lights/' + hash + '">Open SPARKADE at school →</a>');
+    const hash = !teacher ? '#student' : selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
+    show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
+      '<a class="enter" href="' + school + '/five-lights/' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
   }
   return {show, stage, call, submit, attempt, logout, dispose, check, revoke,
@@ -178,11 +178,11 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady) {
-  const ui = gate(root, true);
+export function signInTeacher(root, onReady, selected='') {
+  const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, submit, attempt, logout} = ui;
-  show('My classes', 'Use the school owner’s Google account, then sign in with your Teacher ID.',
+  show(selected||'My classes', 'Use the school owner’s Google account, then sign in with your Teacher ID.',
     '<div data-google>Loading Google sign-in…</div>');
   let verified = false;
   function googleResponse(response) {
@@ -196,10 +196,11 @@ export function signInTeacher(root, onReady) {
       }
       verified = true;
       ui.setOwner(result.session);
-      show('Teacher sign-in', 'Enter the Teacher ID and password you use for SPARK Portal.',
+      show(selected||'Teacher sign-in', 'Enter the Teacher ID and password you use for SPARK Portal.',
         '<form><label>Teacher ID<input required name="id" maxlength="60" autocapitalize="none" autocomplete="username"></label>' +
         '<label>Password<input required name="password" type="password" maxlength="60" autocomplete="current-password"></label>' +
         '<button class="enter">Open my classes</button></form>');
+      if(selected)stage.querySelector('.enter').textContent='Open '+selected;
       submit(async ({id, password}) => {
         const teacher = await call('portalSignIn', {role: 'teacher', id, password});
         if (!teacher?.ok || teacher.role !== 'teacher') throw failure(teacher?.reason || 'signin');

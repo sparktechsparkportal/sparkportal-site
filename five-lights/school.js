@@ -1,5 +1,5 @@
-import {signInTeacher,signInStudent} from './school-access.js?v=6';
-import {mountBoard} from './teacher-board.js?v=6';
+import {signInTeacher,signInStudent} from './school-access.js?v=8';
+import {mountBoard} from './teacher-board.js?v=8';
 import {mountPupil} from './pupil-world.js?v=6';
 import {openMarket} from './school-market.js?v=6';
 import {openStudio} from './studio.js?v=6';
@@ -20,7 +20,7 @@ function portrait(s){
  return frame
 }
 
-export function mountSchool(root,mode){
+export function mountSchool(root,mode,selected=''){
  let away=false,gateOff,sceneOff,dialogOff;
  const clearScene=()=>{dialogOff?.();dialogOff=null;sceneOff?.();sceneOff=null};
  function dispose(){
@@ -30,10 +30,10 @@ export function mountSchool(root,mode){
  }
  window.addEventListener('pagehide',dispose);
  function teacher({run,logout}){
-  function back(initialClassId,initial='classes'){
+  function back(initialClassId,initial='classes',initialCode){
    if(away)return;
    clearScene();
-   return mountBoard(root,{run,logout,openCastle,initial,initialClassId,portrait,editLook});
+   return mountBoard(root,{run,logout,openCastle,initial,initialClassId,initialCode,portrait,editLook});
   }
   function editLook(s,classId,reload){
    if(away)return;
@@ -52,7 +52,7 @@ export function mountSchool(root,mode){
    if(board)board.hidden=true;
    sceneOff=()=>{stop();screen.remove()};
   }
-  return back(undefined,mode);
+  return back(undefined,mode,selected);
  }
  function pupil(auth){
   if(away)return;
@@ -79,6 +79,6 @@ export function mountSchool(root,mode){
   }
   sceneOff=mountPupil(root,{...auth,refresh,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
  }
- gateOff=mode==='student'?signInStudent(root,pupil):signInTeacher(root,teacher);
+ gateOff=mode==='student'?signInStudent(root,pupil):signInTeacher(root,teacher,selected);
  return dispose
 }
