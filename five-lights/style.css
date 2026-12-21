@@ -225,9 +225,9 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
 .schoolLink:hover,.setupGuide a:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .schoolBook .signInHint{font-size:clamp(14px,1.76vh,16px);color:#555968;line-height:1.3}
 .howTo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.howTo button,.projector,.demoLine a{display:flex;gap:.45em;justify-content:center;align-items:center;font-size:clamp(15px,1.36vw,18px)}
-.howTo button{color:#1c3966;border-radius:13px;background:#fffef8;border:1px solid #d6ae70;box-shadow:0 2px #e1bd83;min-height:clamp(44px,6vh,52px)}
-.howTo button:hover{background:white;box-shadow:0 2px #bc7633}
+.howTo a,.projector,.demoLine a{display:flex;gap:.45em;justify-content:center;align-items:center;font-size:clamp(15px,1.36vw,18px)}
+.howTo a{color:#1c3966;border-radius:13px;background:#fffef8;border:1px solid #d6ae70;box-shadow:0 2px #e1bd83;min-height:clamp(44px,6vh,52px)}
+.howTo a:hover{background:white;box-shadow:0 2px #bc7633}
 .howTo svg,.projector svg,.demoLine svg{width:1.21em;height:1.21em}
 .schoolBook .projector,.demoLine a{color:#354b69;min-height:38px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#96816b85;align-self:center}
 .projector:hover,.demoLine a:hover{color:#164a8b;text-decoration-color:currentColor}
@@ -256,7 +256,7 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  .schoolBook .schoolLink{padding:12px;gap:8px}
  .schoolLink svg:first-child{width:27px}
  .schoolLink svg:last-child{width:20px}
- .howTo button{font-size:clamp(13px,3.7vw,16px)}
+ .howTo a{font-size:clamp(13px,3.7vw,16px)}
  .schoolBook .signInHint{margin-top:3px}
  .exitDemo{flex-direction:row;gap:8px;font-size:14px}.exitDemo span{font-size:12px}.exitDemo b{padding:.62em .9em}
  #app[data-page=welcome] #scene{position:fixed;height:54dvh;background-position:50% 87%}
@@ -270,7 +270,7 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  .schoolBook .schoolLink{padding:8px 12px}.schoolLink b{font-size:20px}
  .schoolLink svg:first-child{width:25px}.schoolLink svg:last-child{width:18px}
  .schoolLink small{font-size:13px}.schoolBook .signInHint{font-size:13px}
- .howTo button{min-height:36px;font-size:14px}
+ .howTo a{min-height:36px;font-size:14px}
  .schoolBook .projector{margin:-4px 0 -3px;min-height:30px}
  .demoLine a{min-height:28px;font-size:15px}
  .demoLine{margin-top:0}
@@ -279,7 +279,7 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
 @media(max-width:360px){
  .schoolBook{padding-inline:15px}.schoolBook .schoolLink{padding-inline:9px}.schoolLink svg:last-child{display:none}
  .exitDemo{flex-direction:column;gap:1px}.exitDemo b{padding:.22em .78em}
- .howTo button{gap:.25em}
+ .howTo a{gap:.25em}
 }
 .friends:first-child{transform:scaleX(-1)}
 @media(max-height:425px) and (orientation:landscape){
@@ -291,3 +291,18 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  .schoolBook .projector{margin:-2px auto}
  .schoolFront{padding-block:10px}
 }
+
+.schoolBook .pupilDoor{background:linear-gradient(#28776e,#105049);border:1px solid #143843;color:white;box-shadow:inset 0 1px 1px #fff6,0 3px 0 #123936,0 5px 8px #46290530}
+.schoolBook .howTo a{color:#173967}
+#app[data-page=school] :is(#top,#actors,#scene,#play,#magic,#toast,#back){display:none}
+#app[data-page=school] #ui{position:absolute;inset:0;pointer-events:auto;overflow:auto;user-select:auto;background:#081937 url(assets/court-day-v2.webp) center/cover}
+#ui .school-loading{padding:32px;text-align:center;color:white;margin:15vh auto 0;max-width:390px;background:#0d284e;border-radius:25px}
+.school-loading a{color:#ffe19d}
+.demo-id{display:flex;align-items:center;gap:9px;font-size:clamp(15px,1.22vw,20px)}
+.demo-id .go-back{font-size:.87em;min-height:42px;color:#ffebc0}
+.demo-id .exitDemo{background:#213e6b;border:1px solid #efd18e;border-radius:18px;padding:6px 14px;display:grid;gap:0;justify-items:start;line-height:1.18}
+.demo-id .exitDemo small{color:#f9df9f;font-size:12px}
+.demo-id .exitDemo strong{color:white;font-size:1.13em}
+@media(max-width:1010px){.demo-id{gap:6px;font-size:14px}.demo-id .exitDemo{padding:4px 9px}.demo-id .exitDemo small{font-size:11px}}
+@media(max-width:395px){.demo-id{gap:3px}.demo-id .exitDemo{padding:3px 6px;line-height:1.12}.demo-id .go-back{font-size:12px}}
+@media(max-height:540px){.demo-id .exitDemo{padding:2px 8px}.demo-id .go-back{min-height:30px}}

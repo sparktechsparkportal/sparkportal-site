@@ -4,7 +4,7 @@ const pins=['none','star','bow','tiara'], glasses=['none','round','square','sun'
 const wand='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 12-12 4 4L7 21zM12 8l4 4M4 3v6M1 6h6M19 14v6m-3-3h6M20 2v3m-1.5-1.5h3"/></svg>';
 const reset='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .4 5"/></svg>';
 const choose=arr=>arr[Math.floor(Math.random()*arr.length)];
-export function fittingRoom(root,current,hasPet,trails,B,I){
+export function fittingRoom(root,current,hasPet,trails,B,I,player){
  let look={...current},tab=0,pictures=[];
  const selected=(cmd,label,body,css,on)=>B('style:'+cmd,body,css,'aria-label="'+label+'" aria-pressed="'+on+'"');
  const pic=(delta={},crop='avatar')=>{
@@ -34,7 +34,7 @@ export function fittingRoom(root,current,hasPet,trails,B,I){
   pictures=[];
   root.innerHTML='<div class="studio">'+
    '<section class="tryOn" aria-label="Avatar preview"><div class="stageSpace"></div></section>'+
-   '<section class="fittingBook" aria-label="Customize your avatar"><div class="fitHeader"><h1>'+(hasPet?'My avatar':'Create your avatar')+'</h1></div>'+
+   '<section class="fittingBook" aria-label="Customize your avatar"><div class="fitHeader"><h1>'+(player+'’s avatar')+'</h1></div>'+
     '<div class="fitTabs">'+tabs.map((v,i)=>selected('tab:'+i,v,v,'fitTab',tab===i)).join('')+'</div>'+
     '<div class="fitBody">'+options()+'</div>'+
     '<div class="fitActions">'+B('style:reset',reset,'toolBtn','title="Reset my changes" aria-label="Reset my changes"')+

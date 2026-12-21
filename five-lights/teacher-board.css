@@ -1,0 +1,99 @@
+/* Teacher desk, scoped so the castle keeps its own controls. */
+.tb-shell{
+  --tb-trim:#ebc38370;--tb-blue:#1b3667;--tb-wide:1136px;
+  position:absolute;inset:0;z-index:14;pointer-events:auto;overflow:auto;
+  overscroll-behavior:contain;isolation:isolate;
+  color:#f9faff;font:700 16px/1.35 var(--body);
+  background:linear-gradient(#061435ad,#071738ee 80%),url(assets/court-day-v2.webp) center/cover #0b214a;
+  padding-bottom:calc(36px + env(safe-area-inset-bottom));
+}
+.tb-shell :is(button,h1,h2,h3,p,strong){overflow-wrap:anywhere}
+.tb-shell :is(h1,h2,h3){color:var(--cream);font-family:var(--heading);letter-spacing:-.02em}
+.tb-shell h1{font-size:clamp(28px,4vw,42px)}
+.tb-shell h2{font-size:clamp(22px,3vw,30px)}
+.tb-shell .tb-note{color:#d4e4fa;font-size:1rem}
+.tb-top,.tb-row,.tb-goal{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.tb-top{padding:10px max(4%,(100% - var(--tb-wide))/2);background:#091a3bf0;border-bottom:1px solid var(--tb-trim);box-shadow:0 4px 16px #030d2340}
+.tb-logo{width:clamp(100px,22vw,194px);height:clamp(40px,6.4vw,64px);object-fit:contain;margin-right:auto}
+.tb-main,.tb-shell>.tb-notice{max-width:var(--tb-wide);width:92%;margin:auto}
+.tb-main{display:grid;gap:18px;padding-top:clamp(22px,4.7vh,58px);grid-template-columns:minmax(0,1fr)}
+.tb-row>h1,.tb-row>h2,.tb-row>p{margin-right:auto}
+.tb-shell button{line-height:1.25;cursor:pointer;pointer-events:auto;white-space:normal}
+.tb-shell button:disabled{cursor:default}
+.tb-shell :is(.tb-btn,.tb-gold,.tb-quiet,.tb-plus,.tb-minus){
+  min-height:44px;border:1px solid #bdd7fd59;border-radius:14px;
+  padding:10px 16px;background:linear-gradient(#294b80,#163465);
+  box-shadow:0 3px 6px #020b224d,inset 0 1px #fff1;
+}
+.tb-shell .tb-gold{color:#402207;background:linear-gradient(#ffebae,#efb451);border-color:#ffe9a8;box-shadow:0 3px #945020,0 5px 12px #06102966}
+.tb-shell .tb-quiet{background:transparent;color:#e4edff;box-shadow:none;border-color:transparent;padding-inline:8px}
+.tb-shell .tb-quiet:hover{background:#ccdeff14}
+.tb-shell :is(button,input,textarea,select):focus-visible{outline:3px solid #93f7fb;outline-offset:2px}
+.tb-classes,.tb-students,.tb-choices{display:grid;gap:16px;align-items:stretch}
+.tb-classes{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.tb-class,.tb-student,.tb-modal,.tb-empty,.tb-goal{
+  background:linear-gradient(140deg,#1a3866,#0a1e43);
+  border:1px solid var(--tb-trim);box-shadow:0 8px 24px #030e264f,inset 0 1px #ffffff0f;
+  border-radius:22px;overflow:hidden;
+}
+.tb-class{display:flex;flex-direction:column}
+.tb-class>.tb-row{padding:14px;gap:8px}
+.tb-class>.tb-row button{flex:1 1 auto;padding-inline:10px}
+.tb-shell .tb-cover{
+  background:linear-gradient(transparent 15%,#0d2247 99%),url(assets/court-day-v2.webp) 50% 33%/cover;
+  width:100%;flex:auto;display:flex;align-items:end;text-align:left;min-height:150px;padding:22px 20px 8px;
+  text-shadow:0 2px 6px #020b20;
+}
+.tb-class:nth-child(3n+2) .tb-cover{background-position:50%,20% 57%;background-size:cover,150%}
+.tb-class:nth-child(3n) .tb-cover{background-position:50%,90% 50%;background-size:cover,160%}
+.tb-students{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+.tb-shell .tb-student{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  position:relative;gap:5px;min-height:168px;padding:10px;
+  background:radial-gradient(ellipse at 50% 38%,#4578a4,#173567 60%,#0b2048);
+  color:var(--cream);border:2px solid #aecdf54a;font-size:18px;
+}
+.tb-student>:first-child{width:100%;height:110px;object-fit:contain;pointer-events:none}
+.tb-student strong{max-width:100%}
+.tb-shell .tb-student[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px #edba4c59,inset 0 -36px 48px #ffca5433}
+.tb-student[aria-pressed=true]::after{content:'✓';position:absolute;top:8px;right:8px;background:var(--gold);color:#132747;width:28px;line-height:28px;border-radius:50%}
+.tb-points{color:var(--gold);background:#071a3e90;border-radius:40px;padding:3px 13px;font-size:16px}
+.tb-empty{padding:40px;text-align:center}
+.tb-goal{padding:10px 18px;gap:14px;border-radius:17px}
+.tb-goal strong{color:var(--gold)}
+.tb-progress{flex:1 1 110px;min-width:70px;accent-color:#ffc047;height:14px}
+.tb-progress::-webkit-progress-bar{background:#061329;border-radius:14px;overflow:hidden}
+.tb-progress::-webkit-progress-value{background:linear-gradient(90deg,#ef9f29,#ffdc75);border-radius:14px}
+.tb-modal[open]{display:grid;gap:18px;max-width:none;width:min(94vw,570px);max-height:90dvh;overflow:auto;padding:clamp(18px,4vw,30px);margin:auto;color:white;pointer-events:auto}
+.tb-modal::backdrop{background:#030b20b5;backdrop-filter:blur(6px)}
+.tb-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr));gap:10px}
+.tb-choices button{text-align:left}
+.tb-shell .tb-plus{background:linear-gradient(#215e66,#15444f);border-color:#61ccc79c}
+.tb-shell .tb-minus{background:linear-gradient(#793d4b,#512b40);border-color:#ef9b88a1}
+.tb-choices strong{margin-left:auto;color:#ffe9b9;font-size:20px}
+.tb-form,.tb-label{display:grid;gap:16px}
+.tb-label{gap:6px}
+.tb-field{background:#fffbef;border:2px solid #ecc883;border-radius:12px;color:#10254c;min-width:0;width:100%;font:inherit;padding:12px;user-select:text;pointer-events:auto;resize:vertical;color-scheme:light}
+.tb-row .tb-field{flex:1 1 100px}
+.tb-notice:not(:empty){border:1px solid #74dbbb69;background:#103d45;color:#c5ffea;border-radius:12px;padding:12px 16px}
+.tb-shell>.tb-notice:not(:empty){margin-top:18px}
+.tb-notice.tb-error{border-color:#f9977e;background:#552636;color:#ffe3d7}
+.tb-notice:empty{display:none}
+.tb-pin{font-size:22px;color:var(--gold);letter-spacing:.08em}
+.tb-shell[aria-busy=true]{cursor:progress}
+@media(max-width:560px){
+  .tb-shell{font-size:15px}
+  .tb-top,.tb-row,.tb-goal,.tb-students{gap:8px}
+  .tb-top{padding:8px 3%}
+  .tb-shell :is(.tb-gold,.tb-btn,.tb-quiet){padding:8px 10px}
+  .tb-main{gap:14px}
+  .tb-main>.tb-row>p{flex-basis:100%}
+  .tb-students{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-shell .tb-student{font-size:16px}
+  .tb-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-choices button{padding:8px}
+  .tb-choices .tb-row{gap:5px}
+}
+.school-screen{position:absolute;inset:0;z-index:15}
+.tb-logo{background:#fff7e1;border-radius:35px;border:2px solid #e8b65d;padding:4px 12px}
+@media(min-width:1100px){.tb-students:has(>:nth-child(7):last-child){grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}}

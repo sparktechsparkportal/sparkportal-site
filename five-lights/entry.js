@@ -1,8 +1,3 @@
-// School actions go to the portal. Its own sign-in and roster rules apply.
-const school = 'https://sparkportal.kr/';
-// The Points hash route can leave the main panel empty before the Teacher role signs in.
-const board = school + '?live=1';
-const pupils = school + 'sparkade/';
 const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
 const arrow = svg('<path d="M4 12h15m-6-6 6 6-6 6"/>');
 const people = svg('<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2ZM16 5a3 3 0 0 1 0 6m2 2a5.5 5.5 0 0 1 4 5.5V20h-3"/>');
@@ -16,47 +11,16 @@ export function schoolDoors(I) {
    </div>
    <section class="schoolBook" aria-labelledby="schoolName">
     <h1 id="schoolName"><img src="assets/wordmark.webp" alt="SPARKADE"></h1>
+    <a class="schoolLink studentDoor" href="./castle.html">${tv}<span><b>Show the castle</b><small>Seven sample students · No sign-in</small></span>${arrow}</a>
     <div class="schoolLabel">Teachers</div>
-    <a class="schoolLink teacherDoor" href="${board}">
-      ${people}<span><b>My classes</b><small>Teacher → Teaching → Points</small></span>${arrow}
-    </a>
-    <p class="signInHint">Choose <b>Teacher</b> and sign in with your portal ID. Open <b>Points</b> to see students and give Sparkles.</p>
-    <div class="howTo" aria-label="Class setup help" role="group">
-     <button data-cmd="guide:class" aria-haspopup="dialog">${addClass}Add a class</button>
-     <button data-cmd="guide:students" aria-haspopup="dialog">${addPerson}Add students</button>
+    <a class="schoolLink teacherDoor" href="#classes">${people}<span><b>My classes</b><small>Open a class and give Sparkles</small></span>${arrow}</a>
+    <div class="howTo" aria-label="Class setup" role="group">
+     <a href="#add-class">${addClass}Add a class</a>
+     <a href="#add-students">${addPerson}Add students</a>
     </div>
-    <a class="projector" href="${pupils}?teacher=1">${tv}Classroom display</a>
     <div class="schoolLabel">Students</div>
-    <a class="schoolLink studentDoor" href="${pupils}">${I('castle')}<span><b>Student sign-in</b><small>Use your class code and password</small></span>${arrow}</a>
+    <a class="schoolLink pupilDoor" href="#student">${I('castle')}<span><b>Student sign-in</b><small>Open your own castle and pet</small></span>${arrow}</a>
     <div class="demoLine"><a href="#avatar">${I('hanger')}Try the avatar demo</a><small>Sample players · Saved on this device</small></div>
    </section>
   </div>`;
-}
-const guides = {
- class: {
-  title:'Add a class',
-  steps:[
-   'Choose <b>Teacher</b> and sign in. Open the menu and choose <b>Teaching → Points</b>.',
-   'Select <b>+ Add class</b>. Choose a class code or enter one and select <b>Add class</b>.',
-   'Choose <b>Fill from Grades</b> to copy names from the latest assessment, or enter one name per line under <b>Pupils’ names</b>.',
-   'Check the names, then select <b>Save class list</b>.'
-  ],
-  hint:'Importing from Grades copies the names once. Future changes won’t sync automatically.'
- },
- students: {
-  title:'Add students',
-  steps:[
-   'Sign in as <b>Teacher</b>. Open <b>Teaching → Points</b> in the menu and select your class tab.',
-   'Select <b>Set up class</b> and find <b>Pupils and PINs</b>. For an empty class, select <b>Add pupils</b>.',
-   'Type one name per line in <b>New pupils</b>. For an empty class, use <b>Pupils’ names</b>.',
-   'Select <b>Save class list</b>. Each new student gets a PIN.'
-  ],
-  hint:'Share each PIN privately with that student.'
- }
-};
-export function setupGuide(key,show) {
- const guide=guides[key];
- if(!guide)return;
- show(guide.title,`<div class="setupGuide"><ol>${guide.steps.map(step=>'<li>'+step+'</li>').join('')}</ol>
- <p>${guide.hint}</p><a class="gold" href="${board}">Open school portal ${arrow}</a></div>`,false,'setup-guide');
 }

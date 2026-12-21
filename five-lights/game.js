@@ -1,7 +1,8 @@
-import {createActors,drawFaces} from './cast.js?v=2';
+import {createActors,drawFaces} from './cast.js?v=5';
 import {normalizeLook,renderPortrait} from './avatar.js';
-import {fittingRoom} from './fitting.js?v=3';
-import {schoolDoors,setupGuide} from './entry.js?v=4';
+import {fittingRoom} from './fitting.js?v=6';
+import {schoolDoors} from './entry.js?v=6';
+import {openStudio} from './studio.js?v=6';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
 const Rules=PointsCore.SPARKADE, pets=Rules.COMPANIONS, care=PointsCore.CARE;
@@ -34,10 +35,17 @@ const portrait=i=>'<div class="portrait">'+artwork(i)+'</div>';
 const stamp=()=>new Date().toISOString(),clamp=(x,min,max)=>Math.max(min,Math.min(max,x)),KEY='five-lights-v1';
 const rooms=['Lantern Garden','Moon Library','Waterfall Bridge','Observatory','Crown Hall'];
 const tasks=['Word meanings','Grammar','Sentence building','Reading clues','Royal riddles'];
-const names=['Rowan','Lily','Finn','Hazel','Leo'];
-const newPupil=(id)=>({id,pet:null,hatchedAt:null,awards:[{points:18,at:stamp(),label:'Starting Sparkles'}],purchases:[],look:{skin:id%3,base:id%2?'girl':'boy',hair:[0,1,2,2,1][id],outfit:[0,2,3,4,1][id],hairColor:'#342119',jacket:['#183164','#8e3f51','#176061','#795295','#183164'][id],pants:'#19254a',hat:'none'},care:{},level:'starter',clear:[],runs:{},stats:{},journal:[],last:0});
+import {sample} from './show.js?v=6';
+const names=sample.map(s=>s.name);
+const newPupil=(id)=>({id,pet:null,hatchedAt:null,awards:[{points:18,at:stamp(),label:'Starting Sparkles'}],purchases:[],look:{...sample[id].previewLook},care:{},level:'starter',clear:[],runs:{},stats:{},journal:[],last:0});
 let db={active:0,night:false,audio:false,players:names.map((n,i)=>newPupil(i)),ledger:[],version:1},saved=true;
-try{let d=JSON.parse(localStorage.getItem(KEY));if(d?.version===1&&d.players?.length===5)db=d}catch{saved=false}
+try{let d=JSON.parse(localStorage.getItem(KEY));if(d?.version===1&&Array.isArray(d.players)&&[5,7].includes(d.players.length)){
+ if(d.players.length===5){
+   for(const a of d.ledger)if(a.who===5)a.who=names.length;
+   d.players.push(newPupil(5),newPupil(6));
+ }
+ db=d;
+}}catch{saved=false}
 for (const pupil of db.players) {
   pupil.look=normalizeLook(pupil.look);
 }
@@ -61,7 +69,7 @@ function close(){modal='';veil.hidden=true;ui.inert=play.inert=topbar.inert=fals
 let audioEl=new Audio(),audioCtx,musicFile='';
 audioEl.loop=true;audioEl.volume=.22;
 function music(){
- if(!db.audio||document.hidden||page==='welcome'){audioEl.pause();return}
+ if(!db.audio||document.hidden||page==='school'||page==='welcome'){audioEl.pause();return}
  const file=night()?'night':'day'; if(file!==musicFile){musicFile=file;audioEl.src='assets/audio/sparkade-'+file+'.mp3'}
  if(audioEl.paused)audioEl.play().catch(()=>{});
 }
@@ -74,12 +82,12 @@ function chime(kind='tap'){
 }
 function night(){return page==='game'?[1,3,4].includes(activeRoom):page==='select'&&!preview?false:db.night}
 function header(){
- if(page==='welcome'){topbar.replaceChildren();return}
+ if(page==='school'||page==='welcome'){topbar.replaceChildren();return}
  let ctrl=R('audio',db.audio?'sound':'mute',db.audio?'Mute sound':'Enable sound')+R('menu','menu','Game menu');
- const emblem=B('classes','<span>Avatar demo</span><b>‹ Classes</b>','exitDemo','aria-label="Leave demo and return to classes"');
+ const emblem='<div class="demo-id">'+B('classes','‹ Home','go-back')+B('change','<small>Sample · Switch</small><strong>'+names[db.active]+' ▾</strong>','exitDemo','aria-label="Switch sample player, now '+names[db.active]+'"')+'</div>';
  const tabs=[['home','castle','My Castle'],['companion','paw','Companion'],['wardrobe','hanger','Wardrobe'],['shop','bag','Shop']];
  const normal=emblem+'<nav aria-label="Castle">'+tabs.map(([id,icon,label])=>B(id,I(icon)+label,'navbtn'+(id===page||page==='select'&&id==='home'?' active':''))).join('')+'</nav><div class="rail">'+B('wallet',coin+'<b>'+wallet()+'</b><span>Sparkles</span>','pill','aria-label="Sparkles wallet"')+ctrl+'</div>';
- topbar.innerHTML=page==='game'?'<div class="rail">'+R('map','map','Castle map')+'<h3>'+rooms[activeRoom]+'</h3></div><div id="progress"></div><div class="rail">'+ctrl+'</div>':normal;
+ topbar.innerHTML=page==='game'?'<div class="rail">'+R('map','map','Castle map')+'<h3><small>Sample · '+names[db.active]+'</small><br>'+rooms[activeRoom]+'</h3></div><div id="progress"></div><div class="rail">'+ctrl+'</div>':normal;
  if(page==='game')progress();
 }
 function change(to){actEnd=0;if(modal)close();page=to;app.dataset.page=to;target=null;walk=false;held.clear();pos.moving=false;feedback=false;act='idle';ui.innerHTML=play.innerHTML=scene.innerHTML='';play.className='';scene.style.cssText='';scene.className='';canvas.style.visibility='hidden';actor=null;stage=growth().stage;header();music()}
@@ -137,7 +145,7 @@ function actors(t){
  if(!engine||!actor)return;
  canvas.style.visibility='visible';
  const ratio=innerWidth/innerHeight, aspect=innerHeight/innerWidth;
- let v={x:.5,y:.84,size:.36,moving:false,dx:0,dy:0,action:clock<actEnd?act:'idle',pet:pets[p.pet??choice].id,stage:stage||1,night:night(),showPet:true,showChild:true,...p.look};
+ let v={x:.5,y:.84,size:.36,moving:false,dx:0,dy:0,action:clock<actEnd?act:'idle',pet:pets[p.pet??choice].id,stage:stage||1,night:night(),showPet:true,showChild:true,petGear:p.petGear,...p.look};
  if(configType==='studio'){
   const spot=$('.stageSpace');if(!spot||!fitting)return;
   const rect=spot.getBoundingClientRect(), pair=p.pet!==null;
@@ -192,14 +200,14 @@ function petView(){
  let note=live?(now.growsTonight?'Grows into '+s.stages[now.tonightStage-1]+' at midnight in Seoul.':now.nextMark?'Next growth at '+now.nextMark+' Sparkles.':'Fully grown.'):(previewStage<2?'Your teacher can hatch a free egg at 10 Sparkles.':'Reach '+Rules.MARKS[previewStage-1]+' Sparkles to unlock this stage at the next Seoul midnight.');
  let steps=[0,1,2,3,4,5].map(i=>B('stage:'+i,i===0?'Egg':i,'slot'+(i===previewStage?' on':''),'aria-label="'+(i===0?'Egg':'Stage '+i)+'" aria-pressed="'+(i===previewStage)+'"')).join('');
  const actions=care.ACTIONS.map((k,i)=>B('care:'+k,I(['heart','drop','apple','paw'][i])+care.LABELS[k],'sub')).join('');
- ui.innerHTML='<div class="split"><div class="model"><div class="modelLabel">'+stageText+'</div></div><div class="pane frame"><div class="eyebrow">'+(live?'My room':'Growth preview')+'</div><h2>'+s.name+'</h2><div class="slots">'+steps+'</div><p>'+note+'</p>'+(live?'<div class="actions">'+actions+'</div><p class="muted">Care is free and never changes growth.</p>':own?B('stage:'+stage,'Back to my companion','gold'):B('start','Choose '+s.name,'gold'))+B('home',own?'Back to castle':'See all companions','textbtn')+'</div></div>'
+ ui.innerHTML='<div class="split"><div class="model"><div class="modelLabel">'+stageText+'</div></div><div class="pane frame"><div class="eyebrow">'+(live?'My room':'Growth preview')+'</div><h2>'+s.name+'</h2><div class="slots">'+steps+'</div><p>'+note+'</p>'+(live?B('gear','Style my pet','gold')+'<div class="actions">'+actions+'</div><p class="muted">Care is free and never changes growth.</p>':own?B('stage:'+stage,'Back to my companion','gold'):B('start','Choose '+s.name,'gold'))+B('home',own?'Back to castle':'See all companions','textbtn')+'</div></div>'
 }
 const hats=[['none','No aura',0],['cap','Rose petals',4],['wizard','Frost motes',8],['crown','Starlight',12]];
 function owned(h){return h==='none'||p.purchases.some(v=>v.hat===h)}
 function dress(mode){
  if(mode==='shop'){change('shop');court();setActors('display');closet();return}
  change('wardrobe');court();setActors('studio');
- fitting=fittingRoom(ui,p.look,p.pet!==null,hats.filter(([k])=>owned(k)),B,I);
+ fitting=fittingRoom(ui,p.look,p.pet!==null,hats.filter(([k])=>owned(k)),B,I,names[db.active]);
 }
 function closet(){
  const shop=hats.slice(1).map(([k,n,c])=>'<div class="item">'+'<span class="aura '+k+'">'+I('sparkle')+'</span><h3>'+n+'</h3>'+B((owned(k)?'equip:':'buy:')+k,owned(k)?p.look.hat===k?'Wearing':'Wear':coin+c,owned(k)?'sub':'gold',p.look.hat===k?'disabled':'')+'</div>').join('');
@@ -352,22 +360,22 @@ function journal(){
  let old=p.journal.slice(0,5);show('Quest journal','<p>'+names[p.id]+' · '+p.clear.length+' of 5 lights restored</p>'+(old.length?old.map(v=>'<div class="entry"><h3>'+rooms[v.i]+'</h3><p class="muted">'+(v.level==='starter'?'Starter':'Explorer')+' · '+v.first+' of 3 right on the first try</p>'+v.errors.map(e=>{let q=LESSONS[v.level][v.i][e];return '<details><summary>'+q.q+'</summary><p>'+q.choices[q.answer]+' · '+q.why+'</p></details>'}).join('')+'</div>').join(''):'<p class="muted">Finish a quest to see which questions to practise again.</p>')+B('menu','Menu','sub'),true)
 }
 function menu(){
- show('Game menu',B('classes',I('book')+'Back to classes')+'<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
+ show('Game menu',B('classes',I('book')+'Back to SPARKADE')+'<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
 }
 function help(){show('How to play','<div class="stack help"><h3>Make your avatar</h3><p>Open Wardrobe to change your look. Save it, then choose a companion.</p><h3>Find the lights</h3><p>Choose a companion, then tap each glowing object. You can also walk with the arrow keys or WASD. Press Space to jump. Walk up to the castle door to open your map.</p><h3>Open the seals</h3><p>Walk to a glowing ring, tap the answer, or press 1, 2 or 3. A miss costs nothing. Read the clue and try again.</p><h3>Light the castle</h3><p>Open three seals in each place. The five lights unlock the royal celebration. Only teacher awards add Sparkles.</p></div>'+B('menu','Menu','sub'))}
 function walletView(){
  let island=PointsCore.islandFor(earned());
  show('Sparkles','<div class="wallet">'+coin+wallet()+'</div><p>'+names[p.id]+'’s sample wallet</p><div class="sep">Castle progress</div><h3>'+earned()+' earned · Tier '+(island.stage+1)+'</h3><meter min="0" max="1" value="'+island.progress+'"></meter><p class="muted">'+(island.next===null?'Highest castle tier.':'Next tier at '+island.next+' earned.')+' Spending Sparkles never lowers your castle tier.</p><div class="row">'+B('teacher','Teacher demo')+B('shop','Shop','gold')+'</div>')
 }
-function roster(fn,selected,all=false){return '<div class="roster">'+db.players.map((s,i)=>B(fn+':'+i,'<canvas class="studentFace" data-child="'+i+'" width="212" height="160" aria-hidden="true"></canvas>'+names[i]+(fn==='switch'?'<span>'+(s.pet===null?'Choose a pet':pets[s.pet].name)+'</span>':'<span>'+coin+wallet(s)+'</span>'),'skill'+(selected===i?' on':''))).join('')+(all?B('who:5','Whole class','skill'+(selected===5?' on':'')):'')+'</div>'}
+function roster(fn,selected,all=false){return '<div class="roster">'+db.players.map((s,i)=>B(fn+':'+i,'<canvas class="studentFace" data-child="'+i+'" width="212" height="160" aria-hidden="true"></canvas>'+names[i]+(fn==='switch'?'<span>'+(s.pet===null?'Choose a pet':pets[s.pet].name)+'</span>':'<span>'+coin+wallet(s)+'</span>'),'skill'+(selected===i?' on':''))).join('')+(all?B('who:'+names.length,'Whole class','skill'+(selected===names.length?' on':'')):'')+'</div>'}
 function teacher(){
  let last=db.ledger.at(-1);
- show('Teacher demo','<p class="muted">These awards only affect the five sample players.</p>'+B('classes',I('book')+'Go to school sign-in')+roster('who',teacherIndex,true)+'<div class="sep">Award '+(teacherIndex===5?'the whole class':names[teacherIndex])+'</div><div class="roster awards">'+PointsCore.defaultBehaviours().slice(0,8).map((v,i)=>B('award:'+i,v.label+'<b>+'+v.points+'</b>','skill')).join('')+B('award:9','Off task<b>−1</b>','skill')+'</div><p class="muted">'+(last?last.label+' · '+(last.who===5?'Whole class':names[last.who])+' · '+(last.points>0?'+':'')+last.points:'Choose a player or the whole class.')+'</p><div class="row">'+B('undo','Undo last','sub',last?'':'disabled')+B('close','Done','gold')+'</div>',true,'teacher')
+ show('Teacher demo','<p class="muted">These awards only affect the seven sample players.</p>'+B('schoolteacher',I('book')+'Go to teacher sign-in')+roster('who',teacherIndex,true)+'<div class="sep">Award '+(teacherIndex===names.length?'the whole class':names[teacherIndex])+'</div><div class="roster awards">'+PointsCore.defaultBehaviours().slice(0,8).map((v,i)=>B('award:'+i,v.label+'<b>+'+v.points+'</b>','skill')).join('')+B('award:9','Off task<b>−1</b>','skill')+'</div><p class="muted">'+(last?last.label+' · '+(last.who===names.length?'Whole class':names[last.who])+' · '+(last.points>0?'+':'')+last.points:'Choose a player or the whole class.')+'</p><div class="row">'+B('undo','Undo last','sub',last?'':'disabled')+B('close','Done','gold')+'</div>',true,'teacher')
 }
 function award(i){
  let v=PointsCore.defaultBehaviours()[i];if(!v)return;
  let b={label:v.label,points:v.points,at:stamp(),who:teacherIndex,uid:db.players.reduce((count,student)=>count+student.awards.length,0)+'-'+Date.now()};
- for(let s of db.players)if(b.who===s.id||b.who===5)s.awards.push({...b});
+ for(let s of db.players)if(b.who===s.id||b.who===names.length)s.awards.push({...b});
  db.ledger.push(b);save();header();teacher();chime('pick')
 }
 function undo(){
@@ -383,8 +391,12 @@ function trigger(cmd){
  const [action,s,n]=cmd.split(':'),i=Number(s);
  if(page!=='welcome'&&db.audio&&action!=='audio'&&action!=='classes'){music();if(!['get','answer','award'].includes(action))chime()}
  switch(action){
- case 'guide':setupGuide(s,show);break;
- case 'classes':location.hash='classes';break;
+ case 'classes':location.hash='home';break;
+ case 'schoolteacher':location.hash='classes';break;
+ case 'gear':
+  if(p.pet===null||page!=='companion'||studioOff)break;
+  studioOff=openStudio({name:names[db.active],companion:{species:pets[p.pet].id,stage:stage||1},previewLook:p.look,petGear:p.petGear},{pet:true,demo:true,apply:gear=>{p.petGear=gear;save()},close:()=>{studioOff=null}});
+  break;
  case 'pick': choice=i;preview=true;select();animate('wave',.94);break;
  case 'start':start();break;
  case 'level':level=s;start();break;
@@ -430,9 +442,11 @@ function trigger(cmd){
 }
 scene.addEventListener('click',e=>{if(page==='select'&&!modal){animate('pet',1.65);chime('pick');burst(e.clientX/innerWidth,e.clientY/innerHeight,10)}});
 document.addEventListener('click',e=>{
+ if(page==='school'||studioOff)return;
  let b=e.target.closest('[data-cmd]');if(b&&!b.disabled)trigger(b.dataset.cmd);else if(e.target===veil)close()
 });
 document.addEventListener('keydown',e=>{
+ if(page==='school'||studioOff)return;
  let k=e.key.toLowerCase();if(e.altKey||e.metaKey||e.ctrlKey)return;
  if(k==='escape'){if(modal)close();else if(page!=='welcome')menu();return}
  if(modal){
@@ -449,7 +463,7 @@ document.addEventListener('keydown',e=>{
 });document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();music()});
 window.addEventListener('resize',()=>{if(page==='game'&&phase==='answer')placeAnswers()});
 function frame(ms){
- if(ms-lastFrame<15)return requestAnimationFrame(frame);
+ if(page==='school'||ms-lastFrame<15)return requestAnimationFrame(frame);
  let dt=lastFrame?Math.min((ms-lastFrame)/1000,.28):0;lastFrame=ms;
  if(!modal){for(let remain=dt;remain>0;remain-=.026){let tick=Math.min(remain,.026);clock+=tick;move(tick)}if(clock>actEnd)walk=false;
  if(page==='festival'&&clock>=festivalAt){burst(.14+Math.random()*.72,.1+Math.random()*.4,55,['#ffb861','#ff88a0','#89dfff'][Math.floor(Math.random()*3)]);festivalAt=clock+.52}
@@ -459,7 +473,21 @@ function frame(ms){
 function landing(){
  if(!p.created && p.pet===null)dress('wardrobe');else home()
 }
+let schoolOff,studioOff,routeId=0;
 function route(){
+ const stamp=++routeId;
+ schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
+ const hash=location.hash.slice(1);
+ if(hash==='castle'){location.replace('./castle.html');return}
+ if(['classes','student','add-class','add-students'].includes(hash)){
+   friends=null;change('school');ui.scrollTop=0;
+   document.title='SPARKADE · '+(hash==='student'?'Student sign-in':'My classes');
+   ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
+   import('./school.js?v=6').then(({mountSchool})=>{
+    if(stamp===routeId)schoolOff=mountSchool(ui,hash);
+   }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
+   return;
+ }
  if(location.hash==='#avatar'||location.hash==='#demo'){
    friends=null;
    document.title='SPARKADE · Avatar demo';

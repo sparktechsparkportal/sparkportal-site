@@ -1,0 +1,21 @@
+.st-studio{width:min(900px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;padding:0;border:3px solid #ebc075;border-radius:26px;box-shadow:0 15px 45px #02152aae;background:#fff6dd;color:#14315e;font:700 16px/1.3 var(--body);color-scheme:light}
+.st-studio::backdrop{background:#031534bb;backdrop-filter:blur(5px)}
+.st-grid{display:grid;grid-template-columns:.85fr 1.15fr}
+.st-view{position:relative;min-height:350px;background:linear-gradient(transparent 70%,#071c3d77),url(assets/dorm.jpg) center/cover}
+.st-art{position:absolute;inset:0;width:100%;height:100%}
+.st-tag{position:absolute;bottom:2%;left:50%;transform:translate(-50%);border:1px solid #efd495;background:#102c59;color:#ffebb5;padding:6px 18px;border-radius:28px;white-space:nowrap}
+.st-panel{padding:clamp(16px,2vw,28px);display:flex;flex-direction:column;gap:15px;justify-content:center;min-width:0}
+.st-panel .st-title{font-size:clamp(22px,3vw,33px);color:#10305a;overflow-wrap:anywhere}
+.st-panel .st-help{font-size:16px;color:#405574}
+.st-group{border:0;padding:0;margin:0;min-width:0}.st-group legend{color:#865016;padding-bottom:6px}
+.st-choices,.st-actions{display:flex;flex-wrap:wrap;gap:7px}
+.st-panel button{padding:9px 13px;border:1px solid #cfa368;min-height:42px;border-radius:13px;background:#fffdf5;color:#173764}
+.st-panel button[aria-pressed=true],.st-panel .st-save{background:#163d73;color:#fff4d6;box-shadow:0 2px 0 #082043}
+.st-panel button:focus-visible{outline:3px solid #0894e1}.st-swatch{display:block;width:23px;height:23px;border-radius:100%;border:1px solid #ffffffad}
+.st-panel button:has(.st-swatch){padding:7px 9px}
+.st-status{color:#87222a}.st-status:empty{display:none}
+.st-save{flex:1}
+@media(max-width:660px){.st-grid{display:block}.st-view{position:sticky;top:0;z-index:2;height:30dvh;min-height:162px}.st-panel{gap:9px}.st-panel button{padding:8px 10px;font-size:15px}.st-tag{font-size:13px;padding:3px 14px}.st-actions{position:sticky;bottom:0;padding:8px 0;background:#fff6dd}}
+.tb-art{display:flex;position:relative;align-items:center;justify-content:center}
+.tb-art canvas{width:100%;max-width:140px;height:auto;max-height:100%;object-fit:contain}
+.tb-art:has(canvas+canvas) canvas:first-child{width:82%;margin-right:20%}.tb-art canvas+canvas{position:absolute;bottom:4%;right:0;width:36%;filter:drop-shadow(0 1px 2px #062552aa)}
