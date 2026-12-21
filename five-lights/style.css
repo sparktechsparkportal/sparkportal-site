@@ -95,3 +95,106 @@ nav{height:100%;gap:clamp(4px,1vw,24px)}.navbtn{position:relative;height:100%;fo
  #app[data-page=home] .footbar .gold{min-width:0}
  #app[data-page=home] .sceneTitle{top:calc(var(--bar) + 15px)}
 }
+
+/* The courtyard fitting room */
+#app[data-page=wardrobe] #scene{top:var(--bar);height:calc(100% - var(--bar));background-position:46% 85%;filter:blur(1.6px);transform:scale(1.016)}
+#app[data-page=wardrobe] #scene:after{background:linear-gradient(to top,#0a174386,transparent 25%),linear-gradient(90deg,#3416370f,transparent 47%,#0c17405e)}
+.studio{position:absolute;inset:var(--bar) 0 0;display:grid;grid-template-columns:1fr min(45%,570px);width:min(95%,1370px);margin:auto;align-items:center;gap:1.6vw;padding:clamp(12px,3.5vh,44px) 1.2vw}
+.tryOn{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;height:100%;width:100%;padding-bottom:2vh}
+.stageSpace{width:100%;height:100%}
+.poseDock{display:flex;align-items:center;background:linear-gradient(#1c3866f7,#081936f7);border:1px solid #ffd786;box-shadow:inset 0 0 0 3px #19284b,0 5px 18px #21143459;border-radius:50px;padding:4px 9px}
+.poseBtn{display:flex;align-items:center;justify-content:center;gap:.44em;font-size:clamp(15px,1.3vw,19px);padding:.58em 1em;border-radius:30px;color:#ffefc5}
+.poseBtn svg{width:1.27em;height:1.27em;color:#ffda7a}
+.poseBtn:hover{background:#ffffff1c}
+.poseBtn+.poseBtn{position:relative}
+.poseBtn+.poseBtn:before{position:absolute;content:"";left:0;top:18%;width:1px;height:64%;background:#fff6c85c}
+.fittingBook{
+ --g:clamp(12px,2.6vh,25px);--brown:#784719;--navy:#172c50;
+ pointer-events:auto;position:relative;display:flex;flex-direction:column;gap:var(--g);min-height:0;max-height:100%;
+ padding:clamp(19px,3.3vh,35px) clamp(20px,2.2vw,37px);
+ color:var(--navy);background:radial-gradient(ellipse at 45% 9%,#fffef2,#fff4d8 70%,#fbe3b2);
+ border-radius:30px;border:2px solid #ffe7a4;box-shadow:0 0 0 1px #904312,0 0 0 4px #e9b452,0 0 0 5px #76380f,0 14px 42px #160e2c77,inset 0 0 0 3px #fff6d6,inset 0 0 0 5px #d49c496e,inset 0 0 29px #cd831d3d;
+}
+.fittingBook button:focus-visible{outline:3px solid #216bd1;outline-offset:-2px}
+.fitHeader{display:flex;align-items:center;gap:15px;text-align:center;justify-content:center}
+.fitHeader h1{font-size:clamp(24px,min(3.04vw,4.5vh),38px);color:var(--navy);letter-spacing:-.03em}
+.fitHeader:before,.fitHeader:after{content:'';width:clamp(20px,2.4vw,32px);aspect-ratio:1;background:url(star.svg) center/contain no-repeat;filter:drop-shadow(0 1px 1px #a1610b50)}
+.fitTabs{border-radius:16px;background:#e8cca0a6;border:1px solid #cdaa72;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px}
+.fitTab{font-size:clamp(15px,min(1.53vw,2.45vh),21px);color:#614327;border-radius:12px;min-height:42px;padding:.52em .2em;transition:background .15s}
+.fitTab:hover{background:#fff9}
+.fitTab[aria-pressed=true],.trailBtn[aria-pressed=true]{background:linear-gradient(#365687,#132950);box-shadow:inset 0 0 0 1px #0c1938,0 2px 4px #6d310434;color:#ffecac}
+.fitBody{display:flex;flex-direction:column;gap:var(--g);padding:7px;margin:-7px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c1914c transparent;overscroll-behavior:contain}
+.fitGroup,.palette{display:grid;gap:clamp(7px,1.18vh,14px)}
+.fitGroup h3,.palette h3{font:700 clamp(16px,min(1.65vw,2.4vh),21px)/1.25 var(--heading);text-align:center;color:#253759}
+.fitGrid{display:grid;gap:clamp(7px,1.15vw,16px)}
+.bases{grid-template-columns:1fr 1fr}.styles{grid-template-columns:repeat(3,1fr)}.suits{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.suits button{width:calc((100% - 22px)/3)}
+.extras{grid-template-columns:repeat(4,1fr);gap:8px}.effects{grid-template-columns:repeat(2,1fr);gap:8px}
+.aTile{position:relative;overflow:hidden;display:grid;align-items:end;justify-items:center;gap:.3em;border-radius:18px;border:1.5px solid #d1a15e;background:radial-gradient(ellipse at 50% 70%,#fff9e3,#efcd96);box-shadow:inset 0 0 0 3px #fff5dc99,0 3px 3px #64400920;color:#203458;font-size:clamp(15px,min(1.32vw,2.13vh),20px);padding-top:6px}
+.aTile:hover{filter:brightness(1.035)!important;box-shadow:inset 0 0 0 2px #efbb43}
+.aTile canvas{display:block;object-fit:contain;object-position:center bottom;width:100%;max-height:clamp(66px,18.7vh,180px);min-width:0;filter:drop-shadow(0 2px 4px #42230d33)}
+.aTile span{width:100%;padding:.37em .15em;background:#fff4d8;border-top:1px solid #ce945c8f;line-height:1.18}
+.aTile[aria-pressed=true]{background:radial-gradient(ellipse at 50% 70%,#fffbee 18%,#ffcf58);border-color:#b07514;box-shadow:0 0 0 2px #ffce57,0 0 0 3px #bc7918,inset 0 0 0 2px #fff7de}
+.aTile[aria-pressed=true] span{background:linear-gradient(#ffe995,#f7c054);color:#452505}
+.aTile i{display:none;background:#16335e;box-shadow:0 1px 4px #26140159,inset 0 0 0 1px #fff5b2;color:#ffdf73;place-items:center;position:absolute;top:6px;right:6px;width:1.6em;height:1.6em;border-radius:50%;pointer-events:none}
+.aTile[aria-pressed=true] i{display:grid}
+.aTile i svg{width:1em;height:1em;stroke-width:3}
+.bases .aTile span{font-size:1.12em;font-family:var(--heading)}
+.styles .aTile canvas{max-height:14.3vh}
+.suits .aTile canvas{height:clamp(59px,11.7vh,116px)}
+.extras .aTile canvas{height:clamp(44px,10vh,90px)}
+.extras .aTile,.suits .aTile{font-size:clamp(14px,1.27vw,17px);border-radius:13px}
+.extras .aTile i,.suits .aTile i{font-size:.81em;right:2px;top:2px}
+.palette{gap:clamp(6px,1vh,13px)}.palette>div{display:flex;gap:clamp(5px,1.2vw,14px);justify-content:center}
+.aDot{min-width:0;display:grid;place-items:center;padding:5px;width:clamp(34px,5.3vh,53px);aspect-ratio:1}
+.aDot i{border-radius:50%;width:100%;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(circle at 34% 16%,#ffffff45,transparent 52%,#13061d32 90%),var(--dye);box-shadow:inset 0 0 0 1px #5a2f1b56,0 2px 3px #5d392328}
+.aDot svg{opacity:0;color:white;stroke-width:3;width:59%;height:auto;filter:drop-shadow(0 0 2px #2c0d05)}
+.aDot[aria-pressed=true] i{box-shadow:0 0 0 2px #fff4d5,0 0 0 4px #ac6611}
+.aDot[aria-pressed=true] svg{opacity:1}
+.trailBtn,.toolBtn{border-radius:55px;background:linear-gradient(#fffbea,#f9dfad);border:1px solid #c79650;min-height:41px;display:flex;align-items:center;justify-content:center;gap:.38em;box-shadow:0 2px 0 #ce9552}
+.fitActions{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #bb893a80;padding-top:var(--g)}
+.fitActions .gold{flex:1;padding:.72em .4em;min-height:46px;font-size:clamp(17px,min(1.7vw,2.6vh),22px);font-family:var(--heading);line-height:1;color:#361f0a;box-shadow:inset 0 0 0 2px #c97d15,inset 0 0 0 3px #fff6bd,0 2px 0 1px #94530f,0 4px 9px #6c380329}
+.fitActions .gold svg{width:1.25em;height:1.25em;stroke-width:2.4}
+.toolBtn{padding:.5em .78em;font-size:clamp(14px,1.26vw,17px);min-height:44px;color:#56380f}.toolBtn svg{width:1.3em}
+.studentFace{width:auto;max-height:clamp(34px,6.5vh,66px);border-radius:10px;filter:drop-shadow(0 2px 3px #070c29)}
+@media (max-width:1000px){.studio{grid-template-columns:1fr 49%}.fittingBook{padding:21px 18px;--g:15px}.fitActions{gap:7px}.poseBtn{padding:.6em .75em}.aTile{font-size:15px}.toolBtn{padding:8px}.fitActions .gold{min-height:45px}.fitTab{font-size:15px}}
+@media (max-width:865px){.shuffle span{display:none}.toolBtn{padding:.55em;min-width:40px}.extras .aTile span{font-size:13px}.fitGrid{gap:7px}}
+@media(max-width:740px) and (orientation:portrait){
+ .studio{inset:var(--bar) 0 0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;width:min(95vw,490px);gap:13px;padding:0 4px 13px}
+ .tryOn{padding:0;min-height:0;min-width:0}.poseBtn{font-size:14px;padding:.4em .9em}.poseDock{padding:2px 4px}
+ .fittingBook{padding:15px 17px;max-height:52dvh;--g:10px;border-radius:22px;min-height:0}
+ .fitHeader h1{font-size:23px}.fitTab{min-height:35px;font-size:15px;padding:.33em .1em}
+ .fitHeader{gap:10px}.fitHeader:before,.fitHeader:after{width:19px}
+ .aTile canvas,.styles .aTile canvas{height:min(10dvh,19vw)}
+ .aTile{font-size:15px;border-radius:13px;gap:1px;padding-top:4px}
+ .aTile i{font-size:13px;right:4px;top:4px}.aTile span{padding:.25em .1em}
+ .bases .aTile span{font-size:1em}
+ .fitGroup h3,.palette h3{font-size:16px}.fitGroup,.palette{gap:5px}
+ .aDot{width:min(10.6vw,41px);padding:4px}.palette>div{gap:3vw}
+ .suits .aTile canvas,.extras .aTile canvas{height:6.65dvh}
+ .suits button{width:calc((100% - 16px) / 3)}.fitActions{gap:10px}.toolBtn{min-height:41px}
+ .fitActions .gold{padding:.54em .5em;min-height:43px}
+ #app[data-page=wardrobe] #scene{background-position:center 67%;height:47dvh}
+}
+@media(max-height:710px) and (orientation:portrait){.studio{gap:8px;padding-bottom:10px}.fittingBook{max-height:51dvh;--g:8px;padding:12px 16px}.fitHeader{display:none}.aTile canvas{max-height:9dvh}.fitTab{min-height:32px}.poseBtn{padding:.35em .85em}}
+@media(max-height:580px) and (orientation:landscape){
+ .studio{padding:10px 4px;grid-template-columns:1fr 50%}.fittingBook{padding:12px 16px;--g:8px;border-radius:16px}
+ .fitHeader{display:none}.fitTab{min-height:30px;padding:4px}.aTile canvas{max-height:14dvh}.aTile span{padding:.18em}
+ .fitActions .gold,.toolBtn{min-height:33px;font-size:15px;padding:.4em}.aDot{width:35px}
+ .fitGroup h3,.palette h3{font-size:15px}.fitGroup,.palette{gap:4px}.poseBtn{padding:.4em .57em;font-size:14px}
+}
+/* Keep tab targets still when the number of options changes. */
+.studio{grid-template-rows:minmax(0,1fr)}
+.fittingBook{height:min(100%,max(78dvh,635px));max-height:775px}
+.fitBody{flex:1;justify-content:safe center}
+.fitGroup,.palette,.fitGrid{flex-shrink:0}
+@media(max-width:740px) and (orientation:portrait){
+ .studio{grid-template-rows:minmax(0,1fr) min(52.5dvh,490px)}
+ .fittingBook{height:100%;max-height:100%}
+ #app[data-page=wardrobe] #scene{height:calc(100% - var(--bar) - min(52.5dvh,490px) + 28px);background-position:center 74%}
+ .suits .aTile canvas,.extras .aTile canvas{height:min(6.25dvh,72px)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ .suits .aTile canvas,.extras .aTile canvas{height:min(10dvh,56px)}
+ .suits .aTile{gap:0;padding-top:1px}
+ .suits .aTile span{font-size:13px}
+}

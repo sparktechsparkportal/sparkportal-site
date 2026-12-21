@@ -1,6 +1,7 @@
 // A full-body cel animation system. Each figure shares the same horizon, light, and ground plane.
 const image=name=>{const i=new Image();i.src='assets/'+name+'.png';return i};
-const heroes=[image('hero'),image('hero-alt')],critters=image('pets');
+import {kidCell} from './avatar.js';
+const critters=image('pets');
 let elders;
 const ids=['dragon','wolf','sunbird','otter','grove'];
 const tints=['#3cdcc8','#7cb7fb','#ff8851','#7ee2ff','#b5df59'];
@@ -12,7 +13,7 @@ const {min,max,abs,sin,cos,exp,PI}=Math;
 const ready=i=>i?.complete&&i.naturalWidth>0;
 const limit=(v,lo=0,hi=1)=>min(hi,max(lo,v));
 const memory=new Map();
-const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+
 function frame(src,box,code,shader){
  if(!ready(src))return;
  if(memory.has(code))return memory.get(code);
@@ -37,27 +38,6 @@ export function drawFaces(){
   let g=node.getContext('2d');g.clearRect(0,0,node.width,node.height);let h=node.height*.95,w=h*source.width/source.height;
   g.translate(node.width,0);g.scale(-1,1);g.drawImage(source,(node.width-w)/2,node.height*.036,w,h);g.setTransform(1,0,0,1,0,0);
  }
-}
-const boots=[350,350,350,343,692,692,692,692,1067,1067,1067,1067],pins=[196,558,910,1255,195,550,928,1260,190,544,904,1275];
-function kidCell(c,k){
- const src=heroes[c.hair==='bob'?1:0], ci=k%4,ri=Math.floor(k/4),rows=[0,360,701,1086],x=362*ci,y=rows[ri],h=rows[ri+1]-y;
- const key=[c.hair,c.skin,c.jacket,c.hairColor,k].join('-');
- const rgb=hex(c.jacket),hair=hex(c.hairColor);
- const tile=frame(src,[x,y,362,h],key,(d,i)=>{
-  let r=d[i],g=d[i+1],b=d[i+2],l=(r+g+b)/3,dy=Math.floor(i/4/362)/h;
-  // Dye the blue weave while retaining its painted sunlit folds and gold embroidery.
-  if(c.jacket!=='#183164'&&b-r>4&&b-g>1){
-   const a=limit((b-r-4)/20)*limit((b-g)/8);
-   for(let q=0;q<3;q++)d[i+q]=(1-a)*d[i+q]+a*(l*(.23+rgb[q]/87)+max(0,l-91)*.24);
-  }else if(dy<.41&&c.hairColor!=='#342119'&&r>b&&l<125){
-   const a=limit((125-l)/55)*limit((r-b)/16)*.82;
-   for(let q=0;q<3;q++)d[i+q]=(1-a)*d[i+q]+a*l*(.36+hair[q]/62);
-  }else if(c.skin>0&&r>160&&r>g&&g>b&&b>66&&r-b>33&&dy<.60){
-   const a=limit((r-160)/50)*limit((r-b-33)/45)*c.skin;
-   for(let q=0;q<3;q++)d[i+q]*=1-a*[.082,.119,.14][q]
-  }
- });
- return {tile,pin:pins[k]-x,feet:boots[k]-y}
 }
 function ellipse(g,x,y,s,d,alpha){
  g.save();g.translate(x,y);g.scale(s,d);
@@ -107,7 +87,7 @@ export function createActors(canvas){
  function paint(t){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=min(2,devicePixelRatio||1);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
-  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.imageSmoothingQuality='medium';
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.imageSmoothingQuality='high';
   const dt=limit(t-prev,0,.12);prev=t;let x=c.x*w,y=c.y*h,s=c.size*h,id=ids.indexOf(c.pet);
   if(lastAction!==c.action){start=t;lastAction=c.action}
   const age=t-start,cheer=c.action==='dance',wave=c.action==='wave',pat=c.action==='pet',jump=c.action==='jump',running=c.moving;
@@ -122,7 +102,7 @@ export function createActors(canvas){
   }else if(pat)cursor=3;
   else if(wave)cursor=2;
   else if((t+1.2)%4.85<.14)cursor=1;
-  const reflection=['select','home'].includes(c.scene);
+  const reflection=['select','home','wardrobe'].includes(c.scene);
   const stage=c.stage,spacing=(stage>1?.62:.524);
   if(c.showPet){
    const destination=min(w-s*.264,x+(c.showChild?s*(spacing+(running?.162:0)-(pat?.024:0)):0));
