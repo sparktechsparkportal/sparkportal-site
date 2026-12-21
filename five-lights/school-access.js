@@ -149,7 +149,7 @@ function gate(root, teacher, selected='') {
   if (location.origin !== school) {
     const hash = !teacher ? '#student' : selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
     show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
-      '<a class="enter" href="' + school + '/five-lights/' + hash + '">Continue to SPARKADE</a>');
+      '<a class="enter" href="' + school + '/five-lights/?v=9' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
   }
   return {show, stage, call, submit, attempt, logout, dispose, check, revoke,
@@ -181,8 +181,8 @@ function loadGoogle() {
 export function signInTeacher(root, onReady, selected='') {
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
-  const {show, stage, call, submit, attempt, logout} = ui;
-  show(selected||'My classes', 'Use the school owner’s Google account, then sign in with your Teacher ID.',
+  const {show, stage, call, attempt, logout} = ui;
+  show(selected||'My classes', 'Choose the school owner’s Google account to continue.',
     '<div data-google>Loading Google sign-in…</div>');
   let verified = false;
   function googleResponse(response) {
@@ -196,20 +196,12 @@ export function signInTeacher(root, onReady, selected='') {
       }
       verified = true;
       ui.setOwner(result.session);
-      show(selected||'Teacher sign-in', 'Enter the Teacher ID and password you use for SPARK Portal.',
-        '<form><label>Teacher ID<input required name="id" maxlength="60" autocapitalize="none" autocomplete="username"></label>' +
-        '<label>Password<input required name="password" type="password" maxlength="60" autocomplete="current-password"></label>' +
-        '<button class="enter">Open my classes</button></form>');
-      if(selected)stage.querySelector('.enter').textContent='Open '+selected;
-      submit(async ({id, password}) => {
-        const teacher = await call('portalSignIn', {role: 'teacher', id, password});
-        if (!teacher?.ok || teacher.role !== 'teacher') throw failure(teacher?.reason || 'signin');
-        const run = async (name, payload = {}) => {
-          if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
-          return call(name, payload);
-        };
-        await onReady({run, logout});
-      }, 'Check your Teacher ID and password.');
+      // The gateway verified the owner. Keep class access limited to the Points service.
+      const run = async (name, payload = {}) => {
+        if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
+        return call(name, payload);
+      };
+      await onReady({run, logout});
     });
   }
   const holder = stage.querySelector('[data-google]');

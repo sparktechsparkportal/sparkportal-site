@@ -465,7 +465,7 @@ function route(){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=8').then(({mountSchool})=>{
+   import('./school.js?v=9').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;

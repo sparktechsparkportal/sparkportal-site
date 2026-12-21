@@ -1,4 +1,4 @@
-import {signInTeacher,signInStudent} from './school-access.js?v=8';
+import {signInTeacher,signInStudent} from './school-access.js?v=9';
 import {mountBoard} from './teacher-board.js?v=8';
 import {mountPupil} from './pupil-world.js?v=6';
 import {openMarket} from './school-market.js?v=6';
