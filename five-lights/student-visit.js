@@ -31,7 +31,7 @@ export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='c
   if(!auth.studentId||auth.board?.me?.studentId!==auth.studentId){dispose();location.reload();return}
   await prepare();
   if(away)return;
-  const {mountPet}=await import('./pet-session.js?v=15');
+  const {mountPet}=await import('./pet-session.js?v=16');
   if(away)return;
   const shared=!demo&&!auth.personal;
   const quit=()=>{if(away)return;guard?.stop();dialogOff?.();auth.logout()};
@@ -42,7 +42,7 @@ export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='c
  if(demo){
   prepare().then(async()=>{
    if(away)return;
-   const [{practiceSession},{sample}]=await Promise.all([import('./practice.js?v=13'),import('./show.js?v=15')]);
+   const [{practiceSession},{sample}]=await Promise.all([import('./practice.js?v=16'),import('./show.js?v=16')]);
    if(!away)await open({...practiceSession(sample).pupil,logout:leave})
   }).catch(()=>{if(!away)failed()})
  }else gateOff=signInStudent(root,open,code);

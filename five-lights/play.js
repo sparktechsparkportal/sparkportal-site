@@ -299,14 +299,14 @@ function loadSaved(){
  }catch{storageLocked=true}
  memoryOnly=storageLocked
 }
-let storageLocked=false,clock,duration=0,dirty=()=>false;
+let storageLocked=false,clock,pauseQuestion,duration=0,dirty=()=>false;
 function modal(t,cls=''){
- clearInterval(clock);dirty=()=>false;
+ clearInterval(clock);pauseQuestion=null;dirty=()=>false;
  get('close').setAttribute('aria-label',document.body.classList.contains('home')?'Back to activities':'Back to board');box.className=cls;get('heading').textContent=t;content.replaceChildren();
  if(!box.open)box.showModal();box.scrollTop=0;get('close').focus({preventScroll:true})
 }
 function closeBox(){
- clearInterval(clock);dirty=()=>false;
+ clearInterval(clock);pauseQuestion=null;dirty=()=>false;
  if(box.open)box.close()
 }
 function confirmAction(heading,message,label,proceed){
@@ -329,20 +329,47 @@ function guard(action,label){
  confirmAction('End this round?',runningDeck.title+' has '+game.history.length+' of '+game.cards.length+' cards played. Leaving clears these scores.',label,action)
 }
 const embedded=window.parent!==window;
+if(embedded){
+ let trigger,resumeTimer;
+ function points(){
+  if(trigger)return;
+  trigger=this;
+  resumeTimer=pauseQuestion?.();
+  window.parent.postMessage({type:'sparkade:open-points'},location.origin)
+ }
+ window.addEventListener('message',event=>{
+  if(event.source!==window.parent||event.origin!==location.origin)return;
+  if(event.data?.type==='sparkade:points-available'){
+   for(const button of document.querySelectorAll('.student-points')){
+    button.hidden=false;button.onclick=points
+   }
+  }
+  if(event.data?.type==='sparkade:resume-activities'&&trigger){
+   resumeTimer?.();resumeTimer=null;
+   trigger.focus({preventScroll:true});trigger=null
+  }
+ })
+}
 get('leave').textContent=embedded?'Close activities':'My classes';
 get('leave').onclick=()=>guard(()=>{
  if(embedded)window.parent.postMessage({type:'sparkade:close-play'},location.origin);
- else location.href='./?v=15#classes'
+ else location.href='./?v=16#classes'
 },get('leave').textContent);
 function countdown(seconds){
  const timer=el('div',undefined,'timer'),readout=el('strong');
  readout.setAttribute('role','timer');
  let remaining=seconds*1000,deadline=performance.now()+remaining,paused=false;
- const toggle=btn('Pause',()=>{
+ const toggle=btn('Pause',togglePause);
+ function togglePause(){
   if(!paused)remaining=Math.max(0,deadline-performance.now());
   else deadline=performance.now()+remaining;
   paused=!paused;toggle.textContent=paused?'Resume':'Pause';render()
- });
+ }
+ pauseQuestion=()=>{
+  if(paused||deadline<=performance.now())return;
+  togglePause();
+  return ()=>{if(timer.isConnected&&paused)togglePause()}
+ };
  const extend=btn('+10 sec',()=>{
   if(paused)remaining+=10000;else deadline=Math.max(deadline,performance.now())+10000;
   render()
@@ -394,7 +421,7 @@ function shelf(){
  if(next.length)group(memoryOnly?'Next lesson · this visit only':'Next lesson · this browser',next);
  if(rest.length)group(memoryOnly?'Available this visit':'Saved on this browser',rest);
  group('Ready to use',examples);
- library.append(el('p','Team scores last one round. Student Sparkles stay unchanged.','foot'));
+ library.append(el('p','Team scores last one round and do not affect student Sparkles.','foot'));
  window.scrollTo(0,0)
 }
 function teamChoice(){return choose('Teams',[[2,'2 teams'],[3,'3 teams'],[4,'4 teams']],game?.scores.length||3)}
@@ -469,6 +496,7 @@ function help(){
  modal('How it works');const h=el('div',undefined,'help');content.append(h);
  for(const [lead,msg] of [['Make teams. ','Choose an activity, then select two to four teams. Share the activity window with the class. Keep the answer preview private.'],['Pick a number. ','The highlighted team picks a card and answers aloud. In Word Detective, one guesser faces away before the word appears.'],['Check the answer. ','Give 10 team points for a correct answer or pass for zero. The next team goes automatically. Use Undo to fix a score.'],['Practice again. ','At the end, review missed cards, save them for class or retry them together. Team points never change a student’s Sparkles.']]){
  const p=el('p');p.append(el('b',lead),msg);h.append(p)}
+ if(!document.querySelector('.student-points').hidden)h.append(el('p','Choose Points to give or take away student Sparkles. The turn timer pauses while you make the change.'));
  actions(btn('Activities',shelf),btn('Done',closeBox,'blue'))
 }
 get('new').onclick=()=>editor();

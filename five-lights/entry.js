@@ -1,6 +1,6 @@
 import {drawPetPortrait} from './cast.js?v=15';
 import {openShare} from './share.js?v=14';
-import {openPlay} from './play-launch.js?v=15';
+import {openPlay} from './play-launch.js?v=16';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
 const patterns={CM1:[0,4], CM2:[0,2], CT1:[1,3], CT2:[1,3], CW1:[2,4]};
@@ -231,7 +231,7 @@ export function dashboard(list,actions){
  }
  draw();
  if(!live){
-  footer.append(control('minor','Castle preview','./castle.html?v=15','castle'));
+  footer.append(control('minor','Castle preview','./castle.html?v=16','castle'));
   if(welcome)footer.append(control('minor','Add a class','#add-class','plus'))
  }
  if(items.length){

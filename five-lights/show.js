@@ -171,6 +171,16 @@ const css=`
  .sc-show .sc-person{font-size:14px}.sc-show .sc-single .sc-person{font-size:20px}.sc-details{bottom:1.8dvh}
 }
 @media(max-width:560px) and (max-height:520px){.sc-time span,.sc-return svg{display:none}.sc-badge{max-width:20vw}.sc-progress{flex-basis:30vw}}
+@media(max-width:745px){
+ .sc-show .sc-tools:has(.sc-points){flex-wrap:wrap;flex-shrink:1}
+ .sc-show .sc-bar:has(.sc-points){flex-wrap:wrap}
+ .sc-show .sc-bar:has(.sc-points) .sc-logo{display:none}
+}
+@media(max-width:520px){
+ .sc-show .sc-tools:has(.sc-points){width:100%;gap:5px;justify-content:space-between}
+ .sc-show .sc-tools:has(.sc-points) .sc-btn{padding-inline:7px}
+ .sc-show .sc-tools:has(.sc-points) .sc-return svg{display:none}
+}
 @media(prefers-reduced-motion:no-preference){
  .sc-reward,.sc-single .sc-tag{animation:sc-rise .32s ease-out both}
  @keyframes sc-rise{from{transform:translateY(12px);opacity:.2}}
@@ -228,6 +238,13 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   node.innerHTML=svg+'<span>'+name+'</span>';
  };
  if(back&&!projector)$('.sc-return').onclick=()=>back();
+ if(back&&!projector&&typeof extensions.onPoints==='function'){
+  const points=document.createElement('button');
+  points.type='button';points.className='sc-btn sc-gold sc-points';
+  points.textContent='Points';
+  points.onclick=()=>extensions.onPoints();
+  $('.sc-tools').prepend(points);
+ }
  const badge=demo?'Sample class':(cls.demo?'Practice · ':'')+(cls.code||cls.name||'Class castle');
  label($('.sc-badge'),badge);
  const count=students.length,lineup=$('.sc-lineup'),hint=$('.sc-prompt'),all=$('.sc-all'),next=$('.sc-more'),prev=$('.sc-prev');
@@ -335,7 +352,7 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   shown=shown%5+1;render();arts[0].art.react('pet');
  };
  const key=e=>{
-  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!count)return;
+  if(document.querySelector('.tb-modal[open]')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!count)return;
   if(e.key==='Escape'&&index>=0)select(-1);
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight')move(e.key==='ArrowLeft'?-1:1);
   else return;

@@ -10,11 +10,11 @@ export function lessonTools(ui){
  const {node,box,btn,row,text,input,field,modal,form,work,status,request,fetchData,refresh,active,signed,close,board,demo,read}=ui
  function pointEditor(minus=false){
   const {data}=read(),list=data.behaviours.filter(b=>active(b)&&(b.points<0)===minus)
-  const tabs=box('switch',btn('Rewards',()=>pointEditor(false),minus?'btn':'primary'),btn('Deductions',()=>pointEditor(true),minus?'primary':'btn'))
+  const tabs=box('switch',btn('+ Give points',()=>pointEditor(false),minus?'btn':'primary'),btn('− Take points',()=>pointEditor(true),minus?'primary':'btn'))
   const ideas=presets.filter(([label,n])=>(n<0)===minus&&!list.some(b=>b.label.toLowerCase()===label.toLowerCase()))
   const buttons=box('choices',...list.map(b=>btn(row(b.label,node('strong','',signed(b.points))),()=>reason(b),minus?'minus':'plus')))
   const more=box('chips',...ideas.map(([label,points,icon])=>btn(label+' '+signed(points),()=>reason({label,points,icon}))))
-  modal('Edit points',tabs,text(demo?'Practice only. Choose a reason to edit it.':'These reasons apply across your classes. Past awards keep their values.'),
+  modal('Edit reasons',tabs,text(demo?'Practice only. Choose a reason to edit it.':'These reasons apply across your classes. Past awards keep their values.'),
     btn(minus?'New deduction':'New reward',()=>reason({label:'',points:minus?-1:1}),'gold'),buttons,
     ...(ideas.length?[node('h3','','Add a suggested reason'),more]:[]))
  }

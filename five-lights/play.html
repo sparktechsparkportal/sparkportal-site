@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Word activities · SPARKADE</title>
-<link rel="stylesheet" href="./play.css?v=12">
+<link rel="stylesheet" href="./play.css?v=16">
 <link rel="icon" href="./star.svg">
 <link rel="stylesheet" href="./ambience.css?v=14"><script type="module" src="./ambience.js?v=14"></script></head>
 <body class="home">
@@ -13,6 +13,7 @@
 <header>
 <div class="brand"><div class="mark"><img src="./assets/wordmark.webp" alt="SPARKADE"></div><b>Word activities</b><spark-sound></spark-sound></div>
 <div class="controls">
+<button hidden class="student-points" aria-haspopup="dialog" title="Give or take away student points">Points</button>
 <button id="help" class="dark">How it works</button>
 <button id="activities" class="dark">Activities</button>
 <button id="new" class="gold">＋ Create activity</button>
@@ -30,7 +31,7 @@
 </div>
 </main>
 <div id="alert" role="status"></div>
-<dialog id="box" aria-labelledby="heading"><div class="bar"><h2 id="heading"></h2><button class="close" aria-label="Back to board" id="close">×</button></div><div id="content"></div></dialog>
-<script type="module" src="./play.js?v=15"></script>
+<dialog id="box" aria-labelledby="heading"><div class="bar"><h2 id="heading"></h2><button hidden class="student-points" aria-haspopup="dialog" title="Give or take away student points">Points</button><button class="close" aria-label="Back to board" id="close">×</button></div><div id="content"></div></dialog>
+<script type="module" src="./play.js?v=16"></script>
 </body>
 </html>

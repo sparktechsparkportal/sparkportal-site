@@ -10,6 +10,11 @@ export function practiceSession(sample) {
     ['homework','Homework complete',2],['effort','Brave first try',1],['idea','Creative idea',2],
     ['talk','Interrupting',-1],['work','Missing homework',-1],['focus','Off task',-1],['late','Late',-1],['gear','Missing materials',-1],['unkind','Unkind words',-2]
   ].map(([behaviourId,label,points]) => ({behaviourId,label,points}));
+  // Rehearse direct point changes without creating school-wide reasons.
+  for(const sign of [1,-1])for(let n=1;n<=5;n++){
+    const points=sign*n;
+    behaviours.push({behaviourId:'change'+points,label:'Teacher '+(points>0?'+':'')+points,points});
+  }
   const gift = {id:'mk-star-badge',name:'Gold star badge',price:5};
   const journal = new Map();
   let goal = {name:'Extra story time',target:50,progress:43};
