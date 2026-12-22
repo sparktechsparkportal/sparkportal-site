@@ -1,6 +1,7 @@
 import {drawPetPortrait} from './cast.js?v=13';
 // Examples use the same plain-text format as a teacher's pasted list.
 const examples = [
+  {"title": "Pet Talk · Castle Adventures", "mode": "quiz", "text": "A star is missing from the castle. Ask your pet for help. | Example — Can you help me find the star?\nYour pet finds a feather. What color is it? Say a full sentence. | Example — The feather is blue and gold.\nThere are tiny tracks by the river. Who made them? Why do you think so? | Example — I think it was an otter because it likes water.\nYour pet is too small to see over the wall. Tell it what to do. | Example — Climb on my shoulders!\nYou hear a noise in a dark room. Tell your partner what it sounds like. | Example — It sounds like little bells.\nYour pet sees two doors, one green and one red. Pick one and say why. | Example — I choose the green door because I see light under it.\nA dragon is asleep on the bridge. How can you get past it? | Example — We can tiptoe past it.\nYour pet is thirsty. Offer it something to drink. | Example — Would you like some water?\nAn owl says a lost star is under something soft. Where will you look? | Example — I will look under the pillow.\nA star is stuck in a tree. How can you and your pet work together? | Example — My pet can shake the tree, and I can catch the star.\nYou found a star together. Thank your pet for one thing it did. | Example — Thank you for helping me cross the river.\nYou and your pet lit up the castle. Tell a friend how you did it using first and then. | Example — First we found a star. Then we put it back.", "level": "Speaking"},
   {
     title: 'Animal riddles', level: 'Grade 1', mode: 'clues',
     text: `elephant | My nose is a long trunk. I use it to spray water.
@@ -207,7 +208,7 @@ function results(){
   const practice=missed.map(c=>cardLine(c,runningDeck.mode)).join('\n');
   const summary=missed.map((card,i)=>[String(i+1)+'. '+promptFor(card,runningDeck.mode),'Answer · '+card.answer].join('\n')).join('\n\n');
   actions(btn('Retry missed ('+missed.length+')',()=>begin(runningDeck,scores.length,missed,duration),'blue'),
-    btn('Save practice set',()=>editor(copySet(runningDeck,'Review',practice))),
+    btn('Save for next class',()=>editor({...copySet(runningDeck,'Review',practice),review:runningDeck.review||''},'Save missed cards')),
     btn('Download review',()=>download('sparkade-review.txt','text/plain;charset=utf-8',
       [runningDeck.title,'Word activities · '+(cards.length-missed.length)+' of '+cards.length+' correct','Practice these cards',summary].join('\n\n'))));
   content.append(el('h4','Cards to practice'),cardList(missed,runningDeck.mode))
@@ -238,10 +239,15 @@ function exportSet(d){
  const name=d.title.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,45);
  download('word-activity-'+name+'.json','application/json',JSON.stringify({format:'word-quest/1',title:d.title,mode:d.mode,text:d.text},null,2))
 }
+function reviewClass(value){
+ const code=String(value||'').trim().toUpperCase().replace(/ +/g,' ');
+ if(code&&!/^[A-Z0-9][A-Z0-9 -]{0,15}$/.test(code))throw Error('Use a class code up to 16 letters, digits, spaces or hyphens.');
+ return code
+}
 function validateDeck(data){
  if(!data||typeof data.title!=='string'||!data.title.trim()||data.title.length>55||typeof data.mode!=='string'||!Object.hasOwn(modes,data.mode)||typeof data.text!=='string'||data.text.length>24000)throw Error('Check the activity name, format and cards.');
  buildCards(data.text,data.mode);
- return {title:data.title.trim(),mode:data.mode,text:data.text}
+ return {title:data.title.trim(),mode:data.mode,text:data.text,review:reviewClass(data.review)}
 }
 function existing(title){return saved.some(s=>s.title.toLowerCase()===title.toLowerCase())}
 function copySet(d,suffix='Copy',text=d.text){
@@ -251,15 +257,37 @@ function copySet(d,suffix='Copy',text=d.text){
  }while(existing(title));
  return {title,mode:d.mode,text}
 }
+function packActivities(){
+ const decks=saved.map(({title,mode,text})=>({title,mode,text}));
+ const payload=JSON.stringify({format:'sparkade-library/1',decks},null,2);
+ if(new Blob([payload]).size>4*1024*1024||saved.length>100)return notify('Export individual activities from their setup screens. This collection is too large.');
+ confirmAction('Export '+decks.length+' saved activities?','This copy includes activity names, questions and answers. Class reminders and scores stay here.','Export file',()=>download('SPARKADE-activities.json','application/json',payload))
+}
+function loadPack(data){
+ if(!Array.isArray(data.decks)||!data.decks.length||data.decks.length>100)throw Error('Choose an activity collection with 1–100 sets.');
+ const accepted=[],used=new Set(saved.map(d=>d.title.toLowerCase()));
+ for(const item of data.decks){
+  const d=validateDeck({...item,review:''});
+  if(used.has(d.title.toLowerCase()))continue;
+  accepted.push(d);used.add(d.title.toLowerCase())
+ }
+ if(!accepted.length)return notify('All activity names already exist. No changes made.');
+ const kept=data.decks.length-accepted.length;
+ confirmAction('Add '+accepted.length+' activities?','Saved sets will stay unchanged. '+kept+' duplicate names skipped. No school records are changed.','Add to this browser',()=>{
+  saved.unshift(...accepted);persist();shelf();
+  notify(memoryOnly?'Available for this visit only. Keep your export file.':accepted.length+' activities added.')
+ })
+}
 function importSet(file){
  if(!file)return;
- let note='Choose a SPARKADE activity JSON file up to 128 KB.';
- if(file.size>128*1024){notify(note);return}
+ let note='Choose a SPARKADE activity JSON file or a collection up to 4 MB.';
+ if(file.size>4*1024*1024){notify(note);return}
  file.text().then(raw=>{
   let data;
   try{data=JSON.parse(raw)}catch{throw Error(note)}
-  if(data?.format!=='word-quest/1')throw Error(note);
-  const d=validateDeck(data);
+  if(data?.format==='sparkade-library/1')return loadPack(data);
+  if(data?.format!=='word-quest/1'||file.size>128*1024)throw Error(note);
+  const d=validateDeck({...data,review:''});
   editor(existing(d.title)?copySet(d):d,'Import activity')
  }).catch(error=>notify(error.message||note))
 }
@@ -343,6 +371,7 @@ function shelf(){
  const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
  file.onchange=()=>{importSet(file.files[0]);file.value=''};
  top.append(title,file,btn('Import activity',()=>file.click(),'dark'));library.append(top);
+ if(saved.length){top.style.flexWrap='wrap';top.append(btn('Export all',packActivities,'dark'))}
  library.append(el('p','Choose an activity for 2–4 teams. Use one shared screen.','intro'));
  if(game){
   const row=el('div',undefined,'resume');
@@ -356,12 +385,14 @@ function shelf(){
   sets.forEach((d,i)=>{
    const pick=btn('',()=>setup(d),'pick');
    pick.dataset.t=i%4;const info=el('span');
-   info.append(el('small',[d.level,cardCount(d)].filter(Boolean).join(' · ')),el('b',d.title),el('small',d.title===modes[d.mode][0]&&d.mode==='detective'?'Give clues without using five key words':modes[d.mode][0]));
+   info.append(el('small',[d.review||d.level,cardCount(d)].filter(Boolean).join(' · ')),el('b',d.title),el('small',d.title===modes[d.mode][0]&&d.mode==='detective'?'Give clues without using five key words':modes[d.mode][0]));
    pick.append(img(i%4),info,el('em','›'));group.append(pick)
   })
  }
  if(memoryOnly)library.append(el('p','Browser storage unavailable. Export new sets to keep them after this visit.','warning'));
- if(saved.length)group(memoryOnly?'Available this visit':'Saved on this browser',saved);
+ const next=saved.filter(d=>d.review),rest=saved.filter(d=>!d.review);
+ if(next.length)group(memoryOnly?'Next lesson · this visit only':'Next lesson · this browser',next);
+ if(rest.length)group(memoryOnly?'Available this visit':'Saved on this browser',rest);
  group('Ready to use',examples);
  library.append(el('p','Team scores last one round. Student Sparkles stay unchanged.','foot'));
  window.scrollTo(0,0)
@@ -373,6 +404,12 @@ function setup(deck=runningDeck){
  const [label,sel]=teamChoice(),[timeLabel,time]=timerChoice(),cards=buildCards(deck.text,deck.mode);
  const fields=el('div',undefined,'fields setup');fields.append(label,timeLabel);
  content.append(el('h3',deck.title),el('p',(deck.mode==='detective'?'Give clues, then use the word in a sentence':modes[deck.mode][0])+' · '+cardCount(deck)),fields);
+ if(deck.title===examples[0].title)content.append(el('p','Weekly pet challenge · Pick one card and give your pet a voice. Try a full sentence, then switch speakers. Accept any answer that fits. The examples are just ideas.'));
+ if(saved.includes(deck)&&deck.review){
+   actions(btn('Clear '+deck.review+' reminder',()=>{
+    deck.review='';persist();shelf();notify(memoryOnly?'Cleared for this visit only.':'Activity kept in saved sets.')
+   }))
+ }
  content.append(el('p','You score each answer, even when time runs out. Team points never change student Sparkles.'));
  actions(btn('Activities',shelf),btn('Start activity',()=>guard(()=>begin(deck,Number(sel.value),cards,Number(time.value)),'Start activity'),'blue'));
  const preview=el('details');preview.append(el('summary','Teacher preview · Show answers'),cardList(cards,deck.mode));content.append(preview);
@@ -388,24 +425,26 @@ function editor(deck,heading){
  const label=el('label'),format=el('span'),text=el('textarea');text.rows=5;text.spellcheck=false;text.required=true;text.maxLength=24000;text.value=deck?.text||'';text.wrap='off';
  function tip(){format.textContent='One card per line · '+modes[mode.value][1];text.placeholder=modes[mode.value][2]}
  mode.onchange=tip;tip();label.append(format,text);
- const info=el('p','Paste up to 36 lines from a sheet or use | between fields. Sets are saved in this browser when available. Do not include student details.');
+ const pinLabel=el('label','Next lesson · Optional class code'),pin=el('input');
+ pin.autocomplete='off';pin.maxLength=16;pin.placeholder='e.g. 1-3CM1';pin.value=deck?.review||'';pinLabel.append(pin);
+ const info=el('p','Enter a class code to pin this set at the top on this browser. Leave it blank to unpin. Paste up to 36 lines from a sheet or use | between fields. Do not include student details.');
  const issue=el('p');issue.id='issue';issue.setAttribute('role','alert');
  const count=el('p');function update(){count.textContent=text.value.split(/\r\n?|\n/).filter(t=>t.trim()).length+' / 36 cards';issue.textContent=''}
  text.oninput=update;update();
  const buttons=el('div',undefined,'row');buttons.style.flexWrap='wrap';buttons.style.justifyContent='center';buttons.style.marginBottom='4px';
  const old=saved.indexOf(deck);
- const initial=[title.value,mode.value,text.value];
- dirty=()=>title.value!==initial[0]||mode.value!==initial[1]||text.value!==initial[2];
+ const initial=[title.value,mode.value,text.value,pin.value];
+ dirty=()=>title.value!==initial[0]||mode.value!==initial[1]||text.value!==initial[2]||pin.value!==initial[3];
  const play=btn('Save & start',null,'blue');play.type='submit';
  const save=btn('Save only',null);save.type='submit';
  if(old>=0)buttons.append(btn('Delete',()=>remove(deck)));
  buttons.append(save,play);
- form.append(titleLabel,fields,label,count,info,issue,buttons);content.append(form);
+ form.append(titleLabel,fields,label,count,pinLabel,info,issue,buttons);content.append(form);
  form.onsubmit=e=>{
    e.preventDefault();
    try{
     if(!title.value.trim())throw Error('Enter an activity name.');
-    const d=validateDeck({title:title.value.trim(),mode:mode.value,text:text.value});
+    const d=validateDeck({title:title.value.trim(),mode:mode.value,text:text.value,review:pin.value});
     const cards=buildCards(d.text,d.mode);
     if(saved.some((s,i)=>i!==old&&s.title.toLowerCase()===d.title.toLowerCase()))throw Error('That name is already saved. Choose a different activity name.');
     const playNow=e.submitter===play;
@@ -418,7 +457,7 @@ function editor(deck,heading){
     if(playNow)guard(commit,'Save & start');else commit()
    }catch(error){issue.textContent=error.message;issue.scrollIntoView({block:'nearest'})}
  };
- title.focus()
+ if(heading==='Save missed cards')pin.focus();else title.focus()
 }
 function persist(){if(storageLocked)return;try{localStorage.setItem(key,JSON.stringify(saved));memoryOnly=false}catch{memoryOnly=true}}
 function remove(deck){
