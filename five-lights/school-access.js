@@ -64,6 +64,49 @@ const css = '<style>' +
   '.schoolGate [data-google]{display:grid;justify-items:center;min-height:42px}' +
   '</style>';
 
+const joinPath = '/five-lights/join.html';
+// Accept only public class codes. Never read a credential from the address bar.
+function publicClass(value){
+  const code = String(value||'').trim().replace(/\s+/g,' ').toUpperCase();
+  return /^[A-Z0-9][A-Z0-9 -]{0,15}$/.test(code) ? code : '';
+}
+function joinAddress(code) {
+  return school + joinPath + (code ? '#' + encodeURIComponent(code) : '');
+}
+const studentHelp = {
+  paused:'Too many tries. Ask your teacher for help. 잠시 기다린 후 선생님께 말씀드려요.',
+  link:'Ask for a new class link. 선생님께 새 링크를 받아요.',
+  gone:'Ask your teacher to check your name. 선생님께 이름을 확인해 달라고 해요.',
+  nopassword:'Ask your teacher for a class password. 선생님께 반 비밀번호를 받아요.',
+  setup:'Ask your teacher to check sign-in. 선생님께 로그인을 확인해 달라고 해요.',
+  empty:'Your class list is empty. 선생님께 이름을 등록해 달라고 해요.',
+  signin:'Check your name and PIN. 이름과 내 번호를 확인해요.',
+  offline:'Connect to Wi-Fi and try again. 인터넷 연결 후 다시 해 봐요.',
+  busy:'The school is busy. 잠시 후 다시 해 봐요.',
+  code:'Check your class code. 반 코드를 확인해요.',
+  pin:'Enter four digits. 숫자 네 자리를 입력해요.',
+  missing:'Choose your name. 내 이름을 골라요.',
+  pass:'Enter the class password. 반 비밀번호를 입력해요.',
+  unknown:'Could not connect. Check Wi-Fi and try again. 인터넷 연결을 확인하고 다시 해 봐요.'
+};
+function shortOptions(roster){
+  const base = roster.map(({name},i)=>{
+    const [first,...other]=String(name||'').trim().split(/\s+/);
+    return {first:first||'Student '+(i+1),initial:other[0]?Array.from(other[0])[0].toUpperCase()+'.':''};
+  });
+  const counts = names=>names.reduce((m,n)=>m.set(n.toLowerCase(),(m.get(n.toLowerCase())||0)+1),new Map());
+  const firstCounts=counts(base.map(a=>a.first));
+  const names=base.map(({first,initial})=>firstCounts.get(first.toLowerCase())>1&&initial ? first+' '+initial : first);
+  const totals=counts(names),seen=new Map();
+  return names.map(name=>{
+    const key=name.toLowerCase();
+    if(totals.get(key)<2)return name;
+    const n=(seen.get(key)||0)+1;
+    seen.set(key,n);
+    return name+' · '+n;
+  });
+}
+
 function gate(root, teacher, selected='') {
   root.innerHTML = '<div class="schoolGate">' + css +
     '<article aria-labelledby="gateTitle"><img src="assets/wordmark.webp" alt="SPARKADE">' +
@@ -72,12 +115,26 @@ function gate(root, teacher, selected='') {
   const card = root.querySelector('.schoolGate');
   const stage = card.querySelector('[data-stage]');
   const status = card.querySelector('[role=status]');
+  const joined = !teacher && /\/join\.html$/.test(location.pathname);
+  let scan = selected;
+  if (!teacher) {
+    card.classList.add('studentGate');
+    stage.before(status);
+    if(joined)card.querySelector('.back').remove();
+    else card.querySelector('.back').textContent='My classes · 반 목록';
+  }
   let active = true, pending = false, ownerSession = '', pupilSession = '';
   function show(title, note, html) {
     card.querySelector('h1').textContent = title;
     card.querySelector('[data-note]').textContent = note;
     status.textContent = '';
     stage.innerHTML = html;
+    if(!teacher){
+      card.scrollTop=0;
+      const heading=card.querySelector('h1');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+    }
   }
   function revoke(session) {
     if (session) request('portalGatewaySignOut', {}, session, true).catch(() => {});
@@ -87,6 +144,7 @@ function gate(root, teacher, selected='') {
     active = false;
     revoke(ownerSession);
     ownerSession = pupilSession = '';
+    stage.querySelectorAll('input').forEach(field=>{field.value=''});
     stage.replaceChildren();
     card.remove();
     window.removeEventListener('pagehide', pageHide);
@@ -103,7 +161,10 @@ function gate(root, teacher, selected='') {
     if (!active) return;
     dispose();
     root.replaceChildren();
-    location.replace('./');
+    if(joined){
+      history.replaceState(null,'',location.pathname+(scan?'#'+encodeURIComponent(scan):''));
+      location.reload();
+    } else location.replace('./');
   }
   function check() {
     if (!active) throw failure('session');
@@ -123,16 +184,26 @@ function gate(root, teacher, selected='') {
   }
   async function attempt(work, mismatch) {
     if (!active || pending) return;
+    if(!teacher && navigator.onLine===false){
+      status.textContent=studentHelp.offline;
+      status.scrollIntoView({block:'nearest'});
+      return;
+    }
     pending = true;
     const controls = stage.querySelectorAll('button,select,input');
     controls.forEach(control => control.disabled = true);
-    status.textContent = 'Checking…';
+    stage.setAttribute('aria-busy','true');
+    status.textContent = teacher ? 'Checking…' : 'One moment… 확인 중이에요.';
     try {
       await work();
     } catch (error) {
-      if (active) status.textContent = error.code === 'mismatch' ? mismatch : failure(error.code).message;
+      if (active) status.textContent = error.code === 'mismatch' && mismatch ? mismatch :
+        teacher ? failure(error.code).message :
+        Object.hasOwn(studentHelp,error.code) ? studentHelp[error.code] : studentHelp.unknown;
+      if (!teacher && active)status.scrollIntoView({block:'nearest'});
     } finally {
       controls.forEach(control => control.disabled = false);
+      stage.removeAttribute('aria-busy');
       pending = false;
     }
   }
@@ -147,12 +218,21 @@ function gate(root, teacher, selected='') {
   }
   window.addEventListener('pagehide', pageHide);
   if (location.origin !== school) {
-    const hash = !teacher ? '#student' : selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
+    if (!teacher) {
+      show('Meet my pet', 'Open SPARKADE · 스파케이드에서 만나요.', '<a class="enter">Continue · 계속하기</a>');
+      stage.querySelector('a').href=joinAddress(scan);
+      return {dispose};
+    }
+    const hash = selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
     show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
-      '<a class="enter" href="' + school + '/five-lights/?v=10' + hash + '">Continue to SPARKADE</a>');
+      '<a class="enter" href="' + school + '/five-lights/?v=11' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
   }
   return {show, stage, call, submit, attempt, logout, dispose, check, revoke,
+    changeCode: code => {
+      scan = publicClass(code);
+      if(joined)history.replaceState(null,'',location.pathname+(scan?'#'+encodeURIComponent(scan):''));
+    },
     setOwner: token => { ownerSession = token; },
     setPupil: token => { pupilSession = token; },
     pupil: () => pupilSession};
@@ -228,50 +308,94 @@ function deviceId() {
   return device;
 }
 
-export function signInStudent(root, onReady) {
-  const ui = gate(root, false);
+export function signInStudent(root, onReady, selectedCode='') {
+  let personal=false;
+  const scanned=publicClass(selectedCode);
+  const ui = gate(root, false, scanned);
   if (!ui.show) return ui.dispose;
-  const {show, stage, call, submit, logout} = ui;
-  function classroom(byLink = false) {
-    show('Student sign-in', byLink ? 'Paste the private class link from your teacher.' : 'Use the code and password from your teacher.',
-      '<form autocomplete="off">' + (byLink
-        ? '<label>Private class link<input name="link" type="password" required autocomplete="off"></label>'
-        : '<label>Class code<input name="code" required autocapitalize="characters" spellcheck="false"></label>' +
-          '<label>Class password<input name="password" type="password" maxlength="24" required autocomplete="off"></label>') +
-      '<button class="enter">Find my class</button></form>' +
-      '<button class="other">' + (byLink ? 'Use a class code' : 'Use a private class link') + '</button><br>');
-    stage.querySelector('.other').onclick = () => classroom(!byLink);
-    submit(async ({code, password, link}) => {
+  const {show, stage, call, submit, logout, attempt} = ui;
+  function steps(index) {
+    return '<ol class="joinSteps" aria-label="Sign-in steps">'+['Class · 반','PIN · 내 번호','Pet · 펫'].map((label,i)=>
+      '<li'+(i===index?' aria-current="step"':'')+'>'+label+'</li>').join('')+'</ol>';
+  }
+  function changeClass(){
+    ui.setPupil('');
+    ui.changeCode('');
+    classroom();
+  }
+  function classroom(byLink = false, prefill='') {
+    ui.setPupil('');
+    const code=publicClass(prefill);
+    const intro = byLink ? 'Paste the link from your teacher. 선생님이 주신 링크를 붙여 넣어요.' :
+      code ? 'Meet my pet · 내 펫 만나기' : 'Use your class code. 반 코드를 입력해요.';
+    show(code||'Meet my pet · 내 펫 만나기',intro,
+      steps(0)+'<form autocomplete="off" novalidate>' + (byLink
+        ? '<label>Private class link · 반 링크<input name="link" type="password" required autocomplete="off" autocorrect="off" spellcheck="false"></label>'
+        : (code?'':'<label>Class code · 반 코드<input name="code" maxlength="16" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>') +
+          '<label>Class password · 반 비밀번호<input name="password" type="password" maxlength="24" required autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off"></label>') +
+      '<button class="enter">Find my class · 우리 반 찾기</button></form>' +
+      '<button type="button" class="other">' + (code ? 'Change class · 다른 반' : byLink ? 'Use a class code · 반 코드로 입장' : 'Use a private link · 반 링크로 입장') + '</button>' +
+      '<details><summary>Need help? · 도움이 필요해요</summary>' +
+      '<p>Ask your teacher for the class password. 선생님께 반 비밀번호를 물어봐요. Keep your own PIN secret. 내 번호는 비밀이에요.</p></details>');
+    stage.querySelector('.other').onclick = code ? changeClass : () => classroom(!byLink);
+    submit(async values => {
       let key, result;
+      const selected=code||publicClass(values.code);
       if (byLink) {
         let url;
-        try { url = new URL(link.trim()); } catch { throw failure('link'); }
+        try { url = new URL(values.link.trim()); } catch { throw failure('link'); }
         key = url.searchParams.get('points');
         if (url.origin !== school || !/^\/sparkade\/?$/.test(url.pathname) || !/^[a-z][a-z0-9]{11,39}$/.test(key || '')) throw failure('link');
         result = await call('portalPointsStudentClass', {key});
       } else {
-        result = await call('portalPointsStudentOpenClass', {code: code.trim(), password, client: deviceId()});
+        if(!selected)throw failure('code');
+        if(!values.password)throw failure('pass');
+        result = await call('portalPointsStudentOpenClass', {code:selected,password:values.password,client:deviceId()});
         key = result?.key;
       }
       if (!result?.ok || !key) throw failure(result?.reason || 'link');
-      if (!result.students?.length) throw failure('empty');
-      chooseStudent(key, result);
-    }, 'Check your class code and password.');
+      if (!Array.isArray(result.students)||!result.students.length) throw failure('empty');
+      if(!byLink)ui.changeCode(selected);
+      chooseStudent(key, result, selected);
+    }, 'Check your class and password. 반과 비밀번호를 확인해요.');
   }
-  function chooseStudent(key, roster) {
-    show(roster.className, 'Choose your name and enter your own PIN.',
-      '<form autocomplete="off"><label>My name<select required name="studentId"><option value="">Choose my name</option></select></label>' +
-      '<label>My 4-digit PIN<input required name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>' +
-      '<button class="enter">Enter the castle</button></form><button class="other">Choose a different class</button><br>');
-    const picker = stage.querySelector('select');
-    for (const {studentId, name} of roster.students) picker.add(new Option(name, studentId));
-    stage.querySelector('.other').onclick = () => classroom();
-    submit(async ({studentId, pin}) => {
+  function chooseStudent(key, roster, selected) {
+    show(selected||roster.className||'My class', 'Choose your name. 내 이름을 골라요.',
+      steps(1)+'<form autocomplete="off" novalidate><label>My name · 내 이름<select required name="studentId"><option value="">Choose · 선택하기</option></select></label>' +
+      '<label>My 4-digit PIN · 내 번호 4자리<input required name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" spellcheck="false"></label>' +
+      '<label class="sj-personal"><input type="checkbox" name="personal" autocomplete="off">My own device · 내 기기에서만 스타일 기억하기</label>' +
+      '<button class="enter">See my pet · 내 펫 보기</button></form>' +
+      '<button type="button" class="other">Change class · 다른 반</button>' +
+      '<details><summary>Forgot your PIN? · 번호를 잊었어요</summary>' +
+      '<p>Missing name or same name? Ask your teacher privately. 이름이나 번호가 헷갈리면 선생님께 따로 물어봐요. Keep your PIN secret. 내 번호는 비밀이에요.</p></details>');
+    const picker = stage.querySelector('select'), field=stage.querySelector('[name=pin]');
+    const display=shortOptions(roster.students);
+    roster.students.forEach(({studentId},i)=>picker.add(new Option(display[i], studentId)));
+    picker.onchange=()=>{field.value=''};
+    stage.querySelector('.other').onclick = changeClass;
+    submit(async ({studentId, pin, personal:deviceChoice}) => {
+      if(!studentId)throw failure('missing');
+      if(!/^[0-9]{4}$/.test(pin))throw failure('pin');
       const result = await call('portalPointsStudentSignIn', {key, studentId, pin});
       if (!result?.ok || !result.session || studentId !== result.studentId) throw failure(result?.reason || 'signin');
+      personal=deviceChoice==='on';
       ui.setPupil(result.session);
+      await loadPet(studentId);
+    }, 'Check your name and PIN. 이름과 내 번호를 확인해요.');
+  }
+  async function loadPet(studentId){
+    show('My pet · 내 펫','Opening your castle… 성으로 들어가요.',steps(2));
+    try{
       await openBoard(studentId);
-    }, 'Check your name and PIN. Ask your teacher if you need a new PIN.');
+    }catch(err){
+      ui.check();
+      show('My pet · 내 펫','Could not load your pet. 다시 해 볼까요?',steps(2)+
+        '<button type="button" class="enter">Try again · 다시 시도</button>' +
+        '<button type="button" class="other">Start over · 처음부터</button>');
+      stage.querySelector('.enter').onclick=()=>attempt(()=>loadPet(studentId));
+      stage.querySelector('.other').onclick=changeClass;
+      throw err;
+    }
   }
   async function openBoard(studentId) {
     async function run(name, payload = {}) {
@@ -297,8 +421,8 @@ export function signInStudent(root, onReady) {
       return board;
     };
     const board = await refresh();
-    await onReady({run, logout, board, refresh, studentId});
+    await onReady({run, logout, board, refresh, studentId, personal});
   }
-  classroom();
+  classroom(false,scanned);
   return ui.dispose;
 }

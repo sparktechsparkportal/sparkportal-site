@@ -1,16 +1,14 @@
-import {signInTeacher,signInStudent} from './school-access.js?v=10';
-import {mountBoard} from './teacher-board.js?v=10';
-import {mountPupil} from './pupil-world.js?v=10';
-import {openMarket} from './school-market.js?v=10';
-import {openStudio} from './studio.js?v=10';
-import {showCastle,stage,lookFor,sample} from './show.js?v=10';
+import {mountStudent} from './student-visit.js?v=11';
+import {signInTeacher} from './school-access.js?v=11';
+import {mountBoard} from './teacher-board.js?v=11';
+import {openStudio} from './studio.js?v=11';
+import {showCastle,lookFor,sample} from './show.js?v=10';
 import {decorateCastle} from './castle-life.js?v=5';
 import {renderPortrait} from './avatar.js';
 import {drawPetPortrait} from './cast.js?v=10';
 
-import {displayLink} from './display-link.js?v=10';
+import {displayLink} from './display-link.js?v=11';
 import {openPlay} from './play-launch.js?v=10';
-import {createLookMemory} from './look-memory.js?v=10';
 import {practiceSession} from './practice.js?v=10';
 
 function portrait(s){
@@ -60,34 +58,8 @@ export function mountSchool(root,mode,selected=''){
   }
   return back(demo?'sample':undefined,demo?'classes':mode,selected);
  }
- async function pupil(auth){
-  const memory=await createLookMemory(auth.studentId,{demo:!!auth.demo});
-  if(away)return;
-  let current=auth.board;
-  const withLook=memory.withLook;
-  const refresh=async()=>current=await auth.refresh();
-  function studio(pet){
-   return (s,done)=>{
-    if(away||s.studentId!==auth.studentId)return;
-    dialogOff=openStudio(withLook(s),{pet,practice:!!auth.demo,remembered:memory.remembered(pet),
-     apply:(value,opts)=>memory.apply(pet,value,opts),close:(_ok,msg)=>{
-      dialogOff=null;if(!away)done(current,msg)
-    }})
-   }
-  }
-  function dressedStage(canvas,s,opts){
-   const actor=stage(canvas,withLook(s),opts);
-   return {...actor,update:(next,options)=>actor.update(withLook(next),options)}
-  }
-  function market(board,run,fetch,done){
-   dialogOff=openMarket(board,run,fetch,updated=>{
-    dialogOff=null;if(away)return;if(updated)current=updated;done(updated)
-   })
-  }
-  sceneOff=mountPupil(root,{...auth,refresh,withLook,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
- }
  if(mode==='practice')teacher(practiceSession(sample).teacher);
- else if(mode==='practice-student')pupil(practiceSession(sample).pupil);
- else gateOff=mode==='student'?signInStudent(root,pupil):signInTeacher(root,teacher,selected);
+ else if(mode==='practice-student'||mode==='student')gateOff=mountStudent(root,{demo:mode==='practice-student',failed:()=>{root.innerHTML='<div class="school-loading">Practice could not load. <a href="./">Try again</a></div>'}});
+ else gateOff=signInTeacher(root,teacher,selected);
  return dispose
 }

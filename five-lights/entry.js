@@ -1,4 +1,5 @@
 import {drawPetPortrait} from './cast.js?v=10';
+import {openShare} from './share.js?v=11';
 import {openPlay} from './play-launch.js?v=10';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
@@ -60,6 +61,7 @@ function make(tag,css,content){
  return el
 }
 const paths={
+ qr:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4v4m-7-1v1m7-8v.5',
  plus:'M12 5v14M5 12h14',
  add:'M15 20v-1.5A4.5 4.5 0 0 0 10.5 14h-4A4.5 4.5 0 0 0 2 18.5V20M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M19 8v6m-3-3h6',
  people:'M15 20v-1.5A4.5 4.5 0 0 0 10.5 14h-4A4.5 4.5 0 0 0 2 18.5V20M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.5 3.5 0 0 1 0 7M17.5 14a5.5 5.5 0 0 1 4.5 5.4V20',
@@ -160,6 +162,7 @@ export function dashboard(list,actions){
  }
  label();
  group.append(heading,title);row.append(group,tools);
+ if(!actions?.adding)tools.append(control('share','Student QR',()=>openShare({codes:items.map(c=>c.code)}),'qr'));
  if(!live)tools.append(control('soft','Practice class','#practice','people'));
  if(items.length){
   title.append(make('span','total',String(items.length)));

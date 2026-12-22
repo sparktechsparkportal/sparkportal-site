@@ -30,6 +30,11 @@ function icon(key) {
   return svg;
 }
 
+function korean(text) {
+  const hint = el('small','ko',text);
+  hint.lang = 'ko';
+  return hint;
+}
 export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStudio,wardrobe,market,decorateCastle,demo=false,withLook=s=>s}) {
   const rules = PointsCore.SPARKADE, kinds = rules.COMPANIONS;
   const world = el('section','world'), head = el('div','head'), identity = el('div','id');
@@ -38,22 +43,32 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   const star = el('img'); star.src = 'star.svg'; star.alt = '';
   const amount = el('b'), amountHint = el('small',null,'Wallet');
   wallet.append(star,amount,amountHint);
-  const exit = btn(demo?'Exit practice':'Switch student',leave,'exit'); exit.prepend(icon('swap'));
-  const reload = btn('',sync,'reload'); reload.append(icon('refresh'));
-  reload.setAttribute('aria-label','Refresh Sparkles and pet');
-  reload.title = 'Refresh Sparkles and pet';
+  const exit = btn(demo?'Exit practice':'Log out',leave,'exit');
+  exit.append(korean(demo?'연습 종료':'로그아웃'));
+  const reload = btn('',sync,'reload'), checked = el('small','checked');
+  reload.append(icon('refresh'),checked);
+  reload.setAttribute('aria-label','Refresh Sparkles and pet · 새로고침');
+  reload.title = 'Refresh Sparkles and pet · 새로고침';
   identity.append(label,name);
   head.append(identity,wallet,reload,exit);
 
   const main = el('div','main'), bg = el('div','backdrop');
   const scene = el('div','scene'), canvas = el('canvas','actor');
-  const tag = el('div','caption'), flash = el('div','flash');
+  const tag = el('span','caption'), flash = el('div','flash');
+  const visit=btn('',()=>{
+    if(page!=='pet')go('pet');
+    else if(!board.me.companion)go('preview');
+    else react('pet',board.me.companion.state==='egg'?'Nice and warm!':'Happy hearts!');
+  },'visit-pet');
+  visit.append(tag);
+  const connection=el('div','connection');
+  connection.setAttribute('role','status');
   flash.setAttribute('role','status');
   const panel = el('section','panel'), nav = el('div','nav');
   panel.setAttribute('aria-label','My castle details');
   nav.setAttribute('role','navigation');
   nav.setAttribute('aria-label','My castle');
-  scene.append(canvas,tag,flash);
+  scene.append(canvas,visit,flash,connection);
   main.append(bg,scene,panel);
   world.append(head,main,nav);
 
@@ -69,11 +84,34 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     ['shop','Market',()=>open('shop')]
   ]) {
     const b = btn(text,action,'tab');
-    b.prepend(icon(key));
+    const tabLabel=el('span','nav-label',text);
+    tabLabel.append(korean({home:'내 성',pet:'내 펫',wear:'옷 입기',shop:'상점'}[key]));
+    b.replaceChildren(icon(key),tabLabel);
     nav.append(b);
     buttons[key] = b;
   }
 
+  let stale=false;
+  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});
+  let lastChecked=Date.now(),checkedAt=clock.format(lastChecked);
+  const offline=()=>!demo&&navigator.onLine===false;
+  function showSync() {
+    if(demo||stopped)return;
+    checked.textContent=reload.disabled?'…':checkedAt;
+    const state=offline()?'Offline · 연결 끊김':stale?'Check again · 새로고침':'';
+    const stamp='Last checked '+checkedAt+' KST';
+    connection.textContent=state;
+    reload.title='Refresh · 새로고침 · '+stamp;
+    reload.setAttribute('aria-label',reload.title);
+    reload.dataset.warning=String(!!state);
+    buttons.shop.disabled=offline()||stale;
+    showCare();
+  }
+  function connectionChanged() {
+    if(stopped||demo)return;
+    if(offline()){stale=true;showSync();}
+    else if(!document.hidden&&!modal)sync();
+  }
   function latestAward(me) {
     let recent;
     for (const item of me.history||[]) {
@@ -88,6 +126,9 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     if (stopped) return;
     stopped = true;
     clearInterval(timer);
+    window.removeEventListener('online',connectionChanged);
+    window.removeEventListener('offline',connectionChanged);
+    document.removeEventListener('visibilitychange',connectionChanged);
     clearTimeout(messageTimer);
     actor?.destroy();
     decorations?.();
@@ -114,8 +155,15 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     messageTimer = setTimeout(()=>{ flash.textContent = ''; },3100);
   }
   async function sync(event) {
-    if (stopped || modal || reload.disabled || document.hidden) return;
+    if (demo || stopped || modal || reload.disabled || document.hidden) return;
+    if(offline()){
+      stale=true;
+      showSync();
+      if(event)say('Reconnect to Wi-Fi · 인터넷을 확인해 주세요');
+      return;
+    }
     reload.disabled = true;
+    showSync();
     const request = revision;
     try {
       const next = await refresh();
@@ -123,6 +171,9 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       if (!next?.me) throw Error();
       const before = board.me, oldClass = board.className, goal = board.goal, marketOn = board.market?.on;
       if (!accept(next)) return;
+      lastChecked=Date.now();
+      checkedAt=clock.format(lastChecked);
+      stale=false;
       const delta = board.me.balance - before.balance;
       if (JSON.stringify(before) !== JSON.stringify(board.me) || oldClass !== board.className ||
           JSON.stringify(goal) !== JSON.stringify(board.goal) || marketOn !== board.market?.on || event) draw();
@@ -132,14 +183,20 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
         const fresh=award && award.points===delta && award.at>(latestAward(before)?.at||0);
         say('+' + delta + (fresh?' · '+award.label:' in your wallet!'));
       } else if (event) say('Up to date!');
-    } catch {
-      if (!stopped && request === revision) say('Couldn’t refresh. Please try again.');
+    } catch(error) {
+      if (!stopped && request === revision){
+        if(['session','signin','gone','link'].includes(error?.code))return leave();
+        stale=true;
+        say('Couldn’t refresh. Tap ↻ to retry.');
+      }
     } finally {
       reload.disabled = false;
+      showSync();
     }
   }
   function open(which) {
     if (modal || stopped) return;
+    if(which==='shop'&&(stale||offline()))return say('Refresh before visiting the market.');
     modal = true;
     const current = ++revision;
     const close = (next,message) => {
@@ -149,6 +206,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
         if (accept(next)) {
           draw();
           if (message) say(message);
+          if (stale||Date.now()-lastChecked>60000)sync();
         }
       } else sync();
     };
@@ -163,10 +221,10 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       Promise.resolve(result).catch(fail);
     } catch { fail(); }
   }
-  function go(next) {
+  function go(next,previewSpecies) {
     if (next === 'preview') {
       const pet = board.me.companion;
-      species = Math.max(0,kinds.findIndex(k=>k.id===pet?.species));
+      species = previewSpecies ?? Math.max(0,kinds.findIndex(k=>k.id===pet?.species));
       level = nextStage(pet);
     }
     page = next;
@@ -212,21 +270,22 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     if(!group)return;
     for(const b of group.children) {
       const key=b.dataset.action;
-      b.disabled=!!pendingCare;
+      b.disabled=!!pendingCare||(!doneCare.has(key)&&(offline()||stale));
       b.dataset.done=String(doneCare.has(key));
       b.textContent=(doneCare.has(key)?'✓ ':'')+b.dataset.label;
     }
     const left=careItems.find(([key])=>!doneCare.has(key));
     const status=panel.querySelector('.pw-visit');
-    status.textContent=pendingCare?'Sending care…':left?
+    status.textContent=pendingCare?'Sending care…':(offline()||stale)?'Check your connection · 새로고침':left?
       doneCare.size+' of 3 this visit · Try '+left[1]:'All 3 this visit · Happy pet!';
   }
   async function careFor(key,msg) {
     if(stopped || modal || pendingCare || doneCare.has(key) || page!=='pet') {
       if(!stopped && !modal && !pendingCare && page==='pet' && doneCare.has(key))
-        react(key==='water'?'drink':key,msg);
+        react(key==='water'?'drink':key,'Play only · '+msg);
       return;
     }
+    if(offline()||stale){showSync();return;}
     pendingCare=key;
     showCare();
     actor.react(key==='water'?'drink':key);
@@ -242,7 +301,11 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       doneCare.add(key);
       if(!modal && page==='pet')say(msg+(demo?' Practice only.':''));
     } catch {
-      if(!stopped && !modal)say('Couldn’t confirm care. Try again later.');
+      if(!stopped){
+        stale=true;
+        showSync();
+        if(!modal)say('Care unconfirmed. Refresh first.');
+      }
     } finally {
       pendingCare='';
       if(!stopped)showCare();
@@ -263,14 +326,23 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       const ready = me.balance >= mark;
       heading('Your first pet',ready ? 'Choose your egg!' : (mark - me.balance) + ' more for an egg');
       meter(me.balance,mark,'Wallet toward a free egg');
-      note(ready ? 'Pick a free egg with your teacher.' :
-        'Save ' + mark + ' Sparkles from class. Then pick a free egg with your teacher.');
-      note('Only your teacher can hatch it. Your pet stays with you forever.');
-      action('Meet the five pets',()=>go('preview'));
+      panel.append(korean(ready?'선생님과 무료 알을 골라요.':mark+'점을 모으면 알을 고를 수 있어요.'));
+      const gallery=el('div','levels');
+      for(const [i,kind] of kinds.entries()){
+        const item=btn('',()=>go('preview',i));
+        item.append(portrait(me,kind.id,1));
+        item.setAttribute('aria-label','Preview '+kind.name);
+        item.title=kind.name;
+        gallery.append(item);
+      }
+      panel.append(gallery);
+      action('Meet the five pets · 펫 미리보기',()=>go('preview'));
+      note('At '+mark+' Sparkles, choose a free egg with your teacher. Your pet stays with you forever.');
     } else if (c.state === 'egg') {
       heading('Your egg',c.name);
-      note('Ask your teacher to hatch your egg in class. This pet is yours forever.');
-      action('Peek inside',()=>go('preview'));
+      panel.append(korean('선생님께 알을 깨워 달라고 해요.'));
+      note('Only your teacher can hatch this egg. Warming is just for fun!');
+      action('Peek inside · 미리보기',()=>go('preview'));
       panel.append(btn('Warm my egg',()=>react('pet','Nice and warm!')));
     } else {
       heading('Stage ' + c.stage + ' of 5 · ' + c.stageName,c.name);
@@ -283,21 +355,26 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
         card.append(portrait(me,c.species,next),target);
         panel.append(card);
         if(!tonight)meter(me.balance,c.nextMark,'Wallet toward the next stage');
-      } else note('Fully grown! You reached the final stage together.');
+        panel.append(korean(tonight?'오늘 밤 12시에 자라요.':'목표를 채운 날 밤 12시에 자라요.'));
+      } else {
+        note('Fully grown! You reached the final stage together.');
+        panel.append(korean('마지막 단계까지 다 자랐어요!'));
+      }
       if (page === 'pet') {
         const care = el('div','care');
         for (const [key,text,msg] of careItems) {
           const b=btn(text,()=>careFor(key,msg));
           b.dataset.action=key;
           b.dataset.label=text;
+          b.title={pet:'쓰다듬기',snack:'간식 주기',water:'물 주기'}[key];
           care.append(b);
         }
         const visit=el('small','visit');
         visit.setAttribute('role','status');
-        panel.append(visit,care,el('small','help','Care is free. Sparkles help your pet grow.'));
+        panel.append(visit,care,el('small','help','Play again for fun. Care earns and costs 0 Sparkles.'));
         showCare();
-        action('Style my pet',()=>open('pet'));
-      } else action('Care for my pet',()=>go('pet'));
+        action('Style my pet · 펫 꾸미기',()=>open('pet'));
+      } else action('Care for my pet · 펫 돌보기',()=>go('pet'));
       panel.append(btn('See all five stages',()=>go('preview')));
     }
     if (page === 'home') {
@@ -320,7 +397,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     }
   }
   function preview(me,kind) {
-    heading('Preview only · Stage ' + level,kind.stages[level-1]);
+    heading('Preview · 미리보기 · Stage ' + level,kind.stages[level-1]);
     if (!me.companion) {
       const arrows = el('div','arrows');
       const choose = dir => {
@@ -399,7 +476,9 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     const options = {night:night && !room,showChild:!peek && (!room || !c),showPet:peek || !!c};
     const caption = peek ? 'Preview · ' + kind.name : room && c ?
       c.name + (c.state==='egg'?' egg':'') : me.name + (c?' & '+c.name+(c.state==='egg'?' egg':''):'');
-    tag.textContent = caption;
+    const prompt=peek?'Back · 돌아가기':room&&c?'Tap · 쓰다듬기':room?'Meet the pets · 미리보기':c?'Visit · 내 펫 보기':'My first pet · 첫 펫 만나기';
+    tag.replaceChildren(el('span','who',caption),el('span','tap',prompt));
+    visit.setAttribute('aria-label',caption+' · '+prompt);
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',caption);
     if (actor) actor.update(display,options);
@@ -414,7 +493,13 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   if (accept(board)) {
     root.replaceChildren(world);
     draw();
-    if(!demo)timer = setInterval(()=>sync(),60000);
+    if(!demo){
+      showSync();
+      window.addEventListener('online',connectionChanged);
+      window.addEventListener('offline',connectionChanged);
+      document.addEventListener('visibilitychange',connectionChanged);
+      timer = setInterval(()=>sync(),60000);
+    }
     else reload.hidden=true;
   }
   return cleanup;

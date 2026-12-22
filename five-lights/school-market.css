@@ -90,3 +90,4 @@
 @media(max-width:660px){.sm-top{flex-wrap:wrap}.sm-title{width:100%;text-align:center}}
 .sm-after{font-size:.9em;color:#244973;background:#fff9;border-radius:10px;padding:.4em .1em;font-variant-numeric:tabular-nums}
 .sm-gap{display:block;font-size:.95em;color:#7a481a;margin-top:.15em}
+.sm-safe{display:block;color:#165946;font-size:.95em;margin-top:.16em}

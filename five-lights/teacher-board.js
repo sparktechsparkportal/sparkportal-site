@@ -1,4 +1,5 @@
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=10';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=11';
+import {openShare} from './share.js?v=11';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
   const el=document.createElement(tag)
@@ -39,9 +40,19 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   const picked=new Set(), absent=new Set(), called=new Set(), history=[]
   const present=s=>active(s)&&!absent.has(s.studentId)
   const here=()=>cls.students.filter(present)
+  let screenState='off',screenButton,privateCleanup,sharing=false
+  function reflectScreen(state){
+    screenState=state
+    if(!screenButton)return
+    screenButton.textContent=state==='paused'?'Resume display':state==='live'?'Pause display':'Project'
+    screenButton.classList.toggle('tb-sharing',state==='live')
+    screenButton.classList.toggle('tb-resume',state==='paused')
+  }
+  if(onDisplay?.watch)onDisplay.watch(reflectScreen)
   let clock=0,deadline=0,tick,clockButton
   function resetLesson(){
     clearInterval(tick)
+    screenButton=null;sharing=false;reflectScreen("off")
     clock=deadline=0
     history.length=0
     absent.clear()
@@ -57,6 +68,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     out.classList.toggle('tb-error',error)
   }
   function close(){
+    privateCleanup?.();privateCleanup=null
     dialog.onkeydown=null
     dialog.close()
     dialog.replaceChildren()
@@ -65,6 +77,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function modal(title,...parts){
     const note=box('notice')
     note.setAttribute('role','status')
+    privateCleanup?.();privateCleanup=null
     dialog.onkeydown=null
     dialog.setAttribute('aria-label',title)
     dialog.replaceChildren(row(node('h2','',title),btn('Close',close,'quiet')),...parts,note)
@@ -135,6 +148,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       else if(!id||!data.cls)throw Error()
     }
     catch{
+      onDisplay?.(null,false)
       main.replaceChildren(btn('Try again',()=>load(id,mode,success,code),'gold'),demo?btn('Exit practice',leave):btn('All classes',()=>load()))
       status(success?'Saved. Reopen the class to see the update.':'Could not load your classes. Check your connection and sign-in.',true)
       return
@@ -165,15 +179,48 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     return {classId,code,name,goal,demo,students:classId===lessonId?students.filter(present):students,...focus?{focus}:{}}
   }
   function display(open=false,focus){
+    if(!onDisplay||(!open&&(sharing||screenState==='paused')))return
     try{
-      const sent=onDisplay?.(publicClass(cls,focus),open)
+      const sent=onDisplay(publicClass(cls,focus),open)
       if(open){
-        const blocked=sent===false
-        status(blocked?'Allow pop-ups for this site, then choose Project again.':'Student display opened. Move that window to the projector.',blocked)
+        if(sent===false){
+          reflectScreen('off')
+          status('Pop-up blocked. Use Open castle or Student QR on this screen, or allow pop-ups and try Project again.',true)
+        }else{
+          reflectScreen('live')
+          status('Use an extended display. Move only the castle window to the projector.')
+        }
       }
       return sent
     }
-    catch{status('Could not update the student display. Try Project again.',true)}
+    catch{status('Could not update the student display. Try Project again.',true);return false}
+  }
+  function toggleDisplay(){
+    if(screenState!=='live')return display(true)
+    const sent=onDisplay({paused:true},false)
+    reflectScreen(sent?'paused':'off')
+    status(sent?'Display paused. Students cannot see class updates.':'Display closed.')
+  }
+  const passwordState=()=>Object.hasOwn(cls,'password')?!!cls.password:null
+  const missingPins=()=>pupils().filter(s=>!/^\d{4}$/.test(String(s.pin??'')))
+  function share(){
+    const {code,classId}=cls,wasPaused=screenState==='paused'
+    const current=()=>root.contains(shell)&&classId===lessonId
+    const onProject=show=>{
+      if(!current())return false
+      if(show){
+        try{sharing=onDisplay({qr:true,code,demo},true)===true}
+        catch{sharing=false}
+        return sharing
+      }
+      if(!sharing)return true
+      sharing=false
+      if(wasPaused||screenState==='paused')return onDisplay({paused:true},false)
+      return display(false)
+    }
+    openShare({code,demo,hasPassword:passwordState(),count:pupils().length,
+      onSetup:demo?undefined:()=>{if(current())pupils().length?access():addStudents()},
+      onProject:onDisplay?onProject:undefined})
   }
   function castle(id,focus){
     return work(async()=>{
@@ -233,22 +280,37 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       })
     })
   }
-  function password(){return input({type:'password',minLength:6,maxLength:24,placeholder:'6 to 24 characters',autocomplete:'new-password'})}
+  function password(){return input({type:'password',minLength:6,maxLength:24,placeholder:'6 to 24 characters',autocomplete:'new-password',spellcheck:false})}
   function access(){
     const pass=password()
     pass.required=true
-    const choose=node('select','field',...pupils().map(s=>Object.assign(node('option','',s.name),{value:s.studentId})))
+    const blank=Object.assign(node('option','','Choose a student'),{value:''})
+    const needs=new Set(missingPins())
+    const choose=node('select','field',blank,...pupils().map(s=>Object.assign(node('option','',s.name+(needs.has(s)?' · check PIN':'')),{value:s.studentId})))
+    choose.setAttribute('aria-label','Student for private PIN')
     const pin=box('pin')
-    choose.onchange=()=>{pin.textContent=''}
+    let timeout
+    function hide(){
+      clearTimeout(timeout)
+      pin.textContent=''
+      reveal.textContent='Show PIN'
+    }
     const reveal=btn('Show PIN',()=>{
-      pin.textContent=pin.textContent?'':pupils().find(s=>s.studentId===choose.value)?.pin||'No PIN'
-      reveal.textContent=pin.textContent?'Hide PIN':'Show PIN'
+      if(pin.textContent)return hide()
+      const student=pupils().find(s=>s.studentId===choose.value)
+      if(!student)return status('Choose a student first.',true)
+      if(needs.has(student))return status('No four-digit PIN was returned. Close this panel and refresh the roster before sharing.',true)
+      status()
+      pin.textContent=String(student.pin)
+      reveal.textContent='Hide PIN'
+      timeout=setTimeout(hide,10000)
     })
-    choose.addEventListener('change',()=>{reveal.textContent='Show PIN'})
-    const fields=[text('Stop screen sharing before revealing a PIN.')]
+    choose.onchange=()=>{hide();status()}
+    const fields=[text('Stop mirroring your screen. Give each student their own PIN in private. It hides after 10 seconds.')]
     if(pupils().length)fields.push(row(choose,reveal,pin))
     fields.push(field(cls.password?'Change class password':'Set class password',pass),text('Students who already signed in keep their access.'))
     form('Private access',fields,'Save password',()=>{
+      hide()
       if(pass.value.trim().length<6)return status('Use 6 to 24 characters.',true)
       work(async()=>{
         const {classId,code,name}=cls
@@ -256,6 +318,21 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         await refresh(classId,null,'Class password saved.')
       })
     })
+    if(pupils().length)choose.focus()
+    const onHidden=()=>{if(document.hidden)hide()}
+    const flush=()=>{hide();pass.value=''}
+    const teardown=()=>{privateCleanup?.();privateCleanup=null}
+    window.addEventListener('blur',hide)
+    window.addEventListener('pagehide',teardown)
+    window.addEventListener('hashchange',teardown)
+    document.addEventListener('visibilitychange',onHidden)
+    privateCleanup=()=>{
+      flush()
+      window.removeEventListener('blur',hide)
+      window.removeEventListener('pagehide',teardown)
+      window.removeEventListener('hashchange',teardown)
+      document.removeEventListener('visibilitychange',onHidden)
+    }
   }
   function newGoal(){
     const name=input({required:true,maxLength:40,placeholder:'Movie day'})
@@ -381,15 +458,26 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     display(false,focus)
     const {classId,code,goal:g}=cls,students=pupils(),total=here().length
     const header=box('heading',node('h1','',code))
+    header.append(btn('Student QR',share,'qr'))
     if(onPlay)header.append(btn('Play game',()=>onPlay(),'primary'))
     header.append(btn('Open castle',()=>castle(classId),'gold'))
-    if(onDisplay)header.append(btn('Project',()=>display(true)))
+    if(onDisplay){
+      screenButton=btn('Project',toggleDisplay)
+      reflectScreen(screenState)
+      header.append(screenButton)
+    }
     main.replaceChildren(header)
     const actions=row(btn('Add students',addStudents),btn('Refresh',()=>load(classId),'quiet'))
     if(!demo)actions.append(btn('Private access',access,'quiet'))
     if(!students.length){
       main.append(box('empty',node('h2','','Your first students'),text('Add one display name per line to start giving Sparkles.'),actions))
       return
+    }
+    if(!demo){
+      const missing=missingPins().length,flags=[]
+      if(passwordState()!==true)flags.push(passwordState()===false?'Set a class password':'Check the class password')
+      if(missing)flags.push('Check '+missing+' student PIN'+(missing===1?'':'s'))
+      if(flags.length)main.append(box('readiness',text('Before students scan · '+flags.join(' · ')),btn('Check access',access)))
     }
     if(g){
       const bar=Object.assign(node('progress','progress'),{max:g.target,value:Math.max(0,g.progress)})

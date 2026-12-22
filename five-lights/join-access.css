@@ -1,0 +1,54 @@
+.schoolGate.studentGate {
+  --deep:#123159;--accent:#2356a4;
+  background:linear-gradient(169deg,#0c335634,#081c40b0),#102e55 url("assets/court-day-v2.webp") center 44% / cover;
+  padding: max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));
+  height:100dvh;overscroll-behavior:contain;
+  font-family:var(--body,Arial), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-weight:700;
+}
+.studentGate.schoolGate article {
+  background:#fffefb; border:1px solid #ffedba;
+  border-radius:26px; box-shadow:0 12px 42px #0017395e;
+  width:min(100%,432px);padding:clamp(16px,4vw,26px) clamp(16px,5vw,30px) 14px;
+}
+.schoolGate.studentGate img {width:52%;height:50px;display:block;object-fit:contain;margin:0 auto 8px}
+.schoolGate.studentGate h1 {font:700 clamp(24px,6vw,31px)/1.18 var(--body,Arial);letter-spacing:-.02em;color:var(--deep);outline:none}
+.schoolGate.studentGate p {margin:7px 0 12px;font-size:16px;word-break:keep-all;overflow-wrap:anywhere;color:#465d7b}
+.schoolGate.studentGate .joinSteps {display:flex;align-items:stretch;padding:4px;margin:15px 0 19px;list-style:none;gap:2px;border-radius:14px;background:#edf3fb}
+.studentGate .joinSteps li {font-size:14px;color:#465d7b;flex:1;align-content:center;padding:8px 0;min-width:0;word-break:keep-all}
+.studentGate .joinSteps [aria-current] {background:#fff;border-radius:11px;box-shadow:0 1px 4px #00256128;color:#1b4e95}
+.studentGate .joinSteps li:nth-child(2){flex:1.23}
+.schoolGate.studentGate form {gap:14px}
+.schoolGate.studentGate label {gap:6px; color:var(--deep);font-size:16px}
+.schoolGate.studentGate :is(input,select) {min-height:50px;padding:11px 14px;min-width:0;max-width:100%;font-size:18px;border:1.5px solid #aabed4;background:#fbfdff}
+.schoolGate.studentGate input[name=pin] {letter-spacing:.55em;font-size:22px;text-align:center}
+.schoolGate.studentGate input[name=code] {text-transform:uppercase}
+.schoolGate.studentGate select {appearance:none;-webkit-appearance:none; padding-right:36px;background:#fbfdff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%23235596' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 15px center}
+.schoolGate.studentGate .enter {width:100%;min-height:51px;padding:11px 8px;color:#fff;background:var(--accent);box-shadow:0 3px #143c7c;font-size:17px;line-height:1.35}
+.schoolGate.studentGate :is(.other,.back,summary) {color:#265690;font:inherit;font-size:15px;min-height:46px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:7px 3px;margin:4px auto 0;line-height:1.4;word-break:keep-all}
+.studentGate summary::-webkit-details-marker {display:none}
+.schoolGate.studentGate summary::before {content:'?';display:inline-block;line-height:19px;border:1.4px solid #7894b4;border-radius:50%;min-width:20px;margin-right:6px}
+.schoolGate.studentGate details {border-top:1px solid #e1e9f4;margin-top:4px}
+.schoolGate.studentGate details p {background:#edf4fd;border-radius:12px;padding:12px 14px;text-align:left;line-height:1.5}
+.schoolGate.studentGate [role=status]:not(:empty) {display:block;padding:9px 10px;background:#fff0e4;color:#913319;word-break:keep-all;border-radius:11px;margin:10px auto 0;line-height:1.4}
+.schoolGate.studentGate article:has([aria-busy=true]) [role=status]:not(:empty){background:#ebf4ff;color:#294b76}
+.schoolGate.studentGate :is(input,select,button,a,summary):focus-visible{outline:3px solid #1969b7;outline-offset:3px}
+@media(max-height:580px) {
+ .schoolGate.studentGate {padding:10px}
+ .schoolGate.studentGate img {display:none}
+ .schoolGate.studentGate .joinSteps {margin:9px 0 12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .schoolGate.studentGate * {transition:none!important;animation:none!important;transform:none!important}
+}
+.sj-covered body,.sj-covered body *,.sj-covered dialog,.sj-covered dialog::backdrop{visibility:hidden!important}
+.sj-wait,.sj-time{font:700 17px/1.48 var(--body);padding:26px;width:min(92vw,416px);border:0;border-radius:26px;background:#fff;color:#102f54;margin:auto;text-align:center;pointer-events:auto}
+.sj-wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.sj-wait h1,.sj-time h2{font:700 24px/1.25 var(--body);color:#132e5b}
+.sj-wait img{width:min(62%,230px);margin-bottom:17px}
+.sj-wait p,.sj-time p{margin:14px 0}
+.sj-wait a,.sj-time button{display:block;min-height:48px;width:100%;padding:12px;margin-top:8px;color:white;background:#214c96;text-decoration:none;border-radius:14px}
+.sj-time button+button{background:#e6efff;color:#1e406e}
+.sj-time::backdrop{background:#081e42f2}
+.studentGate .sj-personal{display:flex;align-items:center;justify-content:flex-start;min-height:44px;gap:10px;font-size:14px;color:#405878;line-height:1.25}
+.studentGate .sj-personal input{width:21px;height:21px;min-height:0;flex-shrink:0;accent-color:#214f89;padding:0}

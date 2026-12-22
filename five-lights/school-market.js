@@ -53,6 +53,7 @@ function sparkles(amount) {
 
 export function openMarket(board, run, refresh, onClose) {
   const student = board?.me?.studentId;
+  const offline = () => navigator.onLine===false;
   if (!student || board.ok === false) throw new Error('Sign in to open the market.');
   let tab = 'wear', stopped = false, busy = false, uncertain = false, changed = false;
   const dialog = part('dialog', 'market');
@@ -83,6 +84,8 @@ export function openMarket(board, run, refresh, onClose) {
   function finish(notify = true) {
     if (stopped) return;
     stopped = true;
+    window.removeEventListener('online',connectionChanged);
+    window.removeEventListener('offline',connectionChanged);
     window.removeEventListener('pagehide', cleanup);
     window.removeEventListener('hashchange', cleanup);
     if (dialog.open) dialog.close();
@@ -125,11 +128,15 @@ export function openMarket(board, run, refresh, onClose) {
     tile.append(art, part('h3', 'name', name), cost);
     if (!owned && Number.isFinite(board.me.balance) && left<=0) {
       const pet=board.me.companion, after=board.me.balance-price;
-      const target=pet ? (pet.state==='egg'||pet.growsTonight?0:pet.nextMark) :
-        board.me.eggMark||PointsCore.SPARKADE.EGG_MARK;
+      // Already reached marks remain earned even if the wallet drops before Seoul midnight.
+      const rules=PointsCore.SPARKADE;
+      const reached=pet?.growsTonight ? Math.max(pet.tonightStage||0,(+pet.stage||1)+1) : 0;
+      const target=pet ? (pet.state==='egg'?0:reached?rules.MARKS[reached]:pet.nextMark) :
+        board.me.eggMark||rules.EGG_MARK;
       const hint=part('div','after','If granted · '+after+' left');
+      if(reached)hint.append(part('small','safe','Tonight’s growth is safe.'));
       if(price>0 && target>after)hint.append(part('small','gap',
-        (target-after)+' more '+(pet?'to grow':'for an egg')));
+        (target-after)+' more '+(reached?'for stage '+(reached+1):pet?'to grow':'for an egg')));
       tile.append(hint);
     }
     if (owned) {
@@ -139,7 +146,7 @@ export function openMarket(board, run, refresh, onClose) {
       const action = button('wish', wanted ? 'Remove wish' : full ? 'List full' : 'Make a wish',
         () => perform(() => change(item, !wanted), 'Saving your wishes…', id));
       action.dataset.item = id;
-      action.disabled = busy || uncertain || full;
+      action.disabled = busy || uncertain || full || offline();
       action.setAttribute('aria-label', (wanted ? 'Remove wish for ' : 'Wish for ') + name);
       tile.append(action);
     }
@@ -161,10 +168,16 @@ export function openMarket(board, run, refresh, onClose) {
     const scroll = shelf.scrollTop;
     shelf.replaceChildren(...(items.length ? items.map(card) : [part('p', 'empty', empty)]));
     shelf.scrollTop = scroll;
-    status.textContent = message || (uncertain ? 'Tap Refresh to check your wishes.' :
+    status.textContent = offline()?'Offline · 인터넷 연결 후 다시 확인해 주세요.':message || (uncertain ? 'Tap Refresh to check your wishes.' :
       !enabled() ? '' : wishes().length >= limit ? notices.full : 'You can wish for up to three things.');
   }
 
+  function connectionChanged(){
+    if(stopped)return;
+    uncertain=true;
+    if(!offline()&&!busy)return perform(sync,'Checking your gifts…');
+    draw();
+  }
   async function sync() {
     const next = await refresh();
     if (stopped) return;
@@ -205,6 +218,7 @@ export function openMarket(board, run, refresh, onClose) {
   }
   async function perform(action, label, focusId) {
     if (busy || stopped) return;
+    if (offline()) {uncertain=true;draw();return;}
     busy = true;
     reload.disabled = true;
     shelf.setAttribute('aria-busy', 'true');
@@ -236,6 +250,8 @@ export function openMarket(board, run, refresh, onClose) {
   dialog.onclose = () => finish();
   document.body.append(dialog);
   dialog.showModal();
+  window.addEventListener('online',connectionChanged);
+  window.addEventListener('offline',connectionChanged);
   window.addEventListener('pagehide', cleanup);
   window.addEventListener('hashchange', cleanup);
   return cleanup;

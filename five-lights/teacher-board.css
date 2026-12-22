@@ -109,3 +109,18 @@
   .tb-choices .tb-row{gap:5px}
   .tb-key{display:none}
 }
+
+.tb-shell .tb-qr{
+  min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:9px 15px;border-radius:13px;background:#066a59;color:white;box-shadow:0 2px #164d47
+}
+.tb-qr::before{
+  content:"";display:block;width:18px;height:18px;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M1 1h5v5H1zM12 1h5v5h-5zM1 12h5v5H1zM11 11h3v3h3M11 14v3h3M17 10v1M8 9h2'/%3E%3C/svg%3E")
+}
+.tb-shell .tb-sharing{background:#e2f6f1;border-color:#9dcfc2;color:#075346}
+.tb-shell .tb-resume{background:#fff1c4;color:#684415;border-color:#dfc58b}
+.tb-readiness{border:1px solid #eacf94;border-radius:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff5da;padding:6px 12px}
+.tb-readiness .tb-note{color:#65440e;flex:1 1 200px}
+.tb-shell .tb-pin{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.tb-heading>.tb-qr{padding-inline:12px}.tb-heading{gap:8px}}

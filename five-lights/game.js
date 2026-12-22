@@ -1,8 +1,8 @@
 import {createActors,drawFaces} from './cast.js?v=10';
 import {normalizeLook,renderPortrait} from './avatar.js';
 import {fittingRoom} from './fitting.js?v=6';
-import {classHome,readCode} from './entry.js?v=10';
-import {openStudio} from './studio.js?v=10';
+import {classHome,readCode} from './entry.js?v=11';
+import {openStudio} from './studio.js?v=11';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
 const Rules=PointsCore.SPARKADE, pets=Rules.COMPANIONS, care=PointsCore.CARE;
@@ -465,7 +465,7 @@ function route(){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':hash==='practice'?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=10').then(({mountSchool})=>{
+   import('./school.js?v=11').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;

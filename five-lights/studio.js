@@ -9,13 +9,13 @@ function element(tag,cls,text){
 function button(text,action,cls='pick'){
  const b=element('button',cls,text);b.type='button';b.onclick=action;return b
 }
-export function openStudio(student,{pet=false,demo=false,teacher=false,practice=false,remembered=false,apply,close}){
+export function openStudio(student,{pet=false,demo=false,teacher=false,shared=false,practice=false,remembered=false,apply,close}){
  const dlg=element('dialog','studio'),panel=element('section','panel'),view=element('div','view'),canvas=element('canvas','art');
  const draft=pet?{style:'plain',color:'#bc4260',personality:'curious',...student.petGear}:avatarFor(student);
  const label=element('h2','title',student.name+(pet?'’s pet':'’s avatar'));
  label.id='st-name';dlg.setAttribute('aria-labelledby',label.id);
- const personal=!teacher&&!demo&&!practice;
- const help=element('p','help',practice?'Practice · This look lasts until you leave.':teacher?'This will update the student’s school avatar.':demo?'This sample pet is saved in this browser.':remembered?'A look is saved here. Wear a new one for this visit or replace the saved look.':'This look lasts until you sign out. Your class picture stays the same.');
+ const personal=!shared&&!teacher&&!demo&&!practice;
+ const help=element('p','help',shared?'Shared device · Your look lasts until logout. 공용 기기에서는 이번에만 입어요.':practice?'Practice · This look lasts until you leave.':teacher?'This will update the student’s school avatar.':demo?'This sample pet is saved in this browser.':remembered?'A look is saved here. Wear a new one for this visit or replace the saved look.':'This look lasts until you sign out. Your class picture stays the same.');
  const remember=element('input','remember');remember.type='checkbox';remember.checked=false;
  const colors=[['#bc4260','Berry'],['#eb983e','Honey'],['#25866d','Jade'],['#2e68ae','Blue'],['#9e63c4','Lilac'],['#f17899','Pink']];
  let colorField;
