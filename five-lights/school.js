@@ -1,6 +1,6 @@
 import {mountStudent} from './student-visit.js?v=11';
 import {signInTeacher} from './school-access.js?v=11';
-import {mountBoard} from './teacher-board.js?v=11';
+import {mountBoard} from './teacher-board.js?v=12';
 import {openStudio} from './studio.js?v=11';
 import {showCastle,lookFor,sample} from './show.js?v=10';
 import {decorateCastle} from './castle-life.js?v=5';
@@ -8,7 +8,7 @@ import {renderPortrait} from './avatar.js';
 import {drawPetPortrait} from './cast.js?v=10';
 
 import {displayLink} from './display-link.js?v=11';
-import {openPlay} from './play-launch.js?v=10';
+import {openPlay} from './play-launch.js?v=12';
 import {practiceSession} from './practice.js?v=10';
 
 function portrait(s){

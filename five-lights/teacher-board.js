@@ -1,4 +1,4 @@
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=11';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=12';
 import {openShare} from './share.js?v=11';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -358,7 +358,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const action=entry.state?text(entry.state):btn('Undo',()=>undo(entry))
       return box('entry',body,action)
     })
-    modal('Lesson activity',text('Awards and wishes from this board visit. Leaving the class clears this list.'),
+    modal('Lesson log',text('Awards and wishes from this board visit. Leaving the class clears this list.'),
       ...(list.length?list:[text('No awards or wishes yet.')]))
   }
   function attendance(){
@@ -459,7 +459,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const {classId,code,goal:g}=cls,students=pupils(),total=here().length
     const header=box('heading',node('h1','',code))
     header.append(btn('Student QR',share,'qr'))
-    if(onPlay)header.append(btn('Play game',()=>onPlay(),'primary'))
+    if(onPlay)header.append(btn('Word activities',()=>{
+      if(screenState==='live')toggleDisplay()
+      onPlay()
+    },'primary'))
     header.append(btn('Open castle',()=>castle(classId),'gold'))
     if(onDisplay){
       screenButton=btn('Project',toggleDisplay)
@@ -495,7 +498,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     drawClock()
     const tools=box('toolbar',btn(total+'/'+students.length+' present',attendance),
       ...(multi?[group]:[everyone,picker]),btn(multi?'Cancel':'Choose several',()=>{multi=!multi;picked.clear();board()}),
-      clockButton,btn('Activity'+(history.length?' ('+history.length+')':''),activity,'quiet'))
+      clockButton,btn('Lesson log'+(history.length?' ('+history.length+')':''),activity,'quiet'))
     const last=history.find(entry=>!entry.state)
     const feedback=box('feedback',text(multi?'Choose students to give points together.':last?last.summary:'Tap a student to give Sparkles, edit an avatar or check a pet.'))
     if(last&&!multi){

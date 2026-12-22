@@ -1,7 +1,7 @@
 import {createActors,drawFaces} from './cast.js?v=10';
 import {normalizeLook,renderPortrait} from './avatar.js';
 import {fittingRoom} from './fitting.js?v=6';
-import {classHome,readCode} from './entry.js?v=11';
+import {classHome,readCode} from './entry.js?v=12';
 import {openStudio} from './studio.js?v=11';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
@@ -83,7 +83,7 @@ function chime(kind='tap'){
 function night(){return page==='game'?[1,3,4].includes(activeRoom):page==='select'&&!preview?false:db.night}
 function header(){
  if(page==='school'||page==='welcome'){topbar.replaceChildren();return}
- let ctrl=R('audio',db.audio?'sound':'mute',db.audio?'Mute sound':'Enable sound')+R('menu','menu','Game menu');
+ let ctrl=R('audio',db.audio?'sound':'mute',db.audio?'Mute sound':'Enable sound')+R('menu','menu','Castle menu');
  const emblem='<div class="demo-id">'+B('classes','‹ Home','go-back')+B('change','<small>Sample · Switch</small><strong>'+names[db.active]+' ▾</strong>','exitDemo','aria-label="Switch sample player, now '+names[db.active]+'"')+'</div>';
  const tabs=[['home','castle','My Castle'],['companion','paw','Companion'],['wardrobe','hanger','Wardrobe'],['shop','bag','Shop']];
  const normal=emblem+'<nav aria-label="Castle">'+tabs.map(([id,icon,label])=>B(id,I(icon)+label,'navbtn'+(id===page||page==='select'&&id==='home'?' active':''))).join('')+'</nav><div class="rail">'+B('wallet',coin+'<b>'+wallet()+'</b><span>Sparkles</span>','pill','aria-label="Sparkles wallet"')+ctrl+'</div>';
@@ -341,7 +341,7 @@ function journal(){
  let old=p.journal.slice(0,5);show('Quest journal','<p>'+names[p.id]+' · '+p.clear.length+' of 5 lights restored</p>'+(old.length?old.map(v=>'<div class="entry"><h3>'+rooms[v.i]+'</h3><p class="muted">'+(v.level==='starter'?'Starter':'Explorer')+' · '+v.first+' of 3 right on the first try</p>'+v.errors.map(e=>{let q=LESSONS[v.level][v.i][e];return '<details><summary>'+q.q+'</summary><p>'+q.choices[q.answer]+' · '+q.why+'</p></details>'}).join('')+'</div>').join(''):'<p class="muted">Finish a quest to see which questions to practise again.</p>')+B('menu','Menu','sub'),true)
 }
 function menu(){
- show('Game menu',B('classes',I('book')+'Back to SPARKADE')+'<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
+ show('Castle menu',B('classes',I('book')+'Back to SPARKADE')+'<p class="muted">'+names[p.id]+' · Sample class · '+(saved?'Saved in this browser':'Playing without a save')+'</p><div class="row">'+B('home',I('castle')+'My Castle')+B('map',I('map')+'Castle map','sub',p.pet===null?'disabled':'')+'</div><div class="row">'+B('journal',I('book')+'Journal')+B('help','How to play')+'</div><div class="row">'+B('teacher','Teacher demo')+B('change','Switch player')+'</div><div class="sep">Level for new quests</div><div class="row">'+['starter','explorer'].map((l,i)=>B('difficulty:'+l,'<b>'+['Starter','Explorer'][i]+'</b><span>'+['Grades 1–2','Grades 4–5'][i]+'</span>','skill'+(p.level===l?' on':''))).join('')+'</div>'+B('close',page==='game'?'Resume quest':'Back to game','gold'),false,'menu')
 }
 function help(){show('How to play','<div class="stack help"><h3>Make your avatar</h3><p>Open Wardrobe to change your look. Save it, then choose a companion.</p><h3>Find the lights</h3><p>Choose a companion, then tap each glowing object. You can also walk with the arrow keys or WASD. Press Space to jump. Walk up to the castle door to open your map.</p><h3>Open the seals</h3><p>Walk to a glowing ring, tap the answer, or press 1, 2 or 3. A miss costs nothing. Read the clue and try again.</p><h3>Light the castle</h3><p>Open three seals in each place. The five lights unlock the royal celebration. Only teacher awards add Sparkles.</p></div>'+B('menu','Menu','sub'))}
 function walletView(){
@@ -465,7 +465,7 @@ function route(){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':hash==='practice'?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=11').then(({mountSchool})=>{
+   import('./school.js?v=12').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;

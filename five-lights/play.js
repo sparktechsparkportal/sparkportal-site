@@ -94,7 +94,7 @@ function buildCards(text, mode) {
   lines.forEach((line, i) => {
     if (!line.trim()) return;
     const fail = message => { throw new Error('Line ' + (i + 1) + '. ' + message); };
-    if (cards.length >= 36) fail('Keep up to 36 cards in one game.');
+    if (cards.length >= 36) fail('Keep up to 36 cards in one activity.');
     const parts = line.split(/[|\t]/).map(s => s.trim());
     const [first, second] = parts;
     if (parts.length > 2) fail('Use just one | or tab between the two fields.');
@@ -124,7 +124,7 @@ function buildCards(text, mode) {
       cards.push({prompt: first, answer: second});
     }
   });
-  if (!cards.length) throw new Error('Line 1. Add at least one card to start a game.');
+  if (!cards.length) throw new Error('Line 1. Add at least one card to start an activity.');
   return cards;
 }
 
@@ -158,14 +158,14 @@ function paint(){
  get('turn').textContent=finished()?'Round complete':names[turn]+', pick a number!';
  get('progress').textContent=played+' of '+total+' played';
  get('fill').style.width=played/total*100+'%';
- const last=history.at(-1);get('message').textContent=last?(last.correct?names[last.team]+' earned 10 points':names[last.team]+' passed'):modes[runningDeck.mode][0];
+ const last=history.at(-1);get('message').textContent=last?(last.correct?names[last.team]+' earned 10 team points':names[last.team]+' passed'):modes[runningDeck.mode][0];
  const teams=get('teams');teams.replaceChildren();teams.style.setProperty('--n',n);teams.className=n===3?'three':n===4?'four':'';
  scores.forEach((score,i)=>{const t=el('div',undefined,'team'+(i===turn&&!finished()?' on':''));t.append(img(i),el('b',names[i]),el('strong',score));teams.append(t)});
  const grid=get('grid');grid.replaceChildren();grid.style.setProperty('--cols',Math.min(total,total<=6?3:total<=12?4:total<=20?5:6));grid.style.setProperty('--sm',Math.min(total,total<=12?3:4));
  const used=new Map(history.map(m=>[m.index,m]));
  cards.forEach((card,i)=>{
   const m=used.get(i),b=btn(String(i+1),()=>ask(i),'tile');b.dataset.t=(i+Math.floor(i/4))%4;
-  if(m){b.disabled=true;b.classList.add('used');b.replaceChildren(img(m.team),el('span',m.correct?'+10':'Pass'));b.setAttribute('aria-label','Card '+(i+1)+', '+names[m.team]+(m.correct?' got 10 points':' passed'))}
+  if(m){b.disabled=true;b.classList.add('used');b.replaceChildren(img(m.team),el('span',m.correct?'+10':'Pass'));b.setAttribute('aria-label','Card '+(i+1)+', '+names[m.team]+(m.correct?' got 10 team points':' passed'))}
   else b.setAttribute('aria-label','Choose card '+(i+1));
   grid.append(b)
  });
@@ -209,10 +209,10 @@ function results(){
   actions(btn('Retry missed ('+missed.length+')',()=>begin(runningDeck,scores.length,missed,duration),'blue'),
     btn('Save practice set',()=>editor(copySet(runningDeck,'Review',practice))),
     btn('Download review',()=>download('sparkade-review.txt','text/plain;charset=utf-8',
-      [runningDeck.title,'Word Quest · '+(cards.length-missed.length)+' of '+cards.length+' correct','Practice these cards',summary].join('\n\n'))));
+      [runningDeck.title,'Word activities · '+(cards.length-missed.length)+' of '+cards.length+' correct','Practice these cards',summary].join('\n\n'))));
   content.append(el('h4','Cards to practice'),cardList(missed,runningDeck.mode))
  }
- actions(btn('Games',shelf),btn('Play again',()=>begin(runningDeck,scores.length,undefined,duration),missed.length?'':'blue'))
+ actions(btn('Activities',shelf),btn('Run again',()=>begin(runningDeck,scores.length,undefined,duration),missed.length?'':'blue'))
 }
 function promptFor(card,mode){
  if(mode==='detective')return 'Words to avoid · '+card.detail;
@@ -236,10 +236,10 @@ function download(name,type,data){
 }
 function exportSet(d){
  const name=d.title.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,45);
- download('word-quest-'+name+'.json','application/json',JSON.stringify({format:'word-quest/1',title:d.title,mode:d.mode,text:d.text},null,2))
+ download('word-activity-'+name+'.json','application/json',JSON.stringify({format:'word-quest/1',title:d.title,mode:d.mode,text:d.text},null,2))
 }
 function validateDeck(data){
- if(!data||typeof data.title!=='string'||!data.title.trim()||data.title.length>55||typeof data.mode!=='string'||!Object.hasOwn(modes,data.mode)||typeof data.text!=='string'||data.text.length>24000)throw Error('Check the Word Quest set name, activity and cards.');
+ if(!data||typeof data.title!=='string'||!data.title.trim()||data.title.length>55||typeof data.mode!=='string'||!Object.hasOwn(modes,data.mode)||typeof data.text!=='string'||data.text.length>24000)throw Error('Check the activity name, format and cards.');
  buildCards(data.text,data.mode);
  return {title:data.title.trim(),mode:data.mode,text:data.text}
 }
@@ -253,20 +253,20 @@ function copySet(d,suffix='Copy',text=d.text){
 }
 function importSet(file){
  if(!file)return;
- let note='Choose a Word Quest JSON file smaller than 128 KB.';
+ let note='Choose a SPARKADE activity JSON file up to 128 KB.';
  if(file.size>128*1024){notify(note);return}
  file.text().then(raw=>{
   let data;
   try{data=JSON.parse(raw)}catch{throw Error(note)}
   if(data?.format!=='word-quest/1')throw Error(note);
   const d=validateDeck(data);
-  editor(existing(d.title)?copySet(d):d,'Import game')
+  editor(existing(d.title)?copySet(d):d,'Import activity')
  }).catch(error=>notify(error.message||note))
 }
 function loadSaved(){
  try{
   const data=JSON.parse(localStorage.getItem(key)||'[]');
-  if(!Array.isArray(data))throw Error('Invalid saved games');
+  if(!Array.isArray(data))throw Error('Invalid saved activities');
   for(const d of data){try{saved.push(validateDeck(d))}catch{storageLocked=true}}
  }catch{storageLocked=true}
  memoryOnly=storageLocked
@@ -274,7 +274,7 @@ function loadSaved(){
 let storageLocked=false,clock,duration=0,dirty=()=>false;
 function modal(t,cls=''){
  clearInterval(clock);dirty=()=>false;
- get('close').setAttribute('aria-label',document.body.classList.contains('home')?'Back to games':'Back to board');box.className=cls;get('heading').textContent=t;content.replaceChildren();
+ get('close').setAttribute('aria-label',document.body.classList.contains('home')?'Back to activities':'Back to board');box.className=cls;get('heading').textContent=t;content.replaceChildren();
  if(!box.open)box.showModal();box.scrollTop=0;get('close').focus({preventScroll:true})
 }
 function closeBox(){
@@ -301,10 +301,10 @@ function guard(action,label){
  confirmAction('End this round?',runningDeck.title+' has '+game.history.length+' of '+game.cards.length+' cards played. Leaving clears these scores.',label,action)
 }
 const embedded=window.parent!==window;
-get('leave').textContent=embedded?'Close game':'My classes';
+get('leave').textContent=embedded?'Close activities':'My classes';
 get('leave').onclick=()=>guard(()=>{
  if(embedded)window.parent.postMessage({type:'sparkade:close-play'},location.origin);
- else location.href='./?v=10#classes'
+ else location.href='./?v=12#classes'
 },get('leave').textContent);
 function countdown(seconds){
  const timer=el('div',undefined,'timer'),readout=el('strong');
@@ -339,11 +339,11 @@ function shelf(){
  closeBox();document.body.classList.add('home');
  
  const library=get('library');library.replaceChildren();
- const top=el('div',undefined,'libtop'),title=el('h1','Word Quest');title.id='library-title';
+ const top=el('div',undefined,'libtop'),title=el('h1','Word activities');title.id='library-title';
  const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
  file.onchange=()=>{importSet(file.files[0]);file.value=''};
- top.append(title,file,btn('Import game',()=>file.click(),'dark'));library.append(top);
- library.append(el('p','Choose a game for 2–4 teams. Play together on one screen.','intro'));
+ top.append(title,file,btn('Import activity',()=>file.click(),'dark'));library.append(top);
+ library.append(el('p','Choose an activity for 2–4 teams. Use one shared screen.','intro'));
  if(game){
   const row=el('div',undefined,'resume');
   row.append(el('b',runningDeck.title+' · '+game.history.length+' of '+game.cards.length+' played'),
@@ -356,33 +356,33 @@ function shelf(){
   sets.forEach((d,i)=>{
    const pick=btn('',()=>setup(d),'pick');
    pick.dataset.t=i%4;const info=el('span');
-   info.append(el('small',[d.level,cardCount(d)].filter(Boolean).join(' · ')),el('b',d.title),el('small',modes[d.mode][0]));
+   info.append(el('small',[d.level,cardCount(d)].filter(Boolean).join(' · ')),el('b',d.title),el('small',d.title===modes[d.mode][0]&&d.mode==='detective'?'Give clues without using five key words':modes[d.mode][0]));
    pick.append(img(i%4),info,el('em','›'));group.append(pick)
   })
  }
  if(memoryOnly)library.append(el('p','Browser storage unavailable. Export new sets to keep them after this visit.','warning'));
  if(saved.length)group(memoryOnly?'Available this visit':'Saved on this browser',saved);
- group('Ready to play',examples);
+ group('Ready to use',examples);
  library.append(el('p','Team scores last one round. Student Sparkles stay unchanged.','foot'));
  window.scrollTo(0,0)
 }
 function teamChoice(){return choose('Teams',[[2,'2 teams'],[3,'3 teams'],[4,'4 teams']],game?.scores.length||3)}
 function timerChoice(){return choose('Turn timer',[[0,'Off'],[15,'15 seconds'],[30,'30 seconds'],[45,'45 seconds'],[60,'60 seconds'],[90,'90 seconds']],duration)}
 function setup(deck=runningDeck){
- modal('Game setup');
+ modal('Activity setup');
  const [label,sel]=teamChoice(),[timeLabel,time]=timerChoice(),cards=buildCards(deck.text,deck.mode);
  const fields=el('div',undefined,'fields setup');fields.append(label,timeLabel);
- content.append(el('h3',deck.title),el('p',modes[deck.mode][0]+' · '+cardCount(deck)),fields);
+ content.append(el('h3',deck.title),el('p',(deck.mode==='detective'?'Give clues, then use the word in a sentence':modes[deck.mode][0])+' · '+cardCount(deck)),fields);
  content.append(el('p','You score each answer, even when time runs out. Team points never change student Sparkles.'));
- actions(btn('Games',shelf),btn('Start game',()=>guard(()=>begin(deck,Number(sel.value),cards,Number(time.value)),'Start game'),'blue'));
+ actions(btn('Activities',shelf),btn('Start activity',()=>guard(()=>begin(deck,Number(sel.value),cards,Number(time.value)),'Start activity'),'blue'));
  const preview=el('details');preview.append(el('summary','Teacher preview · Show answers'),cardList(cards,deck.mode));content.append(preview);
- actions(...(saved.includes(deck)?[btn('Edit cards',()=>editor(deck))]:[]),btn('Remix',()=>editor(copySet(deck),'Remix game')),btn('Export set',()=>exportSet(deck)))
+ actions(...(saved.includes(deck)?[btn('Edit cards',()=>editor(deck))]:[]),btn('Remix',()=>editor(copySet(deck),'Remix activity')),btn('Export set',()=>exportSet(deck)))
 }
 function editor(deck,heading){
- modal(heading||(saved.includes(deck)?'Edit cards':deck?'Practice set':'Create game'));
- const form=el('form'),titleLabel=el('label','Game name'),title=el('input');title.required=true;title.maxLength=55;title.placeholder='Friday word review';title.value=deck?.title||'';titleLabel.append(title);
+ modal(heading||(saved.includes(deck)?'Edit cards':deck?'Practice set':'Create activity'));
+ const form=el('form'),titleLabel=el('label','Activity name'),title=el('input');title.required=true;title.maxLength=55;title.placeholder='Friday word review';title.value=deck?.title||'';titleLabel.append(title);
  const fields=el('div',undefined,'fields');
- const [modeLabel,mode]=choose('Activity',Object.entries(modes).map(([v,[t]])=>[v,t]),deck?.mode||'clues');
+ const [modeLabel,mode]=choose('Activity type',Object.entries(modes).map(([v,[t]])=>[v,t]),deck?.mode||'clues');
  const [numLabel,num]=teamChoice(),[timerLabel,timer]=timerChoice();
  fields.append(modeLabel,numLabel,timerLabel);
  const label=el('label'),format=el('span'),text=el('textarea');text.rows=5;text.spellcheck=false;text.required=true;text.maxLength=24000;text.value=deck?.text||'';text.wrap='off';
@@ -396,7 +396,7 @@ function editor(deck,heading){
  const old=saved.indexOf(deck);
  const initial=[title.value,mode.value,text.value];
  dirty=()=>title.value!==initial[0]||mode.value!==initial[1]||text.value!==initial[2];
- const play=btn('Save & play',null,'blue');play.type='submit';
+ const play=btn('Save & start',null,'blue');play.type='submit';
  const save=btn('Save only',null);save.type='submit';
  if(old>=0)buttons.append(btn('Delete',()=>remove(deck)));
  buttons.append(save,play);
@@ -404,10 +404,10 @@ function editor(deck,heading){
  form.onsubmit=e=>{
    e.preventDefault();
    try{
-    if(!title.value.trim())throw Error('Enter a game name.');
+    if(!title.value.trim())throw Error('Enter an activity name.');
     const d=validateDeck({title:title.value.trim(),mode:mode.value,text:text.value});
     const cards=buildCards(d.text,d.mode);
-    if(saved.some((s,i)=>i!==old&&s.title.toLowerCase()===d.title.toLowerCase()))throw Error('That name is already saved. Choose a different game name.');
+    if(saved.some((s,i)=>i!==old&&s.title.toLowerCase()===d.title.toLowerCase()))throw Error('That name is already saved. Choose a different activity name.');
     const playNow=e.submitter===play;
     const commit=()=>{
      if(old>=0)saved.splice(old,1);saved.unshift(d);persist();
@@ -415,7 +415,7 @@ function editor(deck,heading){
      if(memoryOnly){modal('Saved for this visit');content.append(el('p','Browser storage unavailable. Export this set to keep a copy.'));actions(btn('Export set',()=>exportSet(d)),btn('Continue',start,'blue'))}
      else start()
     };
-    if(playNow)guard(commit,'Save & play');else commit()
+    if(playNow)guard(commit,'Save & start');else commit()
    }catch(error){issue.textContent=error.message;issue.scrollIntoView({block:'nearest'})}
  };
  title.focus()
@@ -427,16 +427,17 @@ function remove(deck){
  })
 }
 function help(){
- modal('How to play');const h=el('div',undefined,'help');content.append(h);
- for(const [lead,msg] of [['Make teams. ','Choose two to four teams in Teams & setup. Students share one screen.'],['Pick a number. ','The highlighted team picks a card and answers aloud. In Word Detective, one guesser faces away before the word appears.'],['Check the answer. ','Give 10 game points for a correct answer or pass for zero. The next team goes automatically. Use Undo to fix a score.'],['Practice again. ','At the end, review missed cards, save them for class or retry them together. Game points never change a student’s Sparkles.']]){
+ modal('How it works');const h=el('div',undefined,'help');content.append(h);
+ for(const [lead,msg] of [['Make teams. ','Choose an activity, then select two to four teams. Share the activity window with the class. Keep the answer preview private.'],['Pick a number. ','The highlighted team picks a card and answers aloud. In Word Detective, one guesser faces away before the word appears.'],['Check the answer. ','Give 10 team points for a correct answer or pass for zero. The next team goes automatically. Use Undo to fix a score.'],['Practice again. ','At the end, review missed cards, save them for class or retry them together. Team points never change a student’s Sparkles.']]){
  const p=el('p');p.append(el('b',lead),msg);h.append(p)}
- actions(btn('Games',shelf),btn('Done',closeBox,'blue'))
+ actions(btn('Activities',shelf),btn('Done',closeBox,'blue'))
 }
 get('new').onclick=()=>editor();
-get('help').onclick=help;get('games').onclick=shelf;
+get('help').onclick=help;get('activities').onclick=shelf;
 get('setup').onclick=()=>finished()?results():setup();
 get('undo').onclick=()=>{if(back())paint()};
 get('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Full screen is unavailable in this window.')}};
 if(!document.fullscreenEnabled)get('full').style.display='none';
 document.addEventListener('fullscreenchange',()=>{const label=document.fullscreenElement?'Exit full screen':'Full screen';get('full').title=label;get('full').setAttribute('aria-label',label)});
 loadSaved();shelf();
+if(embedded)window.parent.postMessage({type:'sparkade:activities-ready'},location.origin);

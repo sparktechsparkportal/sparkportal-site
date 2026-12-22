@@ -68,9 +68,9 @@
 .cd-heading{margin:clamp(16px,3.1vh,32px) 0 14px}
 .cd-eyebrow{font-size:14px;color:#53698c;margin-bottom:5px}
 .cd-dashboard h1.cd-title{font-size:clamp(31px,3vw,42px)}
-.cd-dashboard .cd-games{display:flex;align-items:center;gap:7px;color:#fff;background:linear-gradient(110deg,#5249bb,#6444bb);border-radius:15px;min-height:44px;padding:9px 16px;white-space:nowrap;box-shadow:0 3px 0 #372e8a}
-.cd-dashboard .cd-games:hover{filter:brightness(1.07)}
-.cd-dashboard .cd-games svg{fill:#fff;stroke:none;width:19px}
+.cd-dashboard .cd-activities{display:flex;align-items:center;gap:7px;color:#fff;background:linear-gradient(110deg,#5249bb,#6444bb);border-radius:15px;min-height:44px;padding:9px 16px;white-space:nowrap;box-shadow:0 3px 0 #372e8a}
+.cd-dashboard .cd-activities:hover{filter:brightness(1.07)}
+.cd-dashboard .cd-activities svg{fill:#fff;stroke:none;width:19px}
 .cd-filters,.cd-device,.cd-actions{display:flex;align-items:center;gap:6px}
 .cd-filters{margin:0 0 14px}
 .cd-dashboard .cd-filter,.cd-dashboard .cd-dates,.cd-search{color:#375682;background:transparent;min-height:38px;border-radius:13px;padding:7px 14px;font-size:15px}
@@ -107,22 +107,22 @@
 .cd-check:checked+span{background:#2853a1;color:#fff}
 .cd-check:focus-visible+span{outline:2px solid #151e32;outline-offset:1px}
 .cd-actions{justify-content:flex-end;gap:20px}
-dialog.game-window[open]{inset:0;position:fixed;margin:auto;padding:0;border:0;width:100dvw;height:100dvh;max-width:none;max-height:none;background:#122848;overflow:hidden;pointer-events:auto}
-dialog.game-window iframe{border:none;width:100%;height:100%;display:block}
+dialog.activity-window[open]{inset:0;position:fixed;margin:auto;padding:0;border:0;width:100dvw;height:100dvh;max-width:none;max-height:none;background:#122848;overflow:hidden;pointer-events:auto}
+dialog.activity-window iframe{border:none;width:100%;height:100%;display:block}
 @media(min-width:730px) and (max-width:930px){
 .cd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cd-dashboard .cd-castle{padding:0 8px;font-size:14px;right:9px;bottom:10px}
 .cd-castle svg{display:none}
 .cd-tile:has(.cd-castle) .cd-foot{padding-right:72px}
 .cd-foot,.cd-copy{padding-left:13px}
-.cd-bar .cd-games{padding:8px 11px}
+.cd-bar .cd-activities{padding:8px 11px}
 .cd-grade,.cd-today{font-size:12px;top:7px;padding:4px 7px}
 }
 @media(max-width:729px){
 .cd-dashboard .cd-bar{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;padding:7px 4%;justify-items:center}
 .cd-bar .cd-primary{grid-column:2;grid-row:1;justify-self:end;font-size:14px;min-height:38px}
-.cd-dashboard .cd-games{justify-content:center;min-height:36px;font-size:14px;padding:6px 11px;border-radius:12px}
-.cd-bar .cd-games svg{display:block}
+.cd-dashboard .cd-activities{justify-content:center;min-height:36px;font-size:14px;padding:6px 11px;border-radius:12px}
+.cd-bar .cd-activities svg{display:block}
 .cd-heading{align-items:start;flex-wrap:wrap;gap:11px;margin:17px 0 9px}
 .cd-heading-group{display:flex;flex-direction:column-reverse;gap:4px}
 .cd-eyebrow{font-size:13px;margin:0}
@@ -146,8 +146,15 @@ dialog.game-window iframe{border:none;width:100%;height:100%;display:block}
 .cd-schedule{padding:17px}
 .cd-day{font-size:12px}
 }
-@media(max-width:370px){.cd-heading .cd-soft{font-size:13px}.cd-dashboard .cd-games{font-size:13px}.cd-dashboard .cd-games svg{display:none}.cd-schedule{padding:13px}}
+@media(max-width:370px){.cd-heading .cd-soft{font-size:13px}.cd-dashboard .cd-activities{font-size:13px}.cd-dashboard .cd-activities svg{display:none}.cd-schedule{padding:13px}}
 .cd-dashboard .cd-share{font:inherit;display:flex;gap:8px;align-items:center;justify-content:center;border-radius:15px;background:#155862;padding:10px 16px;min-height:44px;color:white;box-shadow:0 2px 0 #103d50}
 .cd-tools{flex-wrap:wrap}
 @media(max-width:940px){.cd-heading{flex-wrap:wrap;gap:12px}.cd-tools{gap:8px}.cd-dashboard .cd-share{font-size:14px;min-height:39px;padding:7px 11px}.cd-tools svg{display:none}}
 @media(max-width:435px){.cd-tools{display:flex;width:100%;gap:5px}.cd-heading .cd-tools :is(.cd-soft,.cd-share){padding:6px;flex:1 auto;white-space:normal;font-size:14px;min-height:42px;text-align:center;border-radius:11px}}
+
+.activity-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:16px;padding:24px;color:#fff;background:#122848;text-align:center}
+.activity-load p{width:100%;font-size:1.2rem}
+.activity-load button{min-height:44px;padding:10px 20px;border-radius:13px;color:#142f5b;background:#fff}
+.activity-load button+button{background:#ffdc88}
+.activity-load button:focus-visible{outline:3px solid #80cfef;outline-offset:4px}
+@media(max-width:390px){.cd-dashboard .cd-activities svg{display:none}}

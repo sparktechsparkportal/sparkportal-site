@@ -1,6 +1,6 @@
 import {drawPetPortrait} from './cast.js?v=10';
 import {openShare} from './share.js?v=11';
-import {openPlay} from './play-launch.js?v=10';
+import {openPlay} from './play-launch.js?v=12';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
 const patterns={CM1:[0,4], CM2:[0,2], CT1:[1,3], CT2:[1,3], CW1:[2,4]};
@@ -151,7 +151,7 @@ export function dashboard(list,actions){
   const order=c=>{const j=pinned.indexOf(classCode(c.code));return j<0?Infinity:j};
   items.sort((a,b)=>order(a)-order(b))
  }
- bar.append(mark(),control('games','Word games',actions?.onPlay||openPlay,'grid'));
+ bar.append(mark(),control('activities','Word activities',actions?.onPlay||openPlay,'grid'));
  if(!live){
   bar.append(control('link','Student sign-in','#student','student'),control('primary','Teacher sign-in','#teacher','teacher'));
  }else bar.append(control('link','Refresh',actions.refresh),control('link','Sign out',actions.logout));
