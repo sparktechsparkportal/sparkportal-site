@@ -1,4 +1,4 @@
-import {drawPetPortrait} from './cast.js?v=10';
+import {drawPetPortrait} from './cast.js?v=13';
 // Examples use the same plain-text format as a teacher's pasted list.
 const examples = [
   {
@@ -304,7 +304,7 @@ const embedded=window.parent!==window;
 get('leave').textContent=embedded?'Close activities':'My classes';
 get('leave').onclick=()=>guard(()=>{
  if(embedded)window.parent.postMessage({type:'sparkade:close-play'},location.origin);
- else location.href='./?v=12#classes'
+ else location.href='./?v=13#classes'
 },get('leave').textContent);
 function countdown(seconds){
  const timer=el('div',undefined,'timer'),readout=el('strong');
@@ -376,7 +376,7 @@ function setup(deck=runningDeck){
  content.append(el('p','You score each answer, even when time runs out. Team points never change student Sparkles.'));
  actions(btn('Activities',shelf),btn('Start activity',()=>guard(()=>begin(deck,Number(sel.value),cards,Number(time.value)),'Start activity'),'blue'));
  const preview=el('details');preview.append(el('summary','Teacher preview · Show answers'),cardList(cards,deck.mode));content.append(preview);
- actions(...(saved.includes(deck)?[btn('Edit cards',()=>editor(deck))]:[]),btn('Remix',()=>editor(copySet(deck),'Remix activity')),btn('Export set',()=>exportSet(deck)))
+ actions(...(saved.includes(deck)?[btn('Edit cards',()=>editor(deck))]:[]),btn('Edit a copy',()=>editor(copySet(deck),'Edit a copy')),btn('Export set',()=>exportSet(deck)))
 }
 function editor(deck,heading){
  modal(heading||(saved.includes(deck)?'Edit cards':deck?'Practice set':'Create activity'));

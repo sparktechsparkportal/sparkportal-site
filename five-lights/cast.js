@@ -1,7 +1,7 @@
 // A full-body cel animation system. Each figure shares the same horizon, light, and ground plane.
 const image=name=>{const i=new Image();i.src='assets/'+name+'.png';return i};
-import {kidCell} from './avatar.js';
-import {dressCompanion,petLift,petMood} from './companion-art.js';
+import {kidCell} from './avatar.js?v=13';
+import {dressCompanion,petLift,petMood} from './companion-art.js?v=13';
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const critters=image('pets');
 let elders;
@@ -114,7 +114,7 @@ export function drawPetPortrait(canvas,pet,stage=1,petGear={}){
   const render=()=>{if(portraitRequests.get(canvas)===render)drawPetPortrait(canvas,pet,stage,petGear)};
   portraitRequests.set(canvas,render);src.addEventListener('load',render,{once:true});return
  }
- const margin=petGear?.style==='crown'?.12:.035;
+ const margin=['crown','wizard'].includes(petGear?.head||petGear?.style)?.17:.035;
  const k=min(w*.94/tile.width,h*(.96-margin)/tile.height);
  g.save();g.imageSmoothingQuality='high';
  g.translate((w-tile.width*k)/2,(h-tile.height*k)/2+h*(margin-.035)/2);g.scale(k,k);

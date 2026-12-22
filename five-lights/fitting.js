@@ -1,6 +1,6 @@
-import {hairNames,outfits,colors,names,renderPortrait,warmWardrobe} from './avatar.js';
+import {pinOptions as pins,glassOptions as glasses,pinNames,glassNames,hairNames,outfits,colors,names,renderPortrait,warmWardrobe} from './avatar.js?v=13';
 const tabs=['Avatar','Hair','Clothes','Extras'];
-const pins=['none','star','bow','tiara'], glasses=['none','round','square','sun'];
+
 const wand='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 12-12 4 4L7 21zM12 8l4 4M4 3v6M1 6h6M19 14v6m-3-3h6M20 2v3m-1.5-1.5h3"/></svg>';
 const reset='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .4 5"/></svg>';
 const choose=arr=>arr[Math.floor(Math.random()*arr.length)];
@@ -23,8 +23,8 @@ export function fittingRoom(root,current,hasPet,trails,B,I,player){
   if(tab===0)return '<div class="fitGrid bases">'+['boy','girl'].map((v,i)=>option('base',v,['Boy','Girl'][i])).join('')+'</div>'+palette('Skin tone','skin');
   if(tab===1)return group('Hairstyle',hairNames[look.base].map((v,i)=>option('hair',i,v)),'styles')+palette('Hair color','hairColor');
   if(tab===2)return '<div class="fitGrid suits">'+outfits.map((v,i)=>option('outfit',i,v,'outfit')).join('')+'</div>'+palette('Outfit color','jacket');
-  return group('Hair accessories',pins.map((v,i)=>option('pin',v,['None','Star','Bow','Crown'][i],'detail')),'extras')+
-   group('Glasses',glasses.map((v,i)=>option('glasses',v,['No glasses','Round','Square','Shades'][i],'detail')),'extras')+
+  return group('Hair accessories',pins.map((v,i)=>option('pin',v,pinNames[i],'detail')),'extras')+
+   group('Glasses',glasses.map((v,i)=>option('glasses',v,i?glassNames[i]:'No glasses','detail')),'extras')+
    (trails.length>1?group('Magic trail',trails.map(([id,name])=>selected('hat:'+id,name,name,'trailBtn',look.hat===id)),'effects'):'');
  }
  function paint(retain=false){

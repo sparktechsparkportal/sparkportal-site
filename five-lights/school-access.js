@@ -262,8 +262,15 @@ export function signInTeacher(root, onReady, selected='') {
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, attempt, logout} = ui;
-  show(selected||'My classes', 'Choose the school owner’s Google account to continue.',
+  show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, edit pets and give Sparkles.',
     '<div data-google>Loading Google sign-in…</div>');
+  const gateCard=root.querySelector('.schoolGate')
+  gateCard.classList.add('teacherGate')
+  const back=gateCard.querySelector('.back');back.textContent='My classes';back.href='#classes'
+  const routes=document.createElement('div')
+  routes.className='teacherPath'
+  routes.innerHTML='<a href="#pets">Explore pets &amp; eggs</a><a href="#practice">Practice class</a><a href="#preview">Student preview</a><a href="#student">Student sign-in</a>'
+  back.before(routes)
   let verified = false;
   function googleResponse(response) {
     if (verified) return;
@@ -290,7 +297,10 @@ export function signInTeacher(root, onReady, selected='') {
     id.initialize({client_id: clientId, ux_mode: 'popup', auto_select: false, callback: googleResponse});
     holder.replaceChildren();
     id.renderButton(holder, {theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 240});
-  }).catch(() => { holder.textContent = messages.google; });
+  }).catch(() => {
+    googleLoaded=null;holder.textContent=messages.google;
+    const again=document.createElement('button');again.className='enter';again.textContent='Retry sign-in';again.onclick=()=>location.reload();holder.append(again)
+  });
   return ui.dispose;
 }
 

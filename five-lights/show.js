@@ -1,5 +1,5 @@
-import {createActors} from './cast.js?v=10';
-import {normalizeLook} from './avatar.js';
+import {createActors} from './cast.js?v=13';
+import {normalizeLook} from './avatar.js?v=13';
 const rules=PointsCore.SPARKADE;
 export const sample=['Rowan','Lily','Finn','Hazel','Leo','Ivy','June'].map((name,i)=>({
  name,previewLook:normalizeLook({base:[1,3,5,6].includes(i)?'girl':'boy',hair:[0,0,1,2,2,1,0][i],outfit:[1,2,3,4,0,1,3][i],pin:['none','star','none','bow','none','none','tiara'][i],glasses:i===2?'round':'none',skin:i%3,jacket:['#183164','#8e3f51','#176061','#795295','#183164','#176061','#d47f32'][i]}),
@@ -155,11 +155,7 @@ export function showCastle(root,cls=null,back=null,extensions={}){
  wrap.innerHTML=`<style>${css}</style><div class="sc-scene" aria-hidden="true"></div>
   <div class="sc-bar">
    <div class="sc-info"><img class="sc-logo" src="assets/wordmark.webp" alt="SPARKADE"><span class="sc-badge sc-elide"></span></div>
-   <div class="sc-progress" hidden>
-    <div class="sc-goal"><span class="sc-elide"></span><span class="sc-count"></span></div>
-    <div class="sc-track" role="progressbar"><div class="sc-fill"></div></div>
-   </div>
-   <div class="sc-tools">
+   <div class="sc-tools">${projector?'':'<spark-sound></spark-sound>'}
     <button class="sc-btn sc-time"></button><button class="sc-btn sc-full"></button>
     ${projector?'':back?'<button class="sc-btn sc-return">'+symbols.prev+'Class board</button>':'<a class="sc-btn sc-return" href="./#classes">My classes</a>'}
    </div>
@@ -183,20 +179,6 @@ export function showCastle(root,cls=null,back=null,extensions={}){
  if(back&&!projector)$('.sc-return').onclick=()=>back();
  const badge=demo?'Sample class':(cls.demo?'Practice · ':'')+(cls.code||cls.name||'Class castle');
  label($('.sc-badge'),badge);
- const goal=cls?.goal,target=Number(goal?.target)||0,progress=Math.max(0,Number(goal?.progress)||0);
- const complete=target>0&&progress>=target;
- if(target>0){
-  const name=goal.name||'Class goal',track=$('.sc-track');
-  $('.sc-progress').hidden=false;
-  $('.sc-progress').classList.toggle('sc-complete',complete);
-  label($('.sc-goal .sc-elide'),(complete?'Goal reached! · ':'✦ ')+name);
-  $('.sc-count').textContent=progress+' / '+target;
-  track.setAttribute('aria-label','Class goal · '+name);
-  track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(target));
-  track.setAttribute('aria-valuenow',String(Math.min(progress,target)));
-  $('.sc-fill').style.width=Math.min(progress/target,1)*100+'%';
- }
-
  const count=students.length,lineup=$('.sc-lineup'),hint=$('.sc-prompt'),all=$('.sc-all'),next=$('.sc-more'),prev=$('.sc-prev');
  const focus=cls?.focus?.delta<=0?null:cls?.focus;
  let index=focus?.studentId!=null?students.findIndex(s=>s.studentId!=null&&String(s.studentId)===String(focus.studentId)):-1;
@@ -208,7 +190,7 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   namedButton($('.sc-time'),night?'Day':'Night',night?symbols.day:symbols.night);
   clearDecor?.();
   clearDecor=extensions.decorateCastle?.($('.sc-scene'),{
-   earned:demo?[0,0,50,150,300][shown-1]:0,night,season:'auto',room:false,owned:[],goal:complete
+   earned:demo?[0,0,50,150,300][shown-1]:0,night,season:'auto',room:false,owned:[],goal:false
   });
  }
  function clear(){

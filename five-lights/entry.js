@@ -1,6 +1,6 @@
-import {drawPetPortrait} from './cast.js?v=10';
+import {drawPetPortrait} from './cast.js?v=13';
 import {openShare} from './share.js?v=11';
-import {openPlay} from './play-launch.js?v=12';
+import {openPlay} from './play-launch.js?v=13';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
 const patterns={CM1:[0,4], CM2:[0,2], CT1:[1,3], CT2:[1,3], CW1:[2,4]};
@@ -61,6 +61,9 @@ function make(tag,css,content){
  return el
 }
 const paths={
+ pet:'M5 20C2 18 6 10 12 10s10 8 7 10c-2 2-4 0-7 0s-5 2-7 0ZM5 10a1.5 2 0 1 0-3 0 1.5 2 0 1 0 3 0M10 5a1.6 2 0 1 0-3.2 0 1.6 2 0 1 0 3.2 0M17 5a1.6 2 0 1 0-3.2 0 1.6 2 0 1 0 3.2 0M22 10a1.5 2 0 1 0-3 0 1.5 2 0 1 0 3 0',
+ eye:'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ edit:'M4 15L16 3l5 5L9 20l-6 1zM13 6l5 5',
  qr:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4v4m-7-1v1m7-8v.5',
  plus:'M12 5v14M5 12h14',
  add:'M15 20v-1.5A4.5 4.5 0 0 0 10.5 14h-4A4.5 4.5 0 0 0 2 18.5V20M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M19 8v6m-3-3h6',
@@ -95,29 +98,53 @@ function art(i){
  return picture
 }
 function tile(c,actions,day){
- const {code,name,students}=c,live=!!actions,idx=mascotIndex(code),schedule=times(code);
- const tile=make('div','tile'),open=control('open','',live?()=>actions.open(c):'#open/'+encodeURIComponent(code));
+ const {code,name,students}=c,idx=mascotIndex(code),schedule=times(code);
+ const tile=make('div','tile'),open=control('open','',actions?()=>actions.open(c):'#open/'+encodeURIComponent(code));
  tile.dataset.pet=idx;
- const id=make('span','code',code),foot=make('span','foot'),portrait=art(idx);
+ const foot=make('span','foot'),portrait=art(idx),line=make('span','line');
  const grade=/^([1-9]|1[0-2])-/.exec(code);
- if(grade)portrait.append(make('span','grade','Grade '+grade[1]));
- if(schedule.includes(day))portrait.append(make('span','today','Today'));
- let when=schedule.map(i=>days[i]).join(' · ');
- if(schedule.length===7)when='Every day';
- const detail=make('span','detail',when||'Days unset');
- foot.append(id,detail);
- if(live){
-  const meta=make('span','detail');
-  meta.append(icon('people'),document.createTextNode(students+' student'+(students===1?'':'s')));
-  if(name&&classCode(name)!==classCode(code))meta.append(document.createTextNode(' · '+name));
-  foot.append(meta)
- }
- open.append(portrait,foot);tile.append(open);
- if(live&&!actions.adding){
-  const castle=control('castle','Castle',()=>actions.castle(c),'castle');
-  castle.setAttribute('aria-label','Open castle for '+code);tile.append(castle)
+ if(grade)line.append(make('span','grade','Grade '+grade[1]));
+ if(schedule.includes(day))line.append(make('span','today','Today'));
+ if(line.childNodes.length)foot.append(line);
+ foot.append(make('strong','code',code));
+ if(actions&&name&&classCode(name)!==classCode(code))foot.append(make('span','name',name));
+ foot.append(make('span','detail',schedule.length===7?'Every day':schedule.map(i=>days[i]).join(' · ')||'Days unset'));
+ open.append(foot,portrait);
+ const area=make('div','card-main');area.append(open);tile.append(area);
+ if(actions&&!actions.adding){
+  const count=Array.isArray(students)?students.filter(s=>s.active!==false).length:students;
+  const label=Number.isInteger(count)?count+' student'+(count===1?'':'s'):'Roster';
+  const edit=control('roster',label,()=>actions.roster(c),'people');
+  edit.setAttribute('aria-label','Edit roster for '+code+' · '+label);
+  edit.append(icon('edit'));
+  const routes=make('div','routes');
+  for(const [key,text,symbol] of [['castle','Castle','castle'],['pets','Pets & eggs','pet'],['preview','Student view','eye']]){
+   const b=control(key,text,()=>actions[key](c),symbol);
+   b.setAttribute('aria-label',text+' · '+code);routes.append(b)
+  }
+  area.append(edit);tile.append(routes)
  }
  return tile
+}
+function practicePanel(){
+ const panel=make('section','practice'),label=make('div','practice-title');
+ panel.setAttribute('aria-label','Practice with sample students');
+ label.append(make('strong','practice-heading','Practice'),make('small','sample','Sample students only'));
+ panel.append(label,control('trial','Teacher board','#practice','teacher'),control('trial','Pets & eggs','#pets','pet'),control('trial','Student preview','#preview','eye'));
+ return panel
+}
+function roles(){
+ const area=make('div','roles');
+ for(const [slug,title,subtitle,pet] of [
+  ['teacher','Teacher sign-in','Manage classes, points and pets.',2],
+  ['student','Student sign-in','Meet my pet · 내 펫 만나기',0]
+ ]){
+  const choice=control('role','', '#'+slug),copy=make('span','copy');
+  choice.dataset.pet=pet;
+  copy.append(make('strong','role-title',title),make('span','subtitle',subtitle));
+  choice.append(art(pet),copy);area.append(choice)
+ }
+ return area
 }
 function editDays(host,items,done){
  const dialog=make('dialog','schedule'),body=make('div','selections'),foot=make('div','actions');
@@ -144,32 +171,36 @@ function editDays(host,items,done){
  host.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()
 }
 export function dashboard(list,actions){
- const live=!!actions,items=[...list];
+ const live=!!actions,items=[...list],welcome=!live&&!items.length;
  const dashboard=make('section','dashboard'),bar=make('div','bar'),container=make('div','wrap'),row=make('div','heading'),title=make('h1','title','My classes');
  const grid=make('div','grid'),tools=make('div','tools'),footer=make('div','footer'),filters=make('div','filters');
  if(live){
   const order=c=>{const j=pinned.indexOf(classCode(c.code));return j<0?Infinity:j};
   items.sort((a,b)=>order(a)-order(b))
  }
- bar.append(mark(),control('activities','Word activities',actions?.onPlay||openPlay,'grid'));
- if(!live){
-  bar.append(control('link','Student sign-in','#student','student'),control('primary','Teacher sign-in','#teacher','teacher'));
- }else bar.append(control('link','Refresh',actions.refresh),control('link','Sign out',actions.logout));
+ dashboard.dataset.mode=welcome?'welcome':live?'live':'shortcuts';
+ const buttons=make('div','bar-actions');
+ buttons.append(control('activities','Word activities',actions?.onPlay||openPlay,'grid'));
+ if(!actions?.adding)buttons.append(control('share','Student QR',()=>openShare({codes:items.map(c=>c.code)}),'qr'));
+ bar.append(mark(),buttons,document.createElement('spark-sound'));
+ if(live)bar.append(control('link','Refresh',actions.refresh),control('link','Sign out',actions.logout));
+ else if(!welcome)bar.append(control('link','Student sign-in','#student','student'),control('primary','Teacher sign-in','#teacher','teacher'));
  const group=make('div','heading-group'),heading=make('div','eyebrow');
  function label(){
-  const msg=live?'Teacher workspace':!items.length?'Welcome to SPARKADE':pinned.length&&items.every(c=>pinned.includes(c.code))?'Saved shortcuts · Sign in to open':'Class shortcuts · Sign in to open';
-  heading.textContent=msg
+  heading.textContent=live?'Teacher workspace':welcome?'SPARK Academy':pinned.length&&items.every(c=>pinned.includes(c.code))?'Saved shortcuts · Sign in to open':'Class shortcuts · Sign in to open'
  }
  label();
+ if(welcome)title.textContent='Enter the castle';
  group.append(heading,title);row.append(group,tools);
- if(!actions?.adding)tools.append(control('share','Student QR',()=>openShare({codes:items.map(c=>c.code)}),'qr'));
- if(!live)tools.append(control('soft','Practice class','#practice','people'));
  if(items.length){
   title.append(make('span','total',String(items.length)));
   tools.append(control('soft',actions?.adding?'Cancel':'Add students',live?actions.addStudents:'#add-students',actions?.adding?null:'add'));
  }
+ if(!welcome&&!actions?.adding)tools.append(control('primary','Add a class',live?actions.addClass:'#add-class','plus'));
  const summary=make('span','note');summary.setAttribute('role','status');
  container.append(row);
+ if(welcome)container.append(roles());
+ if(!live)container.append(practicePanel());
  if(actions?.adding)container.append(make('p','choose','Choose a class to add students.'));
  let onlyToday=false;
  const find=make('input','search');
@@ -182,7 +213,6 @@ export function dashboard(list,actions){
   filters.append(edit);
   container.append(filters)
  }
- const newClass=()=>control('new','Add a class',live?actions.addClass:'#add-class','plus');
  let optionsRefresh;
  function draw(msg=''){
   const day=today(),match=items.filter(c=>(!onlyToday||times(c.code).includes(day))&&[c.code,c.name].some(s=>String(s||'').toLowerCase().includes(find.value.trim().toLowerCase())));
@@ -192,25 +222,17 @@ export function dashboard(list,actions){
   if(msg&&typeof optionsRefresh==='function')optionsRefresh();
   summary.textContent=msg||(find.value?match.length+' found':'');
   match.forEach(c=>grid.append(tile(c,actions,day)));
-  if(!items.length&&!live){
-   const start=control('load','', '#teacher'),copy=make('span','copy');
-   copy.append(make('strong','start-title','Open my classes'),make('span','subtitle','Sign in to see your students and class castles.'));
-   start.append(art(0),copy);grid.append(start);
-   const tryIt=control('load','', '#practice-student'),info=make('span','copy');
-   info.append(make('strong','start-title','Try student view'),make('span','subtitle','Dress an avatar and care for a practice pet.'));
-   tryIt.append(art(2),info);grid.append(tryIt)
-  }
   if(items.length&&!match.length){
    const empty=make('div','empty',find.value?'No matching classes.':'No classes scheduled today.');
    empty.append(control('soft','Show all classes',()=>{find.value='';onlyToday=false;draw();all.focus()}));grid.append(empty)
   }
   if(!items.length&&live)grid.append(make('p','empty','Create your first class to start giving Sparkles.'));
-  if(!actions?.adding&&!find.value&&!onlyToday)grid.append(newClass())
+  grid.dataset.size=String(Math.min(6,match.length))
  }
  draw();
  if(!live){
-  if(items.length)footer.append(control('minor','Try student view','#practice-student','student'));
-  footer.append(control('minor','Castle preview','./castle.html?v=10','castle'))
+  footer.append(control('minor','Castle preview','./castle.html?v=13','castle'));
+  if(welcome)footer.append(control('minor','Add a class','#add-class','plus'))
  }
  if(items.length){
   const device=make('div','device');

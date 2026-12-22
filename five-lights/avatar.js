@@ -1,6 +1,6 @@
 // Painted animation cels. Separate neck and eye anchors let each outfit carry
 // the same face through a wave, a four-frame run, a crouch and a jump.
-import {drawFinery} from './finery.js';
+import {drawFinery} from './finery.js?v=13';
 
 const sheets = ['hero','hero-alt','academy','scholar','varsity','sky'];
 const sources = new Map(), tiles = new Map();
@@ -19,25 +19,29 @@ const ready = im=>im.complete && im.naturalWidth;
 export const hairNames={boy:['Tousled','Parted','Curls'],girl:['Ponytail','Bob','Double buns']};
 export const outfits=['Explorer','Blazer','Plaid','Varsity','Aviator'];
 const clothing=[0,2,3,4,5];
+export const pinOptions=['none','star','bow','tiara','moon','flower','feather'];
+export const glassOptions=['none','round','square','sun'];
+export const pinNames=['None','Star','Bow','Tiara','Moon','Blossom','Phoenix'];
+export const glassNames=['None','Round','Square','Shades'];
 export const colors={
  skin:['#ffdac0','#ffebda','#f8ca9f'],
- hairColor:['#171421','#342119','#77472d','#b46b30','#e8c883','#664988'],
- jacket:['#183164','#8e3f51','#176061','#795295','#d47f32','#efe4cf']
+ hairColor:['#171421','#342119','#77472d','#b46b30','#e8c883','#664988','#964454','#244e62'],
+ jacket:['#183164','#8e3f51','#176061','#795295','#d47f32','#efe4cf','#3469bd','#cf618b']
 };
 export const names={
  skin:['Peach','Ivory','Warm'],
- hairColor:['Midnight','Dark brown','Auburn','Caramel','Blond','Plum'],
- jacket:['Navy','Ruby','Jade','Violet','Amber','Ivory']
+ hairColor:['Midnight','Dark brown','Auburn','Caramel','Blond','Plum','Cherry','Ocean'],
+ jacket:['Navy','Ruby','Jade','Violet','Amber','Ivory','Sapphire','Rose']
 };
 export function normalizeLook(look) {
  const base=look.base==='girl'||(!look.base && look.hair==='bob')?'girl':'boy';
  return {base, hair:Number.isInteger(look.hair)&&look.hair>=0&&look.hair<=2?look.hair:0,
   skin:[0,1,2].includes(Number(look.skin))?Number(look.skin):0,
-  outfit:outfits[look.outfit]?Number(look.outfit):0,
+  outfit:Number.isInteger(look.outfit)&&look.outfit>=0&&look.outfit<outfits.length?look.outfit:0,
   hairColor:colors.hairColor.includes(look.hairColor)?look.hairColor:'#342119',
   jacket:colors.jacket.includes(look.jacket)?look.jacket:'#183164',
-  glasses:['round','square','sun'].includes(look.glasses)?look.glasses:'none',
-  pin:['star','bow','tiara'].includes(look.pin)?look.pin:'none',
+  glasses:glassOptions.includes(look.glasses)?look.glasses:'none',
+  pin:pinOptions.includes(look.pin)?look.pin:'none',
   hat:['cap','wizard','crown'].includes(look.hat)?look.hat:'none'};
 }
 function indices(c){
@@ -124,8 +128,8 @@ function dye(g,c,w,h,k,eyes,neck) {
  const pixels=g.getImageData(0,0,w,h),d=pixels.data;
  const [ex,ey]=eyes,[nx,ny]=neck;
  const tint=colors.jacket.indexOf(c.jacket), hair=colors.hairColor.indexOf(c.hairColor);
- const dye=[[1,1,1],[1.9,.60,.88],[.32,1.35,1.12],[1.31,.76,2],[2.18,1.09,.22],[2.62,2.47,2.16]][tint];
- const streak=[[.39,.45,.58],[1,1,1],[1.48,.61,.54],[1.83,1.32,.76],[2.31,1.87,1.23],[1.13,.82,1.48]][hair];
+ const dye=[[1,1,1],[1.9,.60,.88],[.32,1.35,1.12],[1.31,.76,2],[2.18,1.09,.22],[2.62,2.47,2.16],[.62,1.38,2.56],[2.38,1.12,1.62]][tint];
+ const streak=[[.39,.45,.58],[1,1,1],[1.48,.61,.54],[1.83,1.32,.76],[2.31,1.87,1.23],[1.13,.82,1.48],[1.54,.65,.87],[.46,.89,1.25]][hair];
  const skin=[[1,1,1],[1.04,1.096,1.145],[.994,.956,.887]][c.skin];
  for(let i=0;i<d.length;i+=4){
   d[i+3]=(d[i+3]-29)*1.19;

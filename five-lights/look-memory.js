@@ -1,17 +1,40 @@
 // A device preference only. Never serialize the student or the school board.
-const petOptions = {
-  style:['plain','scarf','bow','crown','charm','glasses','cape'],
-  color:['#bc4260','#eb983e','#25866d','#2e68ae','#9e63c4','#f17899'],
-  personality:['curious','sleepy','playful','calm']
+import {normalizeLook} from './avatar.js?v=13';
+export const gearChoices={
+ head:[['plain','None'],['bow','Bow'],['crown','Crown'],['flower','Blossom'],['wizard','Wizard']],
+ collar:[['plain','None'],['scarf','Scarf'],['cape','Cape'],['charm','Charm'],['bell','Bell']],
+ frames:[['plain','None'],['glasses','Round'],['shades','Shades']],
+ color:[['#bc4260','Berry'],['#eb983e','Honey'],['#25866d','Jade'],['#2e68ae','Blue'],['#9e63c4','Lilac'],['#f17899','Pink'],['#269eaa','Lagoon'],['#373253','Midnight']],
+ personality:[['curious','Curious'],['sleepy','Sleepy'],['playful','Playful'],['calm','Calm']]
 };
+export function gearFor(input){
+ const gear={};
+ for(const [key,options] of Object.entries(gearChoices)){
+  const value=input?.[key]??input?.style;
+  gear[key]=options.find(([v])=>value===v)?.[0]||options[0][0];
+ }
+ return gear
+}
 const avatarOptions = {
   body:['body-01','body-02','body-03'],
   hair:['hair-01','hair-02','hair-03','hair-04'],
   outfit:['outfit-01','outfit-02','outfit-03']
 };
 function clean(pet, input) {
-  const value=pet?{}:{v:1};
-  for(const [key, values] of Object.entries(pet?petOptions:avatarOptions)) {
+  if(!input||typeof input!=='object')return null;
+  if(pet){
+    const gear=gearFor(input);
+    if(input.color!==gear.color||input.personality!==gear.personality)return null;
+    if(input.style!==undefined?![gear.head,gear.collar,gear.frames].includes(input.style):
+       ['head','collar','frames'].some(k=>gear[k]!==input[k]))return null;
+    return gear
+  }
+  if(input.v===2){
+    const safe=normalizeLook(input);
+    return Object.entries(safe).every(([key,v])=>v===input[key])?{v:2,...safe}:null
+  }
+  const value={v:1};
+  for(const [key, values] of Object.entries(avatarOptions)) {
     if(!values.includes(input?.[key]))return null;
     value[key]=input[key];
   }
@@ -58,7 +81,7 @@ export async function createLookMemory(studentId,{demo=false}={}) {
     if(!s || !studentId || String(s.studentId)!==String(studentId))return s;
     const avatarV2=visit.get(false)||saved.get(false);
     const petGear=visit.get(true)||saved.get(true);
-    return {...s,...(avatarV2?{avatarV2,previewLook:null}:{}),...(petGear?{petGear}:{})};
+    return {...s,...(avatarV2?.v===2?{previewLook:normalizeLook(avatarV2)}:avatarV2?{avatarV2,previewLook:null}:{}),...(petGear?{petGear}:{})};
   }
   return {apply,withLook,remembered:pet=>saved.has(pet)};
 }

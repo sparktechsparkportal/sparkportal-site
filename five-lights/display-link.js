@@ -1,3 +1,5 @@
+import {normalizeLook} from './avatar.js?v=13';
+import {gearFor} from './look-memory.js?v=13';
 // The teacher desk remains in the first window. Only send the fields the class can see.
 export function displayView(cls){
  if(cls.paused)return {paused:true}
@@ -10,7 +12,8 @@ export function displayView(cls){
    look:/^\d{9}$/.test(s.look)?s.look:undefined,
    avatarV2:av?{body:av.body,hair:av.hair,outfit:av.outfit}:undefined,
    market:{dress:(s.market?.dress||[]).filter(id=>typeof id==='string'&&id.startsWith('mk-'))},
-   previewLook:cls.demo?s.previewLook:undefined,
+   previewLook:s.previewLook?normalizeLook(s.previewLook):undefined,
+   petGear:s.petGear?gearFor(s.petGear):undefined,
    companion:s.companion?{species:s.companion.species,stage:s.companion.stage}:undefined
   }
  });
@@ -56,7 +59,7 @@ export function displayLink(){
   if(!open&&!next.focus&&JSON.stringify(next)===JSON.stringify(snapshot))return true
   snapshot=next;touch()
   if(!win){
-   try{win=window.open('./display.html?v=11','_blank','popup,width=1280,height=800')}
+   try{win=window.open('./display.html?v=13','_blank','popup,width=1280,height=800')}
    catch{close();return false}
    if(!win){close();return false}
    window.addEventListener('message',receive)

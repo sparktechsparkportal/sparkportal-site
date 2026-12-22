@@ -14,7 +14,7 @@ export function openPlay(){
   clearTimeout(timer);
   note.textContent='Opening word activities…';
   retry.hidden=true;close.focus();
-  frame.src='./play.html?v=12';
+  frame.src='./play.html?v=13';
   timer=setTimeout(()=>{
    note.textContent='Still waiting for word activities. Check your connection or try again.';
    retry.hidden=false

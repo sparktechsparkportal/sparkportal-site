@@ -98,7 +98,7 @@ function bow(g,c){
  }
  oval(g,0,1,13,16,gold,ink,3);gem(g,c,10)
 }
-function spectacles(g,p,c){
+function spectacles(g,p,c,shades=false){
  const [x,y,u,v,r]=p;
  g.translate(u,v);g.scale(r,r);
  const dx=(x-u)/r,dy=(y-v)/r;
@@ -108,7 +108,7 @@ function spectacles(g,p,c){
  }
  function lens(a,b,scale){
   g.save();g.translate(a,b);g.scale(scale,1);
-  oval(g,0,0,1,1,gloss(g,-1,1,'#cbf9ff6e','#fffdf507','#a0d9ff33'),ink,.235);
+  oval(g,0,0,1,1,shades?gloss(g,-1,1,'#a2dbfb','#14214d','#352551','#995a49'):gloss(g,-1,1,'#cbf9ff6e','#fffdf507','#a0d9ff33'),ink,.235);
   oval(g,0,0,1,1,null,metal,.142);
   paint(g,'M-.73 -.37Q-.48 -.85 .05 -.8M.37 -.73L.47 -.68',null,'#fffdebe6',.08);g.restore()
  }
@@ -145,25 +145,56 @@ function collar(g,p,c,style){
  if(style==='scarf'){
   g.translate(44,-20);oval(g,0,0,11,10,cloth,ink,2.3);return
  }
+ if(style==='bell'){
+  oval(g,0,-14,7,9,gold,ink,2);
+  paint(g,'M-18 6Q-16 -14 0 -14Q16 -14 18 6L21 12Q0 20 -21 12Z',gloss(g,-15,13,ivory,gold,'#ce721b',gold),ink,2.2);
+  oval(g,0,12,4,4,ink);
+  paint(g,'M-11 -3Q-9 -9 -4 -8',null,'white',2.5);
+  paint(g,'M-17 6Q0 10 17 6',null,c,3);return
+ }
  oval(g,0,2,20,21,'#2a112a50');
  oval(g,0,0,20,20,gloss(g,-19,20,ivory,gold,'#ae531f',gold),'#733730',2.2);
  oval(g,0,0,15,15,gloss(g,-15,15,tone(c,-.46),c),ivory,1.4);
  gem(g,c,12)
 }
-export function dressCompanion(g,id,stage,row,gear){
- const style=gear?.style;
+function wizard(g,c){
+ const hat='M-42 -10Q-30 -34 -8 -59Q9 -83 39 -63Q17 -60 23 -38L37 -6Z';
+ paint(g,hat,gloss(g,-70,-10,tone(c,.46),c,tone(c,-.5)),ink,3);
+ paint(g,'M-30 -22Q-4 -14 29 -25L34 -14Q-6 -2 -37 -12Z',gloss(g,-24,-9,ivory,gold,'#bb5724'),ink,1.6);
+ paint(g,'M-41 -11Q-65 -18 -64 -5Q-46 18 43 7Q82 -5 41 -13Q-10 -1 -41 -11Z',gloss(g,-13,8,c,tone(c,-.55)),ink,2.4);
+ paint(g,'M-58 0Q-34 14 51 2',null,gold,2);
+ paint(g,'M-6 -49L-3 -42L5 -41L-1 -36L1 -29L-6 -33L-13 -29L-11 -36L-17 -41L-9 -42Z',ivory);
+ oval(g,38,-63,6,6,gold,ink,2);g.translate(-5,-11);gem(g,c,12)
+}
+function flower(g,c){
+ for(let j=0;j<6;j++){
+  oval(g,0,-24,16,25,gloss(g,-49,0,tone(c,.72),c,tone(c,-.37)),ink,2);
+  paint(g,'M-10 -31Q-6 -47 5 -41',null,ivory,3);
+  g.rotate(Math.PI/3)
+ }
+ oval(g,0,0,17,17,gloss(g,-18,16,ivory,gold,'#ed9a31'),ink,2);
+ gem(g,c,10)
+}
+function garment(g,p,style,c){
  if(!style||style==='plain')return;
- const p=pins[stage===1?row:stage+1][id];
- const c=/^#[0-9a-f]{6}$/i.test(gear.color)?gear.color:'#ed5172';
  g.save();g.lineJoin=g.lineCap='round';
- if(style==='glasses')spectacles(g,p,c);
- else if(style==='bow'||style==='crown'){
-  const [,,,,,x,y,w]=p, ribbon=style==='bow';
+ if(style==='glasses'||style==='shades')spectacles(g,p,c,style==='shades');
+ else if(['bow','crown','flower','wizard'].includes(style)){
+  const [,,,,,x,y,w]=p, ribbon=style==='bow'||style==='flower';
   g.translate(ribbon?p[2]+w*.52:x,ribbon?p[3]-w*.47:y);g.rotate(.1);
   const scale=w/(ribbon?139:100);g.scale(scale,scale);
-  if(ribbon)bow(g,c);else crown(g,c)
- }else if(['cape','scarf','charm'].includes(style))collar(g,p,c,style);
+  if(style==='flower')flower(g,c);else if(style==='wizard')wizard(g,c);else if(ribbon)bow(g,c);else crown(g,c)
+ }else if(['cape','scarf','charm','bell'].includes(style))collar(g,p,c,style);
  g.restore()
+}
+
+// New outfits layer independent slots. Retain the former one-piece samples.
+export function dressCompanion(g,id,stage,row,gear){
+ if(!gear)return;
+ const p=pins[stage===1?row:stage+1][id];
+ const c=/^#[0-9a-f]{6}$/i.test(gear.color)?gear.color:'#bc4260';
+ if(!gear.head&&!gear.collar&&!gear.frames)return garment(g,p,gear.style,c);
+ garment(g,p,gear.collar,c);garment(g,p,gear.frames,c);garment(g,p,gear.head,c)
 }
 
 // Talismans and tiny species-specific details carry the idle animation. Keep

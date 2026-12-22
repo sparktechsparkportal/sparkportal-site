@@ -1,9 +1,9 @@
-import {mountPupil} from './pupil-world.js?v=11';
+import {mountPupil} from './pupil-world.js?v=13';
 import {openMarket} from './school-market.js?v=11';
-import {openStudio} from './studio.js?v=11';
-import {stage} from './show.js?v=10';
+import {openStudio} from './studio.js?v=13';
+import {stage} from './show.js?v=13';
 import {decorateCastle} from './castle-life.js?v=5';
-import {createLookMemory} from './look-memory.js?v=10';
+import {createLookMemory} from './look-memory.js?v=13';
 
 export async function mountPet(auth,root,{shared,active,dialog}){
  const memory=await createLookMemory(auth.studentId,{demo:!!auth.demo||shared});

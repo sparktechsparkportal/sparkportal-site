@@ -109,6 +109,27 @@ function tiara(g){
  for(const [x,y] of [[-33,-15],[-18,-19],[2,-26],[18,-19],[28,-13]])oval(g,x,y,2.3,2.3,gold(g),'#ffc85e',.55);
  gem(g,1,-6,4.65);gem(g,-17,-6,2.35);gem(g,17,-6,2.25)
 }
+function enamel(g,kind){
+ const rim='#63331b',light='#fff1b2';
+ if(kind==='moon'){
+  const moon='M4 -18A18 18 0 1 0 17 9A15 15 0 0 1 4 -18Z';
+  shadow(g,3);paint(g,moon,gold(g),rim,1.4);shadow(g);
+  paint(g,'M-2 -15A15 15 0 0 0 -10 6',null,light,1.8);
+  g.translate(9,-5);g.scale(.55,.55);star(g)
+ }else if(kind==='flower'){
+  const petal='M0 0C-19 -7 -6 -24 0 -17C8 -23 15 -6 0 0Z';
+  for(let j=0;j<5;j++){
+   shadow(g,2);paint(g,petal,gradient(g,0,-18,0,-1,'#fff8d9','#ffadbc','#dc4870'),'#7c3646',1.1);shadow(g);
+   paint(g,'M-6 -13Q-5 -18 -3 -16M0 -3L0 -10',null,'#fff3d3',1);
+   g.rotate(2*Math.PI/5)
+  }
+  gem(g,0,0,4.1)
+ }else{
+  shadow(g,3);const feather='M8 8Q-15 13 -20 -2L-12 0Q-21 -7 -23 -22Q-10 -20 -6 -14L-7 -19Q12 -13 8 8Z';
+  paint(g,feather,gradient(g,-20,-19,7,9,'#fff4ab','#fb972d','#d22936','#721138'),rim,1.5);shadow(g);
+  paint(g,'M-16 -14Q-7 -2 12 9M-10 -6L-15 -6M-4 -2L-5 -9M3 2L2 -4',null,light,1.35);gem(g,8,6,4)
+ }
+}
 export function drawFinery(g,look,pose,eyes){
  if(!eyes||pose===11)return;
  const [x,y,fx=x,fy=y]=eyes,dist=Math.hypot(fx-x,fy-y);
@@ -119,6 +140,9 @@ export function drawFinery(g,look,pose,eyes){
  if(look.pin==='star'||look.pin==='bow'){
   g.save();g.translate(dist<26?-46:-36,look.pin==='bow'?-36:-30);
   g.rotate(-.39);if(look.pin==='star')star(g);else bow(g);g.restore()
+ }
+ if(['moon','flower','feather'].includes(look.pin)){
+  g.save();g.translate(dist<26?-46:-34,-29);g.rotate(-.25);enamel(g,look.pin);g.restore()
  }
  if(look.pin==='tiara'){
   g.save();

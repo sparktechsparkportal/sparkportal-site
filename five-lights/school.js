@@ -1,15 +1,15 @@
-import {mountStudent} from './student-visit.js?v=11';
-import {signInTeacher} from './school-access.js?v=11';
-import {mountBoard} from './teacher-board.js?v=12';
-import {openStudio} from './studio.js?v=11';
-import {showCastle,lookFor,sample} from './show.js?v=10';
+import {mountStudent} from './student-visit.js?v=13';
+import {signInTeacher} from './school-access.js?v=13';
+import {mountBoard} from './teacher-board.js?v=13';
+import {openStudio} from './studio.js?v=13';
+import {showCastle,lookFor,sample} from './show.js?v=13';
 import {decorateCastle} from './castle-life.js?v=5';
-import {renderPortrait} from './avatar.js';
-import {drawPetPortrait} from './cast.js?v=10';
+import {renderPortrait} from './avatar.js?v=13';
+import {drawPetPortrait} from './cast.js?v=13';
 
-import {displayLink} from './display-link.js?v=11';
-import {openPlay} from './play-launch.js?v=12';
-import {practiceSession} from './practice.js?v=10';
+import {displayLink} from './display-link.js?v=13';
+import {openPlay} from './play-launch.js?v=13';
+import {practiceSession} from './practice.js?v=13';
 
 function portrait(s){
  const frame=document.createElement('div'),el=document.createElement('canvas');
@@ -18,7 +18,7 @@ function portrait(s){
  queueMicrotask(()=>renderPortrait(el,lookFor(s),'avatar'));
  if(s.companion){
   const pet=document.createElement('canvas');pet.width=pet.height=156;
-  drawPetPortrait(pet,s.companion.species,s.companion.stage);frame.append(pet)
+  drawPetPortrait(pet,s.companion.species,s.companion.stage,s.petGear);frame.append(pet)
  }
  return frame
 }
@@ -33,18 +33,49 @@ export function mountSchool(root,mode,selected=''){
   window.removeEventListener('pagehide',dispose)
  }
  window.addEventListener('pagehide',dispose);
- function teacher({run,logout,demo=false}){
+ function teacher({run:request,logout,demo=false}){
+  // Dress-up choices outside the school avatar schema stay inside this teacher visit.
+  const wardrobe=new Map();
+  const slot=(classId,id)=>JSON.stringify([classId,id]);
+  async function run(method,payload){
+   const result=await request(method,payload);
+   if(method!=='portalPointsData'||!Array.isArray(result?.cls?.students)||!wardrobe.size)return result;
+   const cls=result.cls;
+   return {...result,cls:{...cls,students:cls.students.map(s=>({...s,...wardrobe.get(slot(cls.classId,s.studentId))}))}}
+  }
   function back(initialClassId,initial='classes',initialCode){
    if(away)return;
    clearScene();
-   return mountBoard(root,{run,logout,openCastle,demo,onPlay:openPlay,onDisplay:projector.update,initial,initialClassId,initialCode,portrait,editLook});
+   return mountBoard(root,{run,logout,openCastle,demo,onPlay:openPlay,onDisplay:projector.update,initial,initialClassId,initialCode,portrait,editLook,previewPupil});
   }
-  function editLook(s,classId,reload){
+  function editLook(s,classId,reload,pet=false){
+   if(away||pet&&!s.companion?.stage)return;
+   const key=slot(classId,s.studentId);
+   dialogOff=openStudio(s,{teacher:true,practice:demo,pet,apply:async (look,{schoolAvatar}={})=>{
+    if(schoolAvatar&&!pet&&!demo){
+     const r=await run('portalPointsSaveAvatar',{studentId:s.studentId,classId,avatarV2:schoolAvatar});
+     if(!r?.ok||r.studentId!==s.studentId)throw Error();
+    }
+    if(!away)wardrobe.set(key,{...wardrobe.get(key),[pet?'petGear':'previewLook']:look});
+   },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg)}})
+  }
+  async function previewPupil(s,code){
+   const {mountPet}=await import('./pet-session.js?v=13');
    if(away)return;
-   dialogOff=openStudio(s,{teacher:true,practice:demo,apply:async avatarV2=>{
-    const r=await run('portalPointsSaveAvatar',{studentId:s.studentId,classId,avatarV2});
-    if(!r?.ok||r.studentId!==s.studentId)throw Error();
-   },close:ok=>{dialogOff=null;if(ok&&!away)reload()}})
+   clearScene();
+   const board=root.querySelector('.tb-shell'),screen=document.createElement('div')
+   screen.className='school-screen';root.append(screen)
+   const leave=()=>{clearScene();if(board)board.hidden=false};
+   const me=structuredClone(s);me.island??=PointsCore.islandFor(0);
+   const snapshot={ok:true,me,className:code,market:{on:false}}
+   let stop
+   try{
+    stop=await mountPet({demo:true,preview:true,studentId:me.studentId,board:snapshot,refresh:async()=>snapshot,logout:leave},screen,
+      {shared:true,active:()=>!away&&screen.isConnected,dialog:fn=>{dialogOff=fn}})
+   }catch(e){screen.remove();throw e}
+   if(away||!screen.isConnected){stop?.();return}
+   if(board)board.hidden=true;
+   sceneOff=()=>{stop?.();screen.remove()}
   }
   function openCastle(cls){
    if(away)return;
@@ -56,9 +87,9 @@ export function mountSchool(root,mode,selected=''){
    if(board)board.hidden=true;
    sceneOff=()=>{stop();screen.remove()};
   }
-  return back(demo?'sample':undefined,demo?'classes':mode,selected);
+  return back(demo?'sample':undefined,demo?(mode==='practice'?'classes':mode):mode,selected);
  }
- if(mode==='practice')teacher(practiceSession(sample).teacher);
+ if(['practice','pets','preview'].includes(mode))teacher(practiceSession(sample).teacher);
  else if(mode==='practice-student'||mode==='student')gateOff=mountStudent(root,{demo:mode==='practice-student',failed:()=>{root.innerHTML='<div class="school-loading">Practice could not load. <a href="./">Try again</a></div>'}});
  else gateOff=signInTeacher(root,teacher,selected);
  return dispose

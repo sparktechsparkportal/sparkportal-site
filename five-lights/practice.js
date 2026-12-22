@@ -5,7 +5,10 @@ export function practiceSession(sample) {
   const cls = {classId:'sample', code:'Castle Club', name:'Castle Club', demo:true};
   const behaviours = [
     ['sentence','Full sentence',1], ['word','New word',1], ['reader','Reading aloud',2],
-    ['team','Teamwork',1], ['evidence','Text evidence',2], ['correction','Correction',-1]
+    ['team','Teamwork',1], ['evidence','Text evidence',2], ['voice','Clear speaking',1],
+    ['kind','Kindness',1],['revision','Revised writing',2],['help','Helped a classmate',1],
+    ['homework','Homework complete',2],['effort','Brave first try',1],['idea','Creative idea',2],
+    ['talk','Interrupting',-1],['work','Missing homework',-1],['focus','Off task',-1],['late','Late',-1],['gear','Missing materials',-1],['unkind','Unkind words',-2]
   ].map(([behaviourId,label,points]) => ({behaviourId,label,points}));
   const gift = {id:'mk-star-badge',name:'Gold star badge',price:5};
   const journal = new Map();
@@ -71,12 +74,26 @@ export function practiceSession(sample) {
       case 'portalPointsData': {
         const wishes = students.filter(v=>v.market.wishes.includes(gift.id))
           .map(v=>({studentId:v.studentId,itemId:gift.id,price:gift.price}));
-        return reply({ready:true,classes:[{...cls,students:students.length}],behaviours,
+        return reply({ready:true,classes:[{...cls,students:students.filter(s=>s.active!==false).length}],behaviours,
           market:[gift],cls:{...cls,students,goal,wishes}});
+      }
+      case 'portalPointsSaveClass':
+        if (p.classId!==cls.classId)throw Error();
+        cls.code=p.code;cls.name=p.name||p.code;return reply({classId:cls.classId});
+      case 'portalPointsSaveBehaviour': {
+        const b=behaviours.find(b=>b.behaviourId===p.behaviourId);
+        if(b) Object.assign(b,p);
+        else behaviours.push({...p,behaviourId:crypto.randomUUID()});
+        return reply({behaviours})
+      }
+      case 'portalPointsRemoveBehaviour': {
+        const b=behaviours.find(b=>b.behaviourId===p.behaviourId);if(!b)throw Error()
+        b.active=false;return reply({behaviours})
       }
       case 'portalPointsSaveStudents': {
         const list = p.students.filter(v=>!v.studentId);
-        if (list.length+students.length>60) throw Error('Practice class full');
+        if (p.students.filter(v=>v.active!==false).length>60) throw Error('Practice class full');
+        for(const v of p.students)if(v.studentId)Object.assign(find(v.studentId),{name:v.name,active:v.active!==false});
         for (const v of list) students.push(makeStudent(v.name,students.length));
         recalculate();
         return reply({added:list.length});
@@ -88,7 +105,7 @@ export function practiceSession(sample) {
       case 'portalPointsAward': {
         const entries = p.awards.map(({batchId,studentIds,behaviourId}) => {
           const b = behaviours.find(v=>v.behaviourId===behaviourId);
-          if (!batchId || !b || !studentIds.length || !studentIds.every(find)) throw Error('Invalid award');
+          if (!batchId || !b || b.active===false || !studentIds.length || !studentIds.every(id=>find(id)?.active)) throw Error('Invalid award');
           return [batchId,{ids:[...new Set(studentIds)],points:b.points,goal}];
         });
         for (const [key,entry] of entries) if (!journal.has(key)) journal.set(key,entry);
@@ -132,7 +149,7 @@ export function practiceSession(sample) {
     }
   }
   const logout = () => {location.hash='classes'};
-  const board = () => reply({className:cls.name,me:students[0],goal,market:{on:false}});
+  const board = () => reply({className:cls.name,me:students[0],market:{on:false}});
   // Pupil care and appearance are handled by the practice UI alone.
   const care = async (method,p={}) => ({ok:method==='portalPointsStudentCare' && core.CARE.valid(p.action)});
   return {

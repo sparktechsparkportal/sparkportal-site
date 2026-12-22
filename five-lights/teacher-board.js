@@ -1,4 +1,7 @@
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=12';
+import {lessonTools} from './lesson-tools.js?v=13';
+import {drawPetPortrait} from './cast.js?v=13';
+const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=13';
 import {openShare} from './share.js?v=11';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -17,20 +20,21 @@ const count=n=>n+' student'+(n===1?'':'s')
 const signed=n=>(n>0?'+':'')+n
 const active=s=>s.active!==false
 const safeStudent=s=>{
-  const {studentId,name,creature,active,points,peak,balance,look,previewLook,avatarV2,wear,pet,companion,market,mood,care,order}=s
+  const {studentId,name,creature,active,points,peak,balance,island,look,previewLook,avatarV2,wear,pet,petGear,companion,market,mood,care,order}=s
   const gear=market&&{dress:market.dress,dorm:market.dorm,owned:market.owned}
-  return {studentId,name,creature,active,points,peak,balance,look,previewLook,avatarV2,wear,pet,companion,market:gear,mood,care,order}
+  return {studentId,name,creature,active,points,peak,balance,island,look,previewLook,avatarV2,wear,pet,petGear,companion,market:gear,mood,care,order}
 }
 
-export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook,demo=false,onDisplay,onPlay}){
+export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook,previewPupil,demo=false,onDisplay,onPlay}){
   const main=box('main'),dialog=node('dialog','modal'),notice=box('notice')
   const logo=Object.assign(node('img','logo'),{src:'assets/wordmark.webp',alt:'SPARKADE'})
+  const {pointEditor,editClass,roster}=lessonTools({node,box,btn,row,text,input,field,modal,form,work,status,request,fetchData,refresh,load,active,signed,close,board,demo,read:()=>({data,cls})})
   function leave(){
     resetLesson()
     onDisplay?.(null,false)
     logout()
   }
-  const top=box('top',logo,...(demo
+  const top=box('top',logo,document.createElement('spark-sound'),...(demo
     ? [node('strong','practice','Practice · resets when you leave'),btn('Exit practice',leave)]
     : [btn('My classes',()=>load()),btn('Sign out',leave,'quiet')]))
   const shell=box('shell',top,notice,main,dialog)
@@ -76,6 +80,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   dialog.oncancel=e=>{e.preventDefault();if(!busy)close()}
   function modal(title,...parts){
     const note=box('notice')
+    dialog.classList.remove('tb-wide')
     note.setAttribute('role','status')
     privateCleanup?.();privateCleanup=null
     dialog.onkeydown=null
@@ -106,7 +111,8 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     busy=true
     shell.setAttribute('aria-busy','true')
     top.inert=main.inert=true
-    for(const el of dialog.querySelectorAll('button,input,textarea'))el.disabled=true
+    const locked=[...dialog.querySelectorAll('button,input,textarea,select')].filter(e=>!e.disabled)
+    for(const el of locked)el.disabled=true
     status(msg)
     try{ await task() }
     catch(e){if(root.contains(shell))status(e?.hint||'Could not confirm the change. Refresh the class before trying again.',true)}
@@ -114,7 +120,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       busy=false
       shell.removeAttribute('aria-busy')
       top.inert=main.inert=false
-      for(const el of dialog.querySelectorAll('button,input,textarea'))el.disabled=false
+      for(const el of locked)el.disabled=false
     }
   }
   async function fetchData(id){
@@ -164,6 +170,9 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     else {onDisplay?.(null,false);classes(mode)}
     if(!demo&&(mode==='add-class'||(!data.classes.length&&mode==='add-students')))addClass()
     else if(cls&&mode==='add-students')addStudents()
+    else if(cls&&mode==='pets')browse('pets')
+    else if(cls&&mode==='preview')browse('preview')
+    else if(cls&&mode==='roster')roster()
   }
   function publicClass(c,focus){
     const {classId,code,name,goal}=c
@@ -239,7 +248,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       logout:leave,addClass,adding,onPlay,
       refresh:()=>load(),
       open:c=>load(c.classId,adding?'add-students':null),
-      castle:c=>castle(c.classId),
+      castle:c=>castle(c.classId),pets:c=>load(c.classId,'pets'),preview:c=>load(c.classId,'preview'),roster:c=>load(c.classId,'roster'),
       addStudents:()=>classes(adding?'classes':'add-students')
     }
     main.replaceChildren(dashboard(list,tools))
@@ -333,20 +342,6 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       window.removeEventListener('hashchange',teardown)
       document.removeEventListener('visibilitychange',onHidden)
     }
-  }
-  function newGoal(){
-    const name=input({required:true,maxLength:40,placeholder:'Movie day'})
-    const target=input({required:true,type:'number',min:5,max:100000,value:cls.goal?.target||300})
-    form('New class goal',[field('Reward',name),field('Points needed',target),
-      text('The class goal starts at zero. Students keep all their points.')],'Start new goal',()=>{
-      if(!name.value.trim()||/[<>]/.test(name.value))return status('Enter a reward without angle brackets.',true)
-      work(async()=>{
-        const result=await request('NewGoal',{classId:cls.classId,goalName:name.value.trim(),goalTarget:+target.value})
-        cls.goal=result.goal
-        close()
-        board('New class goal started.')
-      })
-    })
   }
   function record(batchId,summary,students,focus){
     const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
@@ -456,8 +451,11 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function board(message,focus){
     if(message!==undefined)status(message)
     display(false,focus)
-    const {classId,code,goal:g}=cls,students=pupils(),total=here().length
+    const {classId,code}=cls,students=pupils(),total=here().length
     const header=box('heading',node('h1','',code))
+    const title=header.firstElementChild
+    const subtitle=cls.name&&cls.name!==code?cls.name+'  ·  ':''
+    title.append(node('small','sub',subtitle+count(students.length)))
     header.append(btn('Student QR',share,'qr'))
     if(onPlay)header.append(btn('Word activities',()=>{
       if(screenState==='live')toggleDisplay()
@@ -470,10 +468,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       header.append(screenButton)
     }
     main.replaceChildren(header)
-    const actions=row(btn('Add students',addStudents),btn('Refresh',()=>load(classId),'quiet'))
+    const actions=box('admin',btn('Add students',addStudents),btn('Edit students',()=>roster()),btn('Edit class',editClass),btn('Refresh',()=>load(classId),'quiet'))
     if(!demo)actions.append(btn('Private access',access,'quiet'))
     if(!students.length){
-      main.append(box('empty',node('h2','','Your first students'),text('Add one display name per line to start giving Sparkles.'),actions))
+      main.append(box('empty',node('h2','','Your first students'),text('Add a display name or restore a student from the archive.'),actions))
       return
     }
     if(!demo){
@@ -482,13 +480,6 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       if(missing)flags.push('Check '+missing+' student PIN'+(missing===1?'':'s'))
       if(flags.length)main.append(box('readiness',text('Before students scan · '+flags.join(' · ')),btn('Check access',access)))
     }
-    if(g){
-      const bar=Object.assign(node('progress','progress'),{max:g.target,value:Math.max(0,g.progress)})
-      bar.setAttribute('aria-label',g.name)
-      const left=Math.max(0,g.target-g.progress)
-      main.append(box('goal',node('strong','',g.name),bar,g.progress+' / '+g.target,
-        node('span','gap',left?left+' to go':'Goal reached!'),btn('New goal',newGoal,'quiet')))
-    }else main.append(box('goal',node('strong','','Choose a reward for the class'),btn('Set goal',newGoal)))
     const group=btn('Give points ('+picked.size+')',()=>award(here().filter(s=>picked.has(s.studentId))),'primary')
     group.disabled=!picked.size
     const everyone=btn('Whole class ('+total+')',()=>award(here()),'primary')
@@ -496,11 +487,13 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     picker.disabled=everyone.disabled=!total
     clockButton=btn('Timer',()=>timer())
     drawClock()
-    const tools=box('toolbar',btn(total+'/'+students.length+' present',attendance),
+    const tools=box('toolbar',
+      box('frequent',btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),btn('Edit points',()=>pointEditor())),
+      box('lesson',btn(total+'/'+students.length+' present',attendance),
       ...(multi?[group]:[everyone,picker]),btn(multi?'Cancel':'Choose several',()=>{multi=!multi;picked.clear();board()}),
-      clockButton,btn('Lesson log'+(history.length?' ('+history.length+')':''),activity,'quiet'))
+      clockButton,btn('Lesson log'+(history.length?' ('+history.length+')':''),activity,'quiet')))
     const last=history.find(entry=>!entry.state)
-    const feedback=box('feedback',text(multi?'Choose students to give points together.':last?last.summary:'Tap a student to give Sparkles, edit an avatar or check a pet.'))
+    const feedback=box('feedback',text(multi?'Choose students to give points together.':last?last.summary:'Choose a name for points. Choose a pet to hatch or dress it.'))
     if(last&&!multi){
       const undoBtn=btn('Undo',()=>undo(last),'quiet')
       undoBtn.setAttribute('aria-label','Undo '+last.summary)
@@ -524,9 +517,49 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         node('span','step',card.disabled?'Absent':milestone(s)))
       if(wishes&&!card.disabled)card.append(node('span','wish',wishes+(wishes===1?' wish':' wishes')))
       card.title=s.name+' · '+s.points+' points · '+s.balance+' Sparkles available'
-      return card
+      card.setAttribute('aria-label',s.name+' · '+s.points+' points · '+(card.disabled?'Absent':'Give points'))
+      const tile=box('member',card)
+      const action=!s.companion?'Add pet':s.companion.state==='egg'?'Hatch egg':'Style pet'
+      const petBtn=btn(action,()=>s.companion?.state==='pet'?style(s,true):pet(s),'memberpet')
+      petBtn.setAttribute('aria-label',action+' for '+s.name)
+      const avatarBtn=btn('Avatar',()=>style(s,false),'memberlook')
+      avatarBtn.setAttribute('aria-label','Edit avatar for '+s.name)
+      if(!multi)tile.append(box('quick',petBtn,avatarBtn))
+      tile.dataset.pet=s.companion?.state||'none'
+      if(card.disabled)tile.classList.add('tb-away')
+      return tile
     }))
-    main.append(tools,feedback,grid,actions)
+    grid.dataset.count=String(students.length)
+    main.append(box('layout',box('rail',tools,actions),box('stage',feedback,grid)))
+  }
+  function style(s,petMode=false){
+    if(!editLook)return
+    close()
+    try{editLook(safeStudent(s),cls.classId,msg=>{effect('style');load(cls.classId,null,msg||'Look updated.')},petMode)}
+    catch{status('Could not open the studio. Try again.',true)}
+  }
+  function preview(s){
+    if(!previewPupil)return
+    close()
+    if(screenState==='live')toggleDisplay()
+    work(()=>previewPupil(safeStudent(s),cls.code),'Opening student view…').then(()=>{if(notice.textContent==='Opening student view…')status()})
+  }
+  function browse(mode){
+    if(!pupils().length)return addStudents()
+    const isPet=mode==='pets'
+    const group=box('directory')
+    const rank=s=>s.companion?.state==='egg'?1:s.companion?3:s.balance>=PointsCore.SPARKADE.EGG_MARK?0:2
+    const members=pupils()
+    if(isPet)members.sort((a,b)=>rank(a)-rank(b))
+    for(const s of members){
+      const tag=!isPet?'Preview':!s.companion?'Add pet':s.companion.state==='egg'?'Hatch egg':'Manage pet'
+      const copy=box('mini',node('strong','',s.name),node('small','',milestone(s)),node('span','tag',tag))
+      const choice=btn(row(portrait(safeStudent(s)),copy),()=>isPet?pet(s):preview(s),'browse')
+      choice.setAttribute('aria-label',tag+' for '+s.name)
+      group.append(choice)
+    }
+    modal(isPet?'Pets & eggs':'Student view',text(isPet?'A first egg is free at 10 Sparkles. Give an egg, hatch it, then choose accessories together.':'Choose a student to preview their castle. Practice changes stay in this preview.'),group)
+    dialog.classList.add('tb-wide')
   }
   function update(r,message,focus){
     if(r.goal)cls.goal=r.goal
@@ -542,11 +575,11 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     close()
     board(message,focus)
   }
-  function award(students,prompt=''){
+  function award(students,prompt='',minus=false){
     if(!students.length)return
     const who=students.length>1?count(students.length):students[0].name
-    const choices=box('choices',...data.behaviours.filter(active).map((b,i)=>btn(
-      row(node('kbd','key',i<9?String(i+1):'✦'),b.label,node('strong','',signed(b.points))),()=>{
+    const choices=box('choices',...data.behaviours.filter(b=>active(b)&&(b.points<0)===minus).map((b,i)=>btn(
+      row(node('kbd','key',minus?'−':i<9?String(i+1):'✦'),b.label,node('strong','',signed(b.points))),()=>{
         const {classId}=cls,batchId='a'+crypto.randomUUID()
         const entry={batchId,studentIds:students.map(s=>s.studentId),behaviourId:b.behaviourId}
         const send=()=>work(async()=>{
@@ -556,30 +589,31 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
             const summary=who+' · '+b.label+' '+signed(b.points)+(students.length>1?' each':'')
             record(batchId,summary,students,focus)
             update(r,summary,focus)
+            if(!minus)effect('award')
           }catch{
             if(root.contains(shell))modal('Check your award',text('Could not confirm '+b.label+' for '+who+'. Retrying this award will only count it once.'),
               row(btn('Retry award',send,'gold'),btn('Refresh',()=>load(classId))))
           }
         })
-        send()
+        if(minus){
+          modal('Confirm deduction',text(b.label+' · '+signed(b.points)+' for '+who+(students.length>1?' each':'')),text(students.map(s=>s.name+'   '+s.points+' → '+(s.points+Number(b.points))).join('   ·   ')),
+            row(btn('Cancel',()=>award(students,prompt,true)),btn('Deduct '+Math.abs(b.points)+(students.length>1?' each':''),send,'minus')))
+        }else send()
       },b.points<0?'minus':'plus')))
     const help=prompt||(students.length>1?students.map(s=>s.name).join(', '):'')
-    modal(who,...(help?[text(help)]:[]),choices.children.length?choices:text('No active point categories.'))
+    const tabs=box('switch',btn('Rewards',()=>award(students,prompt),minus?'btn':'primary'),btn('Deductions',()=>award(students,prompt,true),minus?'minus':'btn'),btn('Edit points',()=>pointEditor(minus),'quiet'))
+    modal(who,...(help?[text(help)]:[]),tabs,choices.children.length?choices:text('Choose Edit points to add a reason.'))
+    dialog.classList.add('tb-wide')
     dialog.onkeydown=e=>{
-      if(busy||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^[1-9]$/.test(e.key))return
+      if(minus||busy||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^[1-9]$/.test(e.key))return
       const choice=choices.children[Number(e.key)-1]
       if(choice){e.preventDefault();choice.click()}
     }
     if(students.length===1){
       const s=students[0],id=cls.classId
-      const actions=row(text(s.balance+' Sparkles available'),btn('Pet & wishes',()=>pet(s)),
-        btn('Show in castle',()=>{close();castle(id,{studentId:s.studentId})}))
-      if(editLook)actions.append(btn('Edit avatar',async()=>{
-        close()
-        try{await editLook(safeStudent(s),id,()=>load(id,null,'Avatar saved.'))}
-        catch{if(root.contains(shell))status('Could not open the avatar editor. Please try again.',true)}
-      }))
-      dialog.insertBefore(actions,dialog.lastChild)
+      const actions=box('student-actions',text(s.balance+' Sparkles available'),btn(s.companion?'Pet & wishes':'Add pet',()=>pet(s),'gold'),
+        btn('Avatar',()=>style(s)),btn('Student view',()=>preview(s)),btn('Edit name',()=>roster(s.studentId)),btn('Show in castle',()=>{close();castle(id,{studentId:s.studentId})}))
+      dialog.insertBefore(actions,tabs)
     }
   }
   function undo(entry){
@@ -587,6 +621,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     work(async()=>{
       const r=await request('Undo',{classId,batchId})
       entry.state=r.found?'Undone':'Not found'
+      if(r.found)effect('undo')
       if(batchId.startsWith('g'))await refresh(classId,null,r.found?'Wish restored.':'Refresh complete. Check the wish list.')
       else update(r,r.found?'Award undone.':'Award was not found. Totals refreshed.')
     },'Undoing…')
@@ -595,20 +630,38 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const {classId}=cls,{studentId,companion:c,balance}=s
     const {COMPANIONS,EGG_MARK}=globalThis.PointsCore.SPARKADE
     const kind=COMPANIONS.find(k=>k.id===c?.species)
-    const parts=[text(balance+' Sparkles available · '+milestone(s))]
+    const parts=[text(s.name+' · '+balance+' Sparkles available · '+milestone(s))]
+    const illustration=(k,level=1)=>{
+      const canvas=node('canvas','petart');canvas.width=canvas.height=220
+      canvas.setAttribute('aria-hidden','true');drawPetPortrait(canvas,k.id,level,s.petGear)
+      return canvas
+    }
     function give(k,hatch){
       const action=hatch?'Hatch egg':'Give egg'
-      modal(action,text(s.name+' · '+k.name),text(hatch?'This egg will hatch now.':'This companion is permanent. The egg is free.'),
+      modal(action,illustration(k),text(s.name+' · '+k.name),text(hatch?'This egg will hatch now.':'This companion is permanent. The egg is free.'),
         btn(action,()=>work(async()=>{
           const result=await request(hatch?'Hatch':'GiveEgg',{classId,studentId,species:k.id})
           s.companion=result.companion
           close()
           board(s.name+' · '+k.name+(hatch?' hatched!':' egg received.'))
+          effect(hatch?'hatch':'egg')
+          pet(s)
         }),'gold'))
     }
-    if(kind)parts.push(c.state==='egg'?btn('Hatch '+kind.name,()=>give(kind,true),'gold'):text(kind.name+' · Stage '+c.stage))
-    else if(balance>=EGG_MARK)parts.push(text('Choose an egg together.'),box('choices',...COMPANIONS.map(k=>btn(k.name,()=>give(k,false)))))
-    else parts.push(text('Earn '+(EGG_MARK-balance)+' more Sparkle'+(EGG_MARK-balance===1?'':'s')+' to choose an egg.'))
+    if(kind){
+      parts.push(illustration(kind,c.stage||1))
+      if(c.state==='egg')parts.push(text('Preview · '+kind.name),btn('Hatch '+kind.name,()=>give(kind,true),'gold'))
+      else parts.push(text(kind.name+' · Stage '+c.stage),row(btn('Style pet',()=>style(s,true),'gold'),btn('Student view',()=>preview(s))))
+    }else{
+      const ready=balance>=EGG_MARK
+      parts.push(text(ready?'Choose an egg together. The choice is permanent and costs 0 Sparkles.':'Meet the five pets. '+(EGG_MARK-balance)+' more Sparkles to unlock a free egg.'),
+        box('petgallery',...COMPANIONS.map(k=>{
+          const art=illustration(k),name=node('span','',k.name)
+          if(!ready)return box('stone',art,name)
+          const pick=btn('',()=>give(k,false),'stone');pick.append(art,name);return pick
+        })))
+      if(!ready&&present(s))parts.push(btn('Give points',()=>award([s]),'primary'))
+    }
     const wishes=(cls.wishes||[]).filter(w=>w.studentId===studentId)
     parts.push(node('h3','','Wishes'),...(wishes.length?[]:[text('No wishes waiting.')]))
     for(const w of wishes){
@@ -625,7 +678,9 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
           }),'gold'))
       }))
     }
-    modal(s.name+' · Pet & wishes',...parts)
+    parts.push(btn('All pets & eggs',()=>browse('pets'),'quiet'))
+    modal(s.name+(c?' · Pet & wishes':' · Add pet'),...parts)
+    dialog.classList.add('tb-wide')
   }
   await load(initialClassId,initial,'',initialCode)
 }
