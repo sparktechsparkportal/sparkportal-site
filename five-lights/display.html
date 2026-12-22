@@ -9,14 +9,14 @@
 </style>
 </head><body><main id="app"><div class="display-rest"><p>Choose Project on the class board to start the display.</p></div></main>
 <script src="points.js?v=14"></script><script type="module">
-import {showCastle} from './show.js?v=13'
+import {showCastle} from './show.js?v=15'
 import {decorateCastle} from './castle-life.js?v=5'
 import {renderPoster} from './share.js?v=14'
 const root=document.getElementById('app'),desk=window.opener
-let stop,visible=false,lastAction=Date.now(),lastContact=Date.now(),timer
+let stop,lineup,visible=false,lastAction=Date.now(),lastContact=Date.now(),timer
 const touch=()=>{lastAction=Date.now()}
 function clear(){
- visible=false
+ visible=false;lineup=null
  try{stop?.()}finally{stop=null;root.replaceChildren()}
 }
 function rest(msg='Display paused'){
@@ -47,10 +47,17 @@ window.addEventListener('message',event=>{
  lastContact=Date.now();touch()
  const cls=event.data.snapshot
  if(!cls||cls.paused){rest();return}
- clear()
  try{
+  // Seat IDs are local to a page. Compare the full public lineup, including
+  // order, names and appearance, before reusing any projected artwork.
+  const key=cls.qr?null:JSON.stringify([cls.code,cls.demo,cls.students])
+  if(key!==null&&key===lineup&&stop?.reward){
+   stop.reward(cls.focus)
+   return
+  }
+  clear()
   stop=cls.qr?renderPoster(root,{code:cls.code,demo:cls.demo}):showCastle(root,cls,null,{projector:true,decorateCastle})
-  visible=true
+  lineup=key;visible=true
  }catch{
   rest('Display unavailable. Please restart from the class board.')
   desk.postMessage({type:'sparkade:idle'},location.origin)

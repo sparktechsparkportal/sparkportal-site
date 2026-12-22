@@ -1,10 +1,9 @@
 // A full-body cel animation system. Each figure shares the same horizon, light, and ground plane.
-const image=name=>{const i=new Image();i.src='assets/'+name+'.png';return i};
-import {kidCell} from './avatar.js?v=13';
+const image=name=>{const i=new Image();i.src='assets/'+name+'.webp';return i};
+import {kidCell} from './avatar.js?v=15';
 import {dressCompanion,petLift,petMood} from './companion-art.js?v=13';
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-const critters=image('pets');
-let elders;
+let critters,elders;
 const ids=['dragon','wolf','sunbird','otter','grove'];
 const tints=['#3cdcc8','#7cb7fb','#ff8851','#7ee2ff','#b5df59'];
 const frames=[
@@ -31,9 +30,11 @@ function frame(src,box,code,shader){
  memory.set(code,a);return a;
 }
 function petCell(j,row){
+ critters??=image('pets');
  let [x,y,w,h]=frames[row][j];return frame(critters,[x-2,y-2,w+4,h+4],'pet'+j+row)
 }
 export function drawFaces(){
+ critters??=image('pets');
  if(!ready(critters)){critters.addEventListener('load',drawFaces,{once:true});return}
  for(const node of document.querySelectorAll('.petArt')){
   let index=+node.dataset.pet,source=petCell(index,0);
@@ -121,20 +122,24 @@ export function drawPetPortrait(canvas,pet,stage=1,petGear={}){
  g.drawImage(tile,0,0);detailsFor(id,stage,0,petGear)(g);g.restore()
 }
 export function createActors(canvas){
- const g=canvas.getContext('2d');let c,prev=0,start=0,lastAction='',stride=0,petX=0,petY=0,stamp='',face=1;
- function paint(t){
+ const g=canvas.getContext('2d');let c,prev=0,start=0,lastAction='',lastReaction,stride=0,petX=0,petY=0,stamp='',face=1;
+ function paint(t,width=canvas.clientWidth,height=canvas.clientHeight){
   if(!c)return;
-  const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;
-  const dpr=canvas.clientWidth&&canvas.clientHeight?min(2,globalThis.devicePixelRatio||1):1;
+  const w=width||canvas.width,h=height||canvas.height;
+  // Keep the source detail on small figures. Limit extra backing pixels on
+  // large projectors and Retina screens, without going below CSS resolution.
+  const budget=c.crowd?230000:2100000;
+  const dpr=width&&height?min(2,globalThis.devicePixelRatio||1,max(1,Math.sqrt(budget/(w*h)))):1;
   const still=reduced?.matches||c.reducedMotion;
   if(!w||!h)return;
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.imageSmoothingQuality='high';
   const dt=limit(t-prev,0,.12);prev=t;let x=c.x*w,y=c.y*h,s=c.size*h,id=speciesId(c.pet);
-  if(lastAction!==c.action){start=t;lastAction=c.action}
+  if(lastAction!==c.action||lastReaction!==c.reaction){start=t;lastAction=c.action;lastReaction=c.reaction}
   const age=t-start,cheer=c.action==='dance',wave=c.action==='wave',pat=c.action==='pet',jump=c.action==='jump',running=c.moving;
   if(running){stride+=dt*11.8;if(abs(c.dx)>.15)face=c.dx<0?-1:1}else face=1;
-  let cursor=0,lift=0;
+  let cursor=0,lift=0,loading=false;
+  const blink=(t+1.2)%4.85;
   const bounce=q=>max(0,4*q*(1-q));
   if(running)cursor=4+Math.floor(stride)%4;
   else if(jump||cheer){
@@ -143,7 +148,7 @@ export function createActors(canvas){
    if(cursor===8)lift=s*.13*bounce((tempo-.075)/.48);
   }else if(pat)cursor=3;
   else if(wave)cursor=2;
-  else if((t+1.2)%4.85<.14)cursor=1;
+  else if(blink<.14)cursor=1;
   if(still){cursor=pat?3:wave?2:0;lift=0}
   const reflection=['select','home','wardrobe'].includes(c.scene);
   const stage=stageOf(c.stage),spacing=(stage>1?.62:.524);
@@ -157,7 +162,8 @@ export function createActors(canvas){
    else{
     let r=running?(still?0:1):(cheer||pat||jump||wave&&age>.4)?2:0;
     let tile=stage===1?petCell(id,r):grown(id,stage);
-    if(tile){
+    if(!tile)loading=true;
+    else{
      let intended=s*(c.showChild?[0,.56,.60,.68,.714,.78][stage]:1);
      if(id===4&&c.showChild)intended*=.88;
      const factor=min(intended/tile.height,(c.showChild?(stage>1?.842:r===1?.748:.633)*s:s*1.17)/tile.width);
@@ -173,8 +179,25 @@ export function createActors(canvas){
   if(c.showChild){
    const {tile,pin,feet}=kidCell(c,cursor);
    if(tile)sprite(g,tile,x,y,s/348,pin,feet,face<0,lift,c.night,reflection,cursor===8?.45:1);
+   else loading=true;
    if(!still)charm(g,t,x,y,s,c.hat)
   }
+  // Return how long an idle stage may keep this exact frame. Retry pending
+  // sheets even with motion disabled, so a cold load never freezes blank.
+  if(loading)return 120;
+  if(still)return Infinity;
+  if(running||c.action!=='idle'||(c.showChild&&c.hat&&c.hat!=='none'))return 0;
+  let delay=c.showChild?(blink<.14?.14:4.85)-blink:Infinity;
+  if(c.showPet){
+   if(!stage)return 0;
+   // Match companion-art's petMood/petLift cycles, including playful hops.
+   const mood=c.petGear?.personality;
+   const period=mood==='playful'?3.7:mood==='sleepy'?6:mood==='calm'?8:5;
+   const phase=(t+.4*id)%period;
+   if(phase<1.7)return 0;
+   delay=min(delay,period-phase);
+  }
+  return delay*1000
  }
  return {update(v){c=v},frame:paint}
 }

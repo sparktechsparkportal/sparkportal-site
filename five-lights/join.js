@@ -1,5 +1,5 @@
 import {parseScan,scanFragment} from './join-link.js?v=11';
-import {mountStudent} from './student-visit.js?v=14';
+import {mountStudent} from './student-visit.js?v=15';
 const root=document.getElementById('ui');
 let off,version=0;
 function route(){

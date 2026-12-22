@@ -1,21 +1,33 @@
-import {mountStudent} from './student-visit.js?v=14';
+import {mountStudent} from './student-visit.js?v=15';
 import {signInTeacher} from './school-access.js?v=14';
-import {mountBoard} from './teacher-board.js?v=14';
-import {openStudio} from './studio.js?v=14';
-import {showCastle,lookFor,sample} from './show.js?v=13';
+import {mountBoard} from './teacher-board.js?v=15';
+import {openStudio} from './studio.js?v=15';
+import {showCastle,lookFor,sample} from './show.js?v=15';
 import {decorateCastle} from './castle-life.js?v=5';
-import {renderPortrait} from './avatar.js?v=13';
-import {drawPetPortrait} from './cast.js?v=13';
+import {renderPortrait} from './avatar.js?v=15';
+import {drawPetPortrait} from './cast.js?v=15';
 
-import {displayLink} from './display-link.js?v=14';
-import {openPlay} from './play-launch.js?v=14';
+import {displayLink} from './display-link.js?v=15';
+import {openPlay} from './play-launch.js?v=15';
 import {practiceSession} from './practice.js?v=13';
 
+// Start loading the artwork together. Split expensive first-time portrait
+// colouring across frames so the class controls can respond immediately.
+const portraits=[];
+function queuePortrait(draw){
+ portraits.push(draw);
+ if(portraits.length===1)requestAnimationFrame(paintPortraits);
+}
+function paintPortraits(){
+ const until=performance.now()+6;
+ do{portraits.shift()()}while(portraits.length&&performance.now()<until);
+ if(portraits.length)requestAnimationFrame(paintPortraits);
+}
 function portrait(s){
  const frame=document.createElement('div'),el=document.createElement('canvas');
  frame.className='tb-art';frame.setAttribute('aria-hidden','true');
  el.width=212;el.height=160;frame.append(el);
- queueMicrotask(()=>renderPortrait(el,lookFor(s),'avatar'));
+ renderPortrait(el,lookFor(s),'avatar',queuePortrait);
  if(s.companion){
   const pet=document.createElement('canvas');pet.width=pet.height=156;
   drawPetPortrait(pet,s.companion.species,s.companion.stage,s.petGear);frame.append(pet)
@@ -51,16 +63,18 @@ export function mountSchool(root,mode,selected=''){
   function editLook(s,classId,reload,pet=false){
    if(away||pet&&!s.companion?.stage)return;
    const key=slot(classId,s.studentId);
+   let savedAvatar;
    dialogOff=openStudio(s,{teacher:true,practice:demo,pet,apply:async (look,{schoolAvatar}={})=>{
     if(schoolAvatar&&!pet&&!demo){
      const r=await run('portalPointsSaveAvatar',{studentId:s.studentId,classId,avatarV2:schoolAvatar});
      if(!r?.ok||r.studentId!==s.studentId)throw Error();
+     savedAvatar=schoolAvatar;
     }
     if(!away)wardrobe.set(key,{...wardrobe.get(key),[pet?'petGear':'previewLook']:look});
-   },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg)}})
+   },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg,{...wardrobe.get(key),...(savedAvatar?{avatarV2:savedAvatar}:{})})}})
   }
   async function previewPupil(s,code){
-   const {mountPet}=await import('./pet-session.js?v=14');
+   const {mountPet}=await import('./pet-session.js?v=15');
    if(away)return;
    clearScene();
    const board=root.querySelector('.tb-shell'),screen=document.createElement('div')

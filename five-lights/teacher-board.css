@@ -66,7 +66,7 @@
 .tb-progress::-webkit-progress-bar{background:#eef1f6;border-radius:14px;overflow:hidden}
 .tb-progress::-webkit-progress-value{background:linear-gradient(90deg,#e9a135,#ffd56e);border-radius:14px}
 .tb-modal[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:none;width:min(94vw,570px);max-height:90dvh;overflow:auto;padding:clamp(18px,4vw,30px);margin:auto;color:var(--tb-ink);pointer-events:auto}
-.tb-modal::backdrop{background:#071a37a6;backdrop-filter:blur(5px)}
+.tb-modal::backdrop{background:#071a37a6;}
 .tb-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr));gap:10px}
 .tb-choices button{text-align:left}
 .tb-shell .tb-plus{color:#17534e;background:#e6f8f3;border-color:#acd9cf}
@@ -147,7 +147,7 @@
 .tb-shell .tb-heading .tb-resume{background:#644773;border-color:#f6c8ae}
 .tb-layout{display:grid;align-items:start;grid-template-columns:clamp(198px,18.5vw,232px) minmax(0,1fr);gap:clamp(13px,1.8vw,26px)}
 .tb-rail,.tb-shell .tb-rail .tb-toolbar,.tb-frequent,.tb-lesson,.tb-admin,.tb-stage,.tb-roll{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-.tb-rail,.tb-feedback,.tb-readiness{background:linear-gradient(120deg,#1e2955ee,#141e43df);box-shadow:0 6px 22px #07112e42,inset 0 1px #ffffff12;border:1px solid #d8c9fb54;backdrop-filter:blur(11px);border-radius:19px}
+.tb-rail,.tb-feedback,.tb-readiness{background:linear-gradient(120deg,#1e2955ee,#141e43df);box-shadow:0 6px 22px #07112e42,inset 0 1px #ffffff12;border:1px solid #d8c9fb54;border-radius:19px}
 .tb-rail{padding:12px}
 .tb-rail :is(.tb-lesson,.tb-admin){padding-top:9px;border-top:1px solid #eacb874a}
 .tb-lesson,.tb-admin{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -278,3 +278,30 @@
  .tb-stage{gap:9px}
  .tb-shell .tb-heading h1{font-size:32px}
 }
+/* Short classroom rounds use text and tap totals, without extra canvases. */
+.tb-taps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tb-tap{display:grid;align-content:center;justify-items:center;gap:4px;min-width:0;min-height:86px;padding:12px 6px;background:#f0f3ff;color:#1e3366;border:2px solid #ccd7f1;border-radius:17px;touch-action:manipulation}
+.tb-tap strong{font-size:20px;line-height:1.16}
+.tb-tap .tb-tally{font-size:15px;color:#4f6092;font-variant-numeric:tabular-nums}
+.tb-tap[data-picked=yes]{color:#fff7da;border-color:#f2cd75;background:linear-gradient(145deg,#47459a,#26366a)}
+.tb-tap[data-picked=yes] .tb-tally{color:#ffdf86}
+.tb-tap:hover:not(:disabled){border-color:#987335}
+.tb-tap:active:not(:disabled){transform:translateY(2px)}
+.tb-round-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-1px;background:#f8f7ff;padding:10px 0;border-top:1px solid #d6daf1}
+.tb-round-footer .tb-note{flex:1 1 180px}
+.tb-round-footer button:disabled{opacity:.54}
+@media(max-width:840px){
+ .tb-frequent:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .tb-frequent:has(>:nth-child(4)),.tb-taps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tb-taps{gap:7px}
+ .tb-tap{padding:8px 4px;min-height:65px}
+ .tb-tap strong{font-size:18px}
+ .tb-round-footer .tb-note{flex-basis:100%;font-size:14px}
+ .tb-shell .tb-round-footer button{flex:auto;padding-inline:6px}
+}
+
+.tb-coverage{display:grid;gap:7px;padding:14px;border-radius:15px;background:#eef3ff;border:1px solid #d1ddf5}
+.tb-coverage .tb-note{font-size:15px}
+.tb-coverage .tb-chips button{min-height:40px}

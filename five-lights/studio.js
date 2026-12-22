@@ -1,7 +1,7 @@
-import {stage,avatarFor,lookFor} from './show.js?v=13';
-import {hairNames,outfits,colors,names,normalizeLook,renderPortrait,pinOptions,pinNames,glassOptions,glassNames} from './avatar.js?v=13';
-import {gearFor,gearChoices} from './look-memory.js?v=13';
-import {drawPetPortrait} from './cast.js?v=13';
+import {stage,avatarFor,lookFor} from './show.js?v=15';
+import {hairNames,outfits,colors,names,normalizeLook,renderPortrait,pinOptions,pinNames,glassOptions,glassNames} from './avatar.js?v=15';
+import {gearFor,gearChoices} from './look-memory.js?v=15';
+import {drawPetPortrait} from './cast.js?v=15';
 
 function element(tag,cls,text){
  const node=document.createElement(tag);

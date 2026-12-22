@@ -10,7 +10,7 @@ export function warmWardrobe(){
 function sheet(i) {
  if (!sources.has(i)) {
   const src = new Image();
-  src.src = 'assets/' + sheets[i] + '.png';
+  src.src = 'assets/' + sheets[i] + '.webp';
   sources.set(i,src);
  }
  return sources.get(i);
@@ -184,7 +184,7 @@ export function kidCell(c,k=0){
  if(tiles.size>=56)tiles.delete(tiles.keys().next().value);
  tiles.set(key,cel);return cel;
 }
-export function renderPortrait(el,look,crop){
+export function renderPortrait(el,look,crop,schedule=fn=>fn()){
  const [hi,bi]=indices(look);
  const draw=()=>{
   if(!el.isConnected)return;
@@ -195,6 +195,6 @@ export function renderPortrait(el,look,crop){
   g.clearRect(0,0,el.width,el.height);
   g.drawImage(tile,...box,0,0,el.width,el.height);
  };
- if(ready(sheet(hi))&&ready(sheet(bi)))draw();
- else Promise.all([sheet(hi).decode(),sheet(bi).decode()]).then(draw).catch(()=>{});
+ if(ready(sheet(hi))&&ready(sheet(bi)))schedule(draw);
+ else Promise.all([sheet(hi).decode(),sheet(bi).decode()]).then(()=>schedule(draw)).catch(()=>{});
 }

@@ -1,4 +1,4 @@
-import {drawPetPortrait} from './cast.js?v=13';
+import {drawPetPortrait} from './cast.js?v=15';
 // A private view. Never infer the signed-in child from the class roster.
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);

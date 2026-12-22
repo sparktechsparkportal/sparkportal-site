@@ -1,4 +1,4 @@
-import {drawPetPortrait} from './cast.js?v=13';
+import {drawPetPortrait} from './cast.js?v=15';
 // Examples use the same plain-text format as a teacher's pasted list.
 const examples = [
   {"title": "Pet Talk · Castle Adventures", "mode": "quiz", "text": "A star is missing from the castle. Ask your pet for help. | Example — Can you help me find the star?\nYour pet finds a feather. What color is it? Say a full sentence. | Example — The feather is blue and gold.\nThere are tiny tracks by the river. Who made them? Why do you think so? | Example — I think it was an otter because it likes water.\nYour pet is too small to see over the wall. Tell it what to do. | Example — Climb on my shoulders!\nYou hear a noise in a dark room. Tell your partner what it sounds like. | Example — It sounds like little bells.\nYour pet sees two doors, one green and one red. Pick one and say why. | Example — I choose the green door because I see light under it.\nA dragon is asleep on the bridge. How can you get past it? | Example — We can tiptoe past it.\nYour pet is thirsty. Offer it something to drink. | Example — Would you like some water?\nAn owl says a lost star is under something soft. Where will you look? | Example — I will look under the pillow.\nA star is stuck in a tree. How can you and your pet work together? | Example — My pet can shake the tree, and I can catch the star.\nYou found a star together. Thank your pet for one thing it did. | Example — Thank you for helping me cross the river.\nYou and your pet lit up the castle. Tell a friend how you did it using first and then. | Example — First we found a star. Then we put it back.", "level": "Speaking"},
@@ -332,7 +332,7 @@ const embedded=window.parent!==window;
 get('leave').textContent=embedded?'Close activities':'My classes';
 get('leave').onclick=()=>guard(()=>{
  if(embedded)window.parent.postMessage({type:'sparkade:close-play'},location.origin);
- else location.href='./?v=14#classes'
+ else location.href='./?v=15#classes'
 },get('leave').textContent);
 function countdown(seconds){
  const timer=el('div',undefined,'timer'),readout=el('strong');

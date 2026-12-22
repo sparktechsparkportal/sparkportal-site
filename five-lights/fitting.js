@@ -1,4 +1,4 @@
-import {pinOptions as pins,glassOptions as glasses,pinNames,glassNames,hairNames,outfits,colors,names,renderPortrait,warmWardrobe} from './avatar.js?v=13';
+import {pinOptions as pins,glassOptions as glasses,pinNames,glassNames,hairNames,outfits,colors,names,renderPortrait,warmWardrobe} from './avatar.js?v=15';
 const tabs=['Avatar','Hair','Clothes','Extras'];
 
 const wand='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 12-12 4 4L7 21zM12 8l4 4M4 3v6M1 6h6M19 14v6m-3-3h6M20 2v3m-1.5-1.5h3"/></svg>';

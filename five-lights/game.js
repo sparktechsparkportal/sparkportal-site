@@ -1,8 +1,8 @@
-import {createActors,drawFaces} from './cast.js?v=13';
-import {normalizeLook,renderPortrait} from './avatar.js?v=13';
-import {fittingRoom} from './fitting.js?v=13';
-import {classHome,readCode} from './entry.js?v=14';
-import {openStudio} from './studio.js?v=14';
+import {createActors,drawFaces} from './cast.js?v=15';
+import {normalizeLook,renderPortrait} from './avatar.js?v=15';
+import {fittingRoom} from './fitting.js?v=15';
+import {classHome,readCode} from './entry.js?v=15';
+import {openStudio} from './studio.js?v=15';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
 const Rules=PointsCore.SPARKADE, pets=Rules.COMPANIONS, care=PointsCore.CARE;
@@ -35,7 +35,7 @@ const portrait=i=>'<div class="portrait">'+artwork(i)+'</div>';
 const stamp=()=>new Date().toISOString(),clamp=(x,min,max)=>Math.max(min,Math.min(max,x)),KEY='five-lights-v1';
 const rooms=['Lantern Garden','Moon Library','Waterfall Bridge','Observatory','Crown Hall'];
 const tasks=['Word meanings','Grammar','Sentence building','Reading clues','Royal riddles'];
-import {sample} from './show.js?v=13';
+import {sample} from './show.js?v=15';
 const names=sample.map(s=>s.name);
 const newPupil=(id)=>({id,pet:null,hatchedAt:null,awards:[{points:18,at:stamp(),label:'Starting Sparkles'}],purchases:[],look:{...sample[id].previewLook},care:{},level:'starter',clear:[],runs:{},stats:{},journal:[],last:0});
 let db={active:0,night:false,audio:false,players:names.map((n,i)=>newPupil(i)),ledger:[],version:1},saved=true;
@@ -63,9 +63,9 @@ function show(title,content,wide=false,key='dialog'){
  modal=key;held.clear();target=null;pos.moving=false;veil.hidden=false;ui.inert=play.inert=topbar.inert=true;panel.className='frame'+(wide?' wide':'');
  panel.innerHTML=B('close',I('close'),'round x','aria-label="Close"')+'<h2 id="paneltitle">'+title+'</h2>'+content;
  for(const node of panel.querySelectorAll('.studentFace'))renderPortrait(node,db.players[Number(node.dataset.child)].look,'avatar');
- panel.scrollTop=0;panel.querySelector('.x').focus({preventScroll:true})
+ panel.scrollTop=0;panel.querySelector('.x').focus({preventScroll:true});syncDemo()
 }
-function close(){modal='';veil.hidden=true;ui.inert=play.inert=topbar.inert=false;panel.innerHTML='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null}
+function close(){modal='';veil.hidden=true;ui.inert=play.inert=topbar.inert=false;panel.innerHTML='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;syncDemo()}
 let audioEl=new Audio(),audioCtx,musicFile='';
 audioEl.loop=true;audioEl.volume=.22;
 function music(){
@@ -90,7 +90,7 @@ function header(){
  topbar.innerHTML=page==='game'?'<div class="rail">'+R('map','map','Castle map')+'<h3><small>Sample · '+names[db.active]+'</small><br>'+rooms[activeRoom]+'</h3></div><div id="progress"></div><div class="rail">'+ctrl+'</div>':normal;
  if(page==='game')progress();
 }
-function change(to){actEnd=0;if(modal)close();page=to;app.dataset.page=to;target=null;walk=false;held.clear();pos.moving=false;feedback=false;act='idle';ui.innerHTML=play.innerHTML=scene.innerHTML='';play.className='';scene.style.cssText='';scene.className='';canvas.style.visibility='hidden';actor=null;stage=growth().stage;header();music()}
+function change(to){actEnd=0;if(modal)close();page=to;app.dataset.page=to;target=null;walk=false;held.clear();pos.moving=false;feedback=false;act='idle';ui.innerHTML=play.innerHTML=scene.innerHTML='';play.className='';scene.style.cssText='';scene.className='';canvas.style.visibility='hidden';actor=null;stage=growth().stage;header();music();syncDemo()}
 const bg=(url)=>{scene.style.backgroundImage='url("assets/'+url+'")'};
 const court=()=>bg(db.night?'court-night-v2.webp':'court-day-v2.webp');
 function cardList(){return pets.map((s,i)=>B('pick:'+i,artwork(i)+'<span>'+s.name+'</span>'+(choice===i?'<i class="check">'+I('check')+'</i>':''),'card','aria-pressed="'+(choice===i)+'"')).join('')}
@@ -376,7 +376,8 @@ function trigger(cmd){
  case 'schoolteacher':location.hash='teacher';break;
  case 'gear':
   if(p.pet===null||page!=='companion'||studioOff)break;
-  studioOff=openStudio({name:names[db.active],companion:{species:pets[p.pet].id,stage:stage||1},previewLook:p.look,petGear:p.petGear},{pet:true,demo:true,apply:gear=>{p.petGear=gear;save()},close:()=>{studioOff=null}});
+  studioOff=openStudio({name:names[db.active],companion:{species:pets[p.pet].id,stage:stage||1},previewLook:p.look,petGear:p.petGear},{pet:true,demo:true,apply:gear=>{p.petGear=gear;save()},close:()=>{studioOff=null;syncDemo()}});
+  syncDemo();
   break;
  case 'pick': choice=i;preview=true;select();animate('wave',.94);break;
  case 'start':start();break;
@@ -441,15 +442,26 @@ document.addEventListener('keydown',e=>{
  if(k==='enter'&&document.activeElement?.tagName!=='BUTTON'){if(feedback)continueRoom();else if(phase==='hatch')reveal()}
  if(['1','2','3'].includes(k)){if(phase==='answer')goAnswer(+k-1);else if(phase==='gather'&&coins[+k-1])target={obj:coins[+k-1]}}
  }
-});document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();music()});
+});document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();music();syncDemo()});
 window.addEventListener('resize',()=>{if(page==='game'&&phase==='answer')placeAnswers()});
+// The sample adventure owns these canvases. School pages, the welcome page
+// and the studio have their own renderers and need no adventure frames.
+let demoFrame=null;
+function syncDemo(){
+ if(page==='school'||page==='welcome'||document.hidden||modal||studioOff){
+  if(demoFrame!==null)cancelAnimationFrame(demoFrame);
+  demoFrame=null;lastFrame=0;
+ }else if(demoFrame===null)demoFrame=requestAnimationFrame(frame);
+}
 function frame(ms){
- if(page==='school'||page==='welcome'||ms-lastFrame<15)return requestAnimationFrame(frame);
+ demoFrame=null;
+ const active=page==='game'||page==='festival'||walk||target||held.size||pos.moving||clock<actEnd||bits.length;
+ if(lastFrame&&ms-lastFrame<(active?15:31))return syncDemo();
  let dt=lastFrame?Math.min((ms-lastFrame)/1000,.28):0;lastFrame=ms;
  if(!modal){for(let remain=dt;remain>0;remain-=.026){let tick=Math.min(remain,.026);clock+=tick;move(tick)}if(clock>actEnd)walk=false;
  if(page==='festival'&&clock>=festivalAt){burst(.14+Math.random()*.72,.1+Math.random()*.4,55,['#ffb861','#ff88a0','#89dfff'][Math.floor(Math.random()*3)]);festivalAt=clock+.52}
  actors(clock);particles(dt,clock)}
- requestAnimationFrame(frame)
+ syncDemo()
 }
 function landing(){
  if(!p.created && p.pet===null)dress('wardrobe');else home()
@@ -459,13 +471,13 @@ function route(){
  const stamp=++routeId;
  schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
  const hash=location.hash.slice(1);
- if(hash==='castle'){location.replace('./castle.html?v=14');return}
+ if(hash==='castle'){location.replace('./castle.html?v=15');return}
  const selected=hash.startsWith('open/')?readCode(hash.slice(5)):'';
  if(selected||['teacher','student','add-class','add-students','practice','pets','preview','practice-student'].includes(hash)){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=14').then(({mountSchool})=>{
+   import('./school.js?v=15').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;
@@ -478,4 +490,3 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 route();
-requestAnimationFrame(frame);

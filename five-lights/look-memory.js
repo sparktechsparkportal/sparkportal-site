@@ -1,5 +1,5 @@
 // A device preference only. Never serialize the student or the school board.
-import {normalizeLook} from './avatar.js?v=13';
+import {normalizeLook} from './avatar.js?v=15';
 export const gearChoices={
  head:[['plain','None'],['bow','Bow'],['crown','Crown'],['flower','Blossom'],['wizard','Wizard']],
  collar:[['plain','None'],['scarf','Scarf'],['cape','Cape'],['charm','Charm'],['bell','Bell']],

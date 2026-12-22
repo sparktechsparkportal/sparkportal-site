@@ -1,5 +1,5 @@
-import {createActors} from './cast.js?v=13';
-import {normalizeLook} from './avatar.js?v=13';
+import {createActors} from './cast.js?v=15';
+import {normalizeLook} from './avatar.js?v=15';
 const rules=PointsCore.SPARKADE;
 export const sample=['Rowan','Lily','Finn','Hazel','Leo','Ivy','June'].map((name,i)=>({
  name,previewLook:normalizeLook({base:[1,3,5,6].includes(i)?'girl':'boy',hair:[0,0,1,2,2,1,0][i],outfit:[1,2,3,4,0,1,3][i],pin:['none','star','none','bow','none','none','tiara'][i],glasses:i===2?'round':'none',skin:i%3,jacket:['#183164','#8e3f51','#176061','#795295','#183164','#176061','#d47f32'][i]}),
@@ -20,25 +20,76 @@ export function lookFor(s) {
  const jacket=items.has('mk-festival-jacket')?'#8e3f51':items.has('mk-hanbok-vest')?'#795295':items.has('mk-explorer-jacket')?'#176061':'#183164';
  return normalizeLook({glasses:items.has('mk-round-glasses')?'round':'none',pin:items.has('mk-crown-hairpin')?'tiara':items.has('mk-star-badge')?'star':'none',jacket,base:girl?'girl':'boy',skin:av.body==='body-02'?2:0,hair:ha==='hair-02'?1:ha==='hair-03'?2:0,outfit:out==='outfit-02'?1:out==='outfit-03'?3:0});
 }
+// One clock for the whole lineup. A settled pose sleeps until the next
+// blink or pet effect. Input and changes to the viewport wake it immediately.
+const stages=new Set(),slow=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+let frameId=null,wakeTimer=null;
+function stopClock(){
+ if(frameId!==null)cancelAnimationFrame(frameId);
+ clearTimeout(wakeTimer);frameId=wakeTimer=null;
+}
+function requestFrame(){
+ clearTimeout(wakeTimer);wakeTimer=null;
+ if(stages.size&&!document.hidden&&frameId===null)frameId=requestAnimationFrame(paintStages);
+}
+function paintStages(ms){
+ frameId=null;
+ if(document.hidden)return;
+ let next=Infinity;
+ for(const item of stages){
+  if(item.due<=ms+1)item.due=item.paint(ms);
+  next=Math.min(next,item.due);
+ }
+ if(next===Infinity)return;
+ const wait=next-performance.now()-10;
+ if(wait>6)wakeTimer=setTimeout(requestFrame,wait);
+ else requestFrame();
+}
+function refreshStages(){
+ stopClock();
+ for(const item of stages)item.due=0;
+ requestFrame();
+}
 export function stage(canvas,initial,options={}){
- const actors=createActors(canvas);
- let s=initial,opt=options,action='',until=0,id,last=-1;
- const slow=matchMedia('(prefers-reduced-motion: reduce)');
- function draw(ms){
-  if(!canvas.isConnected)return;
-  id=requestAnimationFrame(draw);
+ const actors=createActors(canvas),item={due:0,paint};
+ let s=initial,opt=options,look=lookFor(s),action='',reaction=0,until=0,visible=true;
+ function refresh(){item.due=0;requestFrame()}
+ const sizeObserver=globalThis.ResizeObserver&&new ResizeObserver(refresh);
+ const viewObserver=globalThis.IntersectionObserver&&new IntersectionObserver(([entry])=>{
+  if(visible!==entry.isIntersecting){visible=entry.isIntersecting;refresh()}
+ });
+ function paint(ms){
+  if(!canvas.isConnected){destroy();return Infinity}
+  if(!visible)return Infinity;
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  if(!w||!h||ms-last<(slow.matches?240:(opt.crowd?70:40)))return;
-  last=ms;
+  if(!w||!h)return sizeObserver?Infinity:ms+300;
   const pet=s.companion,child=opt.showChild!==false,both=child&&!!pet&&opt.showPet!==false;
   const size=Math.min(h*(opt.scale||.77),w/(both?1.69:1.1));
-  const react=ms<until?action:'idle';
-  actors.update({...lookFor(s),x:.5-(both?size/w*(pet.stage>1?.30:.255):0),y:opt.floor||.892,size:size/h,
-   moving:false,night:!!opt.night,action:slow.matches?'idle':react,pet:pet?.species||'dragon',stage:pet?.stage??0,petGear:s.petGear,showPet:!!pet&&opt.showPet!==false,showChild:child,scene:'wardrobe'});
-  actors.frame(slow.matches?2:ms*.001+(opt.phase||0))
+  const reacting=!slow?.matches&&ms<until;
+  actors.update({...look,x:.5-(both?size/w*(pet.stage>1?.30:.255):0),y:opt.floor||.892,size:size/h,
+   moving:false,night:!!opt.night,action:reacting?action:'idle',reaction,pet:pet?.species||'dragon',stage:pet?.stage??0,petGear:s.petGear,showPet:!!pet&&opt.showPet!==false,showChild:child,crowd:opt.crowd,scene:'wardrobe'});
+  const delay=actors.frame(slow?.matches?2:ms*.001+(opt.phase||0),w,h);
+  return ms+Math.max(opt.crowd&&!reacting?70:40,delay);
  }
- id=requestAnimationFrame(draw);
- return {update(student,opts={}){s=student;opt={...opt,...opts};last=-1},react(a){action=['jump','snack','cheer'].includes(a)?'jump':a==='drink'?'wave':'pet';until=performance.now()+(action==='jump'?720:1550)},destroy(){cancelAnimationFrame(id)}}
+ function destroy(){
+  sizeObserver?.disconnect();viewObserver?.disconnect();
+  if(!stages.delete(item)||stages.size)return;
+  stopClock();
+  document.removeEventListener('visibilitychange',refreshStages);
+  window.removeEventListener('resize',refreshStages);
+  slow?.removeEventListener?.('change',refreshStages);
+ }
+ if(!stages.size){
+  document.addEventListener('visibilitychange',refreshStages);
+  window.addEventListener('resize',refreshStages);
+  slow?.addEventListener?.('change',refreshStages);
+ }
+ stages.add(item);sizeObserver?.observe(canvas);viewObserver?.observe(canvas);requestFrame();
+ return {
+  update(student,opts={}){s=student;look=lookFor(s);opt={...opt,...opts};refresh()},
+  react(a){reaction++;action=['jump','snack','cheer'].includes(a)?'jump':a==='drink'?'wave':'pet';until=performance.now()+(action==='jump'?720:1550);refresh()},
+  destroy
+ }
 }
 
 const css=`
@@ -184,13 +235,16 @@ export function showCastle(root,cls=null,back=null,extensions={}){
  let index=focus?.studentId!=null?students.findIndex(s=>s.studentId!=null&&String(s.studentId)===String(focus.studentId)):-1;
  let award=focus?.delta>0&&(index>=0||focus.group)?focus:null;
  let offset=Math.floor(Math.max(0,index)/pageSize)*pageSize,shown=1,night=courtAtNight;
- let arts=[],timer,clearDecor;
+ let arts=[],timer,clearDecor,decorKey,page;
  function lighting(){
+  const earned=demo?[0,0,50,150,300][shown-1]:0,key=night+':'+earned;
+  if(decorKey===key)return;
+  decorKey=key;
   wrap.classList.toggle('sc-night',night);
   namedButton($('.sc-time'),night?'Day':'Night',night?symbols.day:symbols.night);
   clearDecor?.();
   clearDecor=extensions.decorateCastle?.($('.sc-scene'),{
-   earned:demo?[0,0,50,150,300][shown-1]:0,night,season:'auto',room:false,owned:[],goal:false
+   earned,night,season:'auto',room:false,owned:[],goal:false
   });
  }
  function clear(){
@@ -198,7 +252,10 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   arts=[];lineup.replaceChildren();
  }
  function render(){
-  clear();
+  // Projected rewards zoom one seat without rebuilding all the other canvases.
+  // Keep only this page. The display discards the castle if any seat changes.
+  if(!projector||page!==offset)clear();
+  page=offset;
   lighting();
   const solo=index>=0,from=solo?index:offset,visible=solo?1:Math.min(pageSize,count-offset);
   const rows=visible<=3?1:2,columns=Math.max(1,Math.ceil(visible/rows));
@@ -220,20 +277,32 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   $('.sc-details').hidden=!solo;
   $('.sc-empty').hidden=!!count;
   if(!count)return;
-  for(let i=from;i<from+visible;i++){
+  const start=projector?offset:from,end=projector?Math.min(count,offset+pageSize):from+visible;
+  for(let i=start;i<end;i++){
    const source=students[i];
    const student=demo&&solo?{...source,companion:{...source.companion,stage:shown}}:source;
    const name=student.name||'Student '+(i+1),pet=student.companion,kind=rules.companion(pet?.species);
    const companion=kind?kind.name+' · '+(kind.stages[pet.stage-1]||'Egg'):'';
-   const button=document.createElement('button'),canvas=document.createElement('canvas'),tag=document.createElement('span');
-   button.className='sc-person';button.type='button';
+   let item=arts[i-start];
+   if(!item){
+    const button=document.createElement('button'),canvas=document.createElement('canvas'),tag=document.createElement('span');
+    button.className='sc-person';button.type='button';
+    canvas.setAttribute('aria-hidden','true');
+    tag.className='sc-tag';const text=document.createElement('span');text.className='sc-elide';label(text,name);tag.append(text);
+    button.append(canvas,tag);lineup.append(button);
+    const art=stage(canvas,student,{night,scale:solo?.76:.81,floor:.91,phase:i*.73,crowd:!solo});
+    item={art,student,button,solo};
+    arts.push(item);
+    button.onclick=()=>index===i?art.react(pet?'pet':'cheer'):select(i);
+   }
+   const {art,button}=item;
+   button.hidden=solo&&index!==i;
+   if(button.hidden)continue;
+   if(item.solo!==solo){
+    item.solo=solo;
+    art.update(student,{scale:solo?.76:.81,crowd:!solo});
+   }
    button.setAttribute('aria-label',(solo?'Greet ':'Show ')+name+(kind?' · '+companion:''));
-   canvas.setAttribute('aria-hidden','true');
-   tag.className='sc-tag';const text=document.createElement('span');text.className='sc-elide';label(text,name);tag.append(text);
-   button.append(canvas,tag);lineup.append(button);
-   const art=stage(canvas,student,{night,scale:solo?.76:.81,floor:.91,phase:i*.73,crowd:!solo});
-   arts.push({art,student});
-   button.onclick=()=>solo?art.react(pet?'pet':'cheer'):select(i);
    if(solo){
     label($('.sc-details .sc-msg'),(demo?'Preview '+shown+' / 5 · ':'')+(companion||'Welcome to the castle!'));
     $('.sc-next').hidden=!demo;
@@ -285,10 +354,21 @@ export function showCastle(root,cls=null,back=null,extensions={}){
  }
  render();
  if(award)timer=setTimeout(()=>select(-1,false),3800);
- return ()=>{
+ const stop=()=>{
   clearTimeout(timer);clear();clearDecor?.();
   document.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',full);
   if(!projector&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
   wrap.remove();
  };
+ if(projector)stop.reward=focus=>{
+  const target=focus?.delta>0&&focus.studentId!=null?students.findIndex(s=>s.studentId===focus.studentId):-1;
+  const next=focus?.delta>0&&(target>=0||focus.group)?focus:null;
+  if(!next&&!award)return;
+  clearTimeout(timer);
+  index=target;award=next;
+  if(index>=0)offset=Math.floor(index/pageSize)*pageSize;
+  render();
+  if(award)timer=setTimeout(()=>select(-1,false),3800);
+ };
+ return stop;
 }
