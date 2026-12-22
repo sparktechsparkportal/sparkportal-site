@@ -19,3 +19,15 @@
 .tb-art{display:flex;position:relative;align-items:center;justify-content:center}
 .tb-art canvas{width:100%;max-width:140px;height:auto;max-height:100%;object-fit:contain}
 .tb-art:has(canvas+canvas) canvas:first-child{width:82%;margin-right:20%}.tb-art canvas+canvas{position:absolute;bottom:4%;right:0;width:36%;filter:drop-shadow(0 1px 2px #062552aa)}
+.st-device{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #b7cbde;background:#eaf4fe;border-radius:15px;cursor:pointer}
+.st-device small{display:block;margin-top:2px;font-size:14px;color:#385573}
+.st-remember{appearance:auto;flex:none;width:22px;height:22px;accent-color:#194b82}
+.st-panel .st-erase{color:#91351d;background:#fff5ee;border-color:#c99579}
+.st-group:disabled .st-choices{opacity:.45}
+.st-panel button:has(.st-swatch){min-width:44px;min-height:44px}
+.st-panel button[aria-pressed=true] .st-swatch{display:grid;place-items:center}
+.st-panel button[aria-pressed=true] .st-swatch::after{content:"✓";color:white;text-shadow:0 1px 2px #00163f}
+.st-tag{white-space:normal;overflow-wrap:anywhere;max-width:95%;width:max-content;text-align:center}
+.st-studio button{min-height:44px}
+@media(max-width:660px){.st-panel{padding-bottom:0}.st-actions{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+@media(max-height:420px){.st-grid{display:grid;grid-template-columns:35% 65%}.st-view{position:sticky;top:0;height:92dvh}.st-panel{gap:8px;padding:12px}}

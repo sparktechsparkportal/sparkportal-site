@@ -1,12 +1,17 @@
-import {signInTeacher,signInStudent} from './school-access.js?v=9';
-import {mountBoard} from './teacher-board.js?v=8';
-import {mountPupil} from './pupil-world.js?v=6';
-import {openMarket} from './school-market.js?v=6';
-import {openStudio} from './studio.js?v=6';
-import {showCastle,stage,lookFor} from './show.js?v=6';
+import {signInTeacher,signInStudent} from './school-access.js?v=10';
+import {mountBoard} from './teacher-board.js?v=10';
+import {mountPupil} from './pupil-world.js?v=10';
+import {openMarket} from './school-market.js?v=10';
+import {openStudio} from './studio.js?v=10';
+import {showCastle,stage,lookFor,sample} from './show.js?v=10';
 import {decorateCastle} from './castle-life.js?v=5';
 import {renderPortrait} from './avatar.js';
-import {drawPetPortrait} from './cast.js?v=5';
+import {drawPetPortrait} from './cast.js?v=10';
+
+import {displayLink} from './display-link.js?v=10';
+import {openPlay} from './play-launch.js?v=10';
+import {createLookMemory} from './look-memory.js?v=10';
+import {practiceSession} from './practice.js?v=10';
 
 function portrait(s){
  const frame=document.createElement('div'),el=document.createElement('canvas');
@@ -21,23 +26,24 @@ function portrait(s){
 }
 
 export function mountSchool(root,mode,selected=''){
+ const projector=displayLink();
  let away=false,gateOff,sceneOff,dialogOff;
  const clearScene=()=>{dialogOff?.();dialogOff=null;sceneOff?.();sceneOff=null};
  function dispose(){
   if(away)return;
-  away=true;clearScene();gateOff?.();root.replaceChildren();
+  away=true;projector.close();clearScene();gateOff?.();root.replaceChildren();
   window.removeEventListener('pagehide',dispose)
  }
  window.addEventListener('pagehide',dispose);
- function teacher({run,logout}){
+ function teacher({run,logout,demo=false}){
   function back(initialClassId,initial='classes',initialCode){
    if(away)return;
    clearScene();
-   return mountBoard(root,{run,logout,openCastle,initial,initialClassId,initialCode,portrait,editLook});
+   return mountBoard(root,{run,logout,openCastle,demo,onPlay:openPlay,onDisplay:projector.update,initial,initialClassId,initialCode,portrait,editLook});
   }
   function editLook(s,classId,reload){
    if(away)return;
-   dialogOff=openStudio(s,{teacher:true,apply:async avatarV2=>{
+   dialogOff=openStudio(s,{teacher:true,practice:demo,apply:async avatarV2=>{
     const r=await run('portalPointsSaveAvatar',{studentId:s.studentId,classId,avatarV2});
     if(!r?.ok||r.studentId!==s.studentId)throw Error();
    },close:ok=>{dialogOff=null;if(ok&&!away)reload()}})
@@ -52,19 +58,20 @@ export function mountSchool(root,mode,selected=''){
    if(board)board.hidden=true;
    sceneOff=()=>{stop();screen.remove()};
   }
-  return back(undefined,mode,selected);
+  return back(demo?'sample':undefined,demo?'classes':mode,selected);
  }
- function pupil(auth){
+ async function pupil(auth){
+  const memory=await createLookMemory(auth.studentId,{demo:!!auth.demo});
   if(away)return;
-  // Try-ons only live for this signed-in visit. Never copy a school roster into demo storage.
-  let current=auth.board,avatarV2,petGear;
-  const withLook=s=>({...s,avatarV2:avatarV2||s.avatarV2,petGear});
+  let current=auth.board;
+  const withLook=memory.withLook;
   const refresh=async()=>current=await auth.refresh();
   function studio(pet){
    return (s,done)=>{
     if(away||s.studentId!==auth.studentId)return;
-    dialogOff=openStudio(withLook(s),{pet,apply:value=>{if(pet)petGear=value;else avatarV2=value},close:()=>{
-     dialogOff=null;if(!away)done(current)
+    dialogOff=openStudio(withLook(s),{pet,practice:!!auth.demo,remembered:memory.remembered(pet),
+     apply:(value,opts)=>memory.apply(pet,value,opts),close:(_ok,msg)=>{
+      dialogOff=null;if(!away)done(current,msg)
     }})
    }
   }
@@ -77,8 +84,10 @@ export function mountSchool(root,mode,selected=''){
     dialogOff=null;if(away)return;if(updated)current=updated;done(updated)
    })
   }
-  sceneOff=mountPupil(root,{...auth,refresh,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
+  sceneOff=mountPupil(root,{...auth,refresh,withLook,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
  }
- gateOff=mode==='student'?signInStudent(root,pupil):signInTeacher(root,teacher,selected);
+ if(mode==='practice')teacher(practiceSession(sample).teacher);
+ else if(mode==='practice-student')pupil(practiceSession(sample).pupil);
+ else gateOff=mode==='student'?signInStudent(root,pupil):signInTeacher(root,teacher,selected);
  return dispose
 }

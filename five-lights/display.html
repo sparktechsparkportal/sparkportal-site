@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SPARKADE · Classroom display</title>
+<link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="castle-life.css?v=6"><link rel="icon" href="star.svg">
+</head><body><main id="app"><p style="text-align:center;padding:20vh 1em">Choose Project on the class board to start the display.</p></main>
+<script src="points.js"></script><script type="module">
+import {showCastle} from './show.js?v=10';
+import {decorateCastle} from './castle-life.js?v=5';
+const root=document.getElementById('app'),desk=window.opener;
+let stop;
+function clear(){stop?.();stop=null;root.replaceChildren()}
+window.addEventListener('message',event=>{
+ if(!desk||event.source!==desk||event.origin!==location.origin||event.data?.type!=='sparkade:class')return;
+ clear();
+ if(event.data.snapshot)stop=showCastle(root,event.data.snapshot,null,{projector:true,decorateCastle});
+});
+if(desk){
+ desk.postMessage({type:'sparkade:ready'},location.origin);
+ const timer=setInterval(()=>{if(desk.closed){clearInterval(timer);clear();window.close()}},1500)
+}
+window.addEventListener('pagehide',clear)
+</script></body></html>

@@ -149,7 +149,7 @@ function gate(root, teacher, selected='') {
   if (location.origin !== school) {
     const hash = !teacher ? '#student' : selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
     show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
-      '<a class="enter" href="' + school + '/five-lights/?v=9' + hash + '">Continue to SPARKADE</a>');
+      '<a class="enter" href="' + school + '/five-lights/?v=10' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
   }
   return {show, stage, call, submit, attempt, logout, dispose, check, revoke,

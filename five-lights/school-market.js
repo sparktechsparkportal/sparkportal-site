@@ -123,6 +123,15 @@ export function openMarket(board, run, refresh, onClose) {
       cost.append(part('span', left > 0 ? 'saving' : 'ready', left > 0 ? left + ' more' : 'Ready'));
     }
     tile.append(art, part('h3', 'name', name), cost);
+    if (!owned && Number.isFinite(board.me.balance) && left<=0) {
+      const pet=board.me.companion, after=board.me.balance-price;
+      const target=pet ? (pet.state==='egg'||pet.growsTonight?0:pet.nextMark) :
+        board.me.eggMark||PointsCore.SPARKADE.EGG_MARK;
+      const hint=part('div','after','If granted · '+after+' left');
+      if(price>0 && target>after)hint.append(part('small','gap',
+        (target-after)+' more '+(pet?'to grow':'for an egg')));
+      tile.append(hint);
+    }
     if (owned) {
       tile.append(part('span', 'owned', '✓ Yours'));
     } else {

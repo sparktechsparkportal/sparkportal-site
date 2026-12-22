@@ -1,5 +1,5 @@
-import {createActors} from './cast.js?v=5';
-import {normalizeLook,renderPortrait} from './avatar.js';
+import {createActors} from './cast.js?v=10';
+import {normalizeLook} from './avatar.js';
 const rules=PointsCore.SPARKADE;
 export const sample=['Rowan','Lily','Finn','Hazel','Leo','Ivy','June'].map((name,i)=>({
  name,previewLook:normalizeLook({base:[1,3,5,6].includes(i)?'girl':'boy',hair:[0,0,1,2,2,1,0][i],outfit:[1,2,3,4,0,1,3][i],pin:['none','star','none','bow','none','none','tiara'][i],glasses:i===2?'round':'none',skin:i%3,jacket:['#183164','#8e3f51','#176061','#795295','#183164','#176061','#d47f32'][i]}),
@@ -28,114 +28,285 @@ export function stage(canvas,initial,options={}){
   if(!canvas.isConnected)return;
   id=requestAnimationFrame(draw);
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  if(!w||!h||ms-last<(slow.matches?240:40))return;
+  if(!w||!h||ms-last<(slow.matches?240:(opt.crowd?70:40)))return;
   last=ms;
   const pet=s.companion,child=opt.showChild!==false,both=child&&!!pet&&opt.showPet!==false;
   const size=Math.min(h*(opt.scale||.77),w/(both?1.69:1.1));
   const react=ms<until?action:'idle';
   actors.update({...lookFor(s),x:.5-(both?size/w*(pet.stage>1?.30:.255):0),y:opt.floor||.892,size:size/h,
    moving:false,night:!!opt.night,action:slow.matches?'idle':react,pet:pet?.species||'dragon',stage:pet?.stage??0,petGear:s.petGear,showPet:!!pet&&opt.showPet!==false,showChild:child,scene:'wardrobe'});
-  actors.frame(slow.matches?2:ms*.001)
+  actors.frame(slow.matches?2:ms*.001+(opt.phase||0))
  }
  id=requestAnimationFrame(draw);
  return {update(student,opts={}){s=student;opt={...opt,...opts};last=-1},react(a){action=['jump','snack','cheer'].includes(a)?'jump':a==='drink'?'wave':'pet';until=performance.now()+(action==='jump'?720:1550)},destroy(){cancelAnimationFrame(id)}}
 }
+
 const css=`
-.sc-show{--edge:#ffe6a2;display:grid;grid-template-rows:auto 1fr auto;width:100%;height:100dvh;position:relative;isolation:isolate;pointer-events:auto;background:#081b3d;color:#fff5dc}
-.sc-scene{position:absolute;inset:0 0 14%;background:linear-gradient(#10244a44,transparent 29%,transparent 80%,#07153491),url(assets/court-day-v2.webp) center center/cover;z-index:-1}
-.sc-night .sc-scene{background-image:linear-gradient(#06132d44,transparent 40%,#06132d25),url(assets/court-night-v2.webp)}
-.sc-bar,.sc-picks,.sc-name,.sc-tools,.sc-paging{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,16px)}
-.sc-bar{justify-content:space-between;padding:1.6vh 2vw;background:linear-gradient(#071c40bd,transparent);min-width:0}
-.sc-show button,.sc-show a{transition:transform .15s,filter .15s;color:inherit;text-decoration:none;cursor:pointer}
-.sc-show .sc-btn,.sc-badge,.sc-name,.sc-page{border:1px solid #e8be74;background:linear-gradient(#193a6bfa,#081837fa);border-radius:40px;box-shadow:0 3px 10px #03132b52,inset 0 0 0 2px #fff2;padding:.58em 1em;font-size:clamp(15px,1.35vw,22px);white-space:nowrap}
-.sc-show .sc-btn:hover,.sc-show .sc-btn:focus-visible{background:#305ca2}
-.sc-logo{display:flex;align-items:center;justify-content:center;width:min(20vw,252px);height:clamp(44px,7.8vh,74px);padding:3px 12px;border:2px solid #deb565;border-radius:60px;background:#fff3d5;box-shadow:inset 0 0 0 3px #f9da9d,0 4px 12px #210e0070}
-.sc-logo img{object-fit:contain;width:100%;max-height:100%}
-.sc-badge{color:#ffe7ab;letter-spacing:.015em}
-.sc-stage{position:relative;min-height:0;min-width:0}
-.sc-canvas{position:absolute;inset:0;width:100%;height:100%}
-.sc-title{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;position:absolute;bottom:0;left:0;right:0;gap:9px}
-.sc-name{font:700 clamp(20px,2.3vw,36px)/1.15 var(--heading);padding:.37em 1em;gap:.56em;max-width:96%;white-space:normal;overflow-wrap:anywhere}
-.sc-name small{font:700 .66em/1.2 var(--body);color:#ffe1a2}
-.sc-show .sc-btn.sc-next,.sc-show .sc-btn.sc-next:hover,.sc-show .sc-btn.sc-next:focus-visible{color:#372202;background:linear-gradient(#fff8c4,#f9c34d);border:2px solid #f6d27a;box-shadow:inset 0 0 0 1px #ad681e,0 2px 0 #9a5412}
-.sc-floor{padding:1.1vh 2vw max(1.8vh,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 110%,#23518b,#071634 80%);border-top:1px solid #f2c574;margin-top:1.7vh}
-.sc-prompt{text-align:center;color:#ffe6a7;font-size:clamp(15px,1.25vw,20px);margin-bottom:1vh}
-.sc-prompt.sc-reward{font-size:clamp(20px,2vw,32px);font-family:var(--heading);color:#ffda71}.sc-picks{align-items:stretch;gap:min(1.25vw,19px);min-width:0}
-.sc-show .sc-person{flex:1 1 0;min-width:0;max-width:min(155px,17vh);padding:3px 2px 5px;border:1px solid #8a9ebf;border-radius:15px;display:grid;place-items:center;align-content:start;background:linear-gradient(#39609b,#112954);gap:.25vh;font-size:clamp(15px,1.4vw,22px);line-height:1.15;overflow-wrap:anywhere}
-.sc-person canvas{height:min(9vh,9vw);width:100%;object-fit:contain;filter:drop-shadow(0 2px 3px #11213e60)}
-.sc-person[aria-pressed=true]{background:linear-gradient(#fffbe5,#ffd774);border-color:#fff2af;color:#361f08;box-shadow:0 0 0 2px #fdbe48,0 0 16px #ffca405c}
-.sc-person:hover{transform:translateY(-3px)}.sc-show button:focus-visible,.sc-show a:focus-visible{outline:3px solid white;outline-offset:2px}
-@media(max-width:700px){.sc-logo{width:34vw;padding:4px 8px;height:40px}.sc-bar{flex-wrap:wrap;padding:10px 3vw;gap:8px}.sc-badge{order:3;width:100%;text-align:center;font-size:14px;padding:6px 12px}.sc-show .sc-btn{padding:.52em .7em;font-size:14px}.sc-floor{padding:10px 3vw 14px}.sc-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.sc-person canvas{height:min(7vh,14vw)}.sc-show .sc-person{width:100%;max-width:none;font-size:14px}.sc-scene{bottom:23%}.sc-name{font-size:21px;padding:.42em .75em}.sc-title{gap:5px}.sc-name small{font-size:14px}}
-@media(max-width:425px){.sc-logo{width:26vw}.sc-tools{gap:4px}.sc-show .sc-btn{font-size:13px;padding:8px}.sc-title{bottom:0;gap:3px}.sc-name{font-size:19px}}
-@media(max-height:520px){.sc-bar{flex-wrap:nowrap;padding:5px 2vw}.sc-logo{max-height:36px;width:20vw}.sc-show .sc-btn,.sc-badge{width:auto;font-size:13px;order:0;padding:6px 9px}.sc-name{font-size:18px}.sc-prompt{font-size:13px}.sc-picks{display:flex;gap:6px}.sc-show .sc-person{max-width:105px;font-size:13px}.sc-person canvas{height:8vh}.sc-floor{margin-top:6px;padding:4px 2vw 7px}}
+.sc-show{
+ --gold:#ffe09b;--ink:#10284e;--glass:linear-gradient(#183765f7,#091c3cf7);
+ --shadow:0 3px 10px #0716334d;--edge:1px solid #e6bc77;
+ --size:clamp(14px,min(1.36vw,2.6dvh),22px);
+ width:100%;height:100dvh;position:relative;isolation:isolate;pointer-events:auto;overflow:hidden;
+ color:#fff8e5;background:#132349;font:700 var(--size)/1.22 var(--body)
+}
+.sc-show [hidden]{display:none!important}
+.sc-scene{position:absolute;inset:0;z-index:-1;background:url(assets/court-day-v2.webp) center 62%/cover}
+.sc-night .sc-scene{background-image:url(assets/court-night-v2.webp)}
+.sc-scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#031b4580,transparent 18%,transparent 71%,#34123036)}
+.sc-show button,.sc-show a{font:inherit;color:inherit;text-decoration:none;cursor:pointer;transition:filter .18s,background-color .18s}
+.sc-show :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #183359}
+.sc-bar,.sc-tools,.sc-info,.sc-nav,.sc-details,.sc-tag{display:flex;align-items:center;gap:clamp(6px,.7vw,15px);justify-content:center;min-width:0}
+.sc-bar{padding:max(1.8dvh,env(safe-area-inset-top)) 2vw 0;justify-content:space-between}
+.sc-info{justify-content:flex-start}
+.sc-logo{width:clamp(105px,14vw,224px);height:clamp(40px,6.8dvh,78px);border:2px solid #ffdf98;background:#fff6db;border-radius:60px;object-fit:contain;padding:4px .7em;box-shadow:var(--shadow),inset 0 0 0 1px #cea554;flex:none}
+.sc-badge,.sc-progress,.sc-msg,.sc-tag,.sc-empty,.sc-show .sc-btn{background:var(--glass);border:var(--edge);box-shadow:var(--shadow);border-radius:999px}
+.sc-badge,.sc-msg,.sc-show .sc-btn{padding:.58em .95em;white-space:nowrap}
+.sc-badge{font-size:1.08em;color:var(--gold);max-width:20vw}
+.sc-elide{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sc-progress{flex:0 1 32vw;min-width:0;padding:.35em 1.1em .49em;border-radius:1.1em}
+.sc-goal{display:flex;gap:.6em;justify-content:space-between;align-items:baseline}
+.sc-count{white-space:nowrap;color:var(--gold);font-variant-numeric:tabular-nums}
+.sc-track{margin-top:.22em;height:.44em;background:#08142c;box-shadow:0 1px 0 #ffffff4d;border-radius:20px;overflow:hidden}
+.sc-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#ffaf52,#ffed90);box-shadow:0 0 7px #ffe094}
+.sc-complete .sc-fill{background:#68edca}
+.sc-tools{flex:none}
+.sc-show .sc-btn{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:.44em}
+.sc-btn svg{width:1.18em;height:1.18em;display:block;flex:none}
+.sc-show .sc-btn:hover{filter:brightness(1.24)}
+.sc-show .sc-btn.sc-gold,.sc-msg.sc-reward{color:#402310;background:linear-gradient(#fff4ba,#ffca65);border:1px solid #fff4c1;box-shadow:var(--shadow),inset 0 0 0 1px #d68d30,0 2px 0 #9c561f}
+.sc-nav{padding:1.6dvh 2vw 0}
+.sc-nav .sc-btn{padding:.48em;min-width:42px}
+.sc-nav .sc-all{padding:.56em 1em}
+.sc-msg{padding:.44em 1.05em;max-width:88vw;text-align:center}
+.sc-reward{font:700 clamp(18px,2vw,36px)/1.2 var(--heading)}
+.sc-lineup{position:absolute;inset:35% 2% max(1.9dvh,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-content:stretch;justify-content:center;margin:auto;max-width:208dvh}
+.sc-lineup.sc-few{inset:31% 3% 8%}
+.sc-lineup.sc-single{inset:24% 2% 14%}
+.sc-show .sc-person{position:relative;margin:0;padding:0;border:0;border-radius:22px;flex:0 0 var(--slot);height:calc(100% / var(--rows));min-width:0;display:flex;align-items:flex-end;justify-content:center;font-size:clamp(17px,min(2vw,3.3dvh),34px)}
+.sc-person canvas{display:block;position:absolute;left:0;top:0;width:100%;height:calc(100% - .9em);filter:drop-shadow(0 1px 2px #24112b44)}
+.sc-night .sc-person canvas{filter:brightness(.95) drop-shadow(0 0 .2em #98c4ff77)}
+.sc-tag{position:relative;max-width:95%;padding:.17em .78em;box-shadow:var(--shadow),inset 0 1px 1px #fff3}
+.sc-person:is(:hover,:focus-visible) .sc-tag{background:#fff1be;color:#482311;border-color:white}
+.sc-single .sc-person{flex-basis:100%;max-width:108dvh;font-size:clamp(25px,min(3.6vw,6dvh),56px)}
+.sc-single .sc-tag{font-family:var(--heading);padding:.19em .95em}
+.sc-single .sc-person canvas{height:calc(100% - .65em)}
+.sc-details{position:absolute;bottom:max(3dvh,env(safe-area-inset-bottom));left:2%;right:2%}
+.sc-empty{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%);text-align:center;padding:1.35em 1.6em;border-radius:26px;width:max-content;max-width:90%}
+.sc-empty strong{display:block;font:700 1.6em/1.2 var(--heading);color:var(--gold)}
+.sc-empty p{margin:.65em 0}
+@media(max-width:960px){
+ .sc-bar{gap:9px}.sc-show .sc-tools .sc-btn{padding:.6em .75em}.sc-full span{display:none}.sc-badge{max-width:22vw}
+}
+@media(max-width:745px) and (min-height:521px){
+ .sc-logo{display:none}.sc-bar{flex-wrap:wrap;padding:12px 3vw 0;gap:8px}
+ .sc-badge{max-width:36vw;padding:.64em .7em;font-size:1em}
+ .sc-progress{order:3;flex-basis:100%}.sc-nav{padding-top:10px}.sc-nav .sc-btn{flex:none}
+ .sc-show .sc-tools .sc-btn{min-height:40px;padding:.52em .68em}.sc-time span,.sc-return svg{display:none}
+ .sc-lineup{left:.5%;right:.5%}.sc-tag{padding:.2em .45em}.sc-details{flex-wrap:wrap}.sc-details .sc-msg{max-width:96vw}
+ .sc-lineup.sc-single{top:29%;bottom:19%}.sc-lineup.sc-few{bottom:16%}
+}
+@media(max-aspect-ratio:4/5){
+ .sc-show .sc-lineup.sc-many .sc-person{flex-basis:33.3333%;height:33.3333%}
+ .sc-show .sc-lineup.sc-many .sc-person:nth-child(-n+2),.sc-show .sc-lineup.sc-many .sc-person:nth-last-child(-n+2){flex-basis:40%}
+ .sc-show .sc-person{font-size:clamp(15px,3.75vw,26px)}
+ .sc-show .sc-single .sc-person{font-size:clamp(24px,5vw,35px)}
+ .sc-lineup.sc-many{top:45%}
+}
+@media(max-height:520px){
+ .sc-show{--size:13px}.sc-bar{padding:5px 1.5vw 0}.sc-logo{display:none}
+ .sc-show .sc-btn,.sc-badge,.sc-msg,.sc-show .sc-tools .sc-btn{min-height:0;padding:.44em .75em}
+ .sc-progress{flex-basis:38vw;padding:.25em .8em .4em}.sc-nav{padding-top:5px}.sc-nav .sc-btn{min-width:32px}
+ .sc-lineup.sc-single{top:28%;bottom:15%}.sc-reward{font-size:15px}
+ .sc-show .sc-person{font-size:14px}.sc-show .sc-single .sc-person{font-size:20px}.sc-details{bottom:1.8dvh}
+}
+@media(max-width:560px) and (max-height:520px){.sc-time span,.sc-return svg{display:none}.sc-badge{max-width:20vw}.sc-progress{flex-basis:30vw}}
+@media(prefers-reduced-motion:no-preference){
+ .sc-reward,.sc-single .sc-tag{animation:sc-rise .32s ease-out both}
+ @keyframes sc-rise{from{transform:translateY(12px);opacity:.2}}
+}
 `;
+
+const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+const symbols={
+ day:icon('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0'),
+ night:icon('M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z'),
+ full:icon('M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5'),
+ prev:icon('M15 5l-7 7 7 7'),next:icon('M9 5l7 7-7 7')
+};
+let courtAtNight=false;
+const pageSize=7;
+
 export function showCastle(root,cls=null,back=null,extensions={}){
- const demo=!cls,students=demo?sample.map(s=>({...s})):cls.students.filter(s=>s.active!==false);
+ const demo=!cls,projector=!!extensions.projector;
+ const students=demo?sample.map(s=>({...s})):(cls.students||[]).filter(s=>s.active!==false);
  if(demo)try{
   const saved=JSON.parse(localStorage.getItem('five-lights-v1'));
   if(saved?.version===1)students.forEach((s,i)=>{
    const p=saved.players?.[i];
    if(p?.created&&p.look)s.previewLook=normalizeLook(p.look);
    if(Number.isInteger(p?.pet)&&rules.COMPANIONS[p.pet])s.companion={species:rules.COMPANIONS[p.pet].id,stage:1};
-   if(p?.petGear)s.petGear=p.petGear
-  })
+   if(p?.petGear)s.petGear=p.petGear;
+  });
  }catch{}
 
-
- const wrap=document.createElement('section');wrap.className='sc-show';
- wrap.innerHTML='<style>'+css+'</style><div class="sc-scene"></div><div class="sc-bar"><a class="sc-logo" aria-label="SPARKADE home" href="./"><img alt="SPARKADE" src="assets/wordmark.webp"></a><span class="sc-badge"></span><div class="sc-tools"><button class="sc-btn sc-time">Night</button><button class="sc-btn sc-full">Full screen</button><a class="sc-btn sc-return" href="./#classes">My classes</a></div></div><div class="sc-stage"><canvas class="sc-canvas" aria-hidden="true"></canvas><div class="sc-title"><div class="sc-name" aria-live="polite"><span></span><small></small></div><button class="sc-btn sc-next">See growth</button></div></div><div class="sc-floor"><div class="sc-prompt"></div><div class="sc-paging"><button class="sc-btn sc-prev" aria-label="Previous students">‹</button><div class="sc-picks" style="flex:1"></div><button class="sc-btn sc-more" aria-label="More students">›</button></div></div>';
+ const wrap=document.createElement('section');
+ wrap.className='sc-show';
+ wrap.setAttribute('aria-label','Class castle');
+ wrap.innerHTML=`<style>${css}</style><div class="sc-scene" aria-hidden="true"></div>
+  <div class="sc-bar">
+   <div class="sc-info"><img class="sc-logo" src="assets/wordmark.webp" alt="SPARKADE"><span class="sc-badge sc-elide"></span></div>
+   <div class="sc-progress" hidden>
+    <div class="sc-goal"><span class="sc-elide"></span><span class="sc-count"></span></div>
+    <div class="sc-track" role="progressbar"><div class="sc-fill"></div></div>
+   </div>
+   <div class="sc-tools">
+    <button class="sc-btn sc-time"></button><button class="sc-btn sc-full"></button>
+    ${projector?'':back?'<button class="sc-btn sc-return">'+symbols.prev+'Class board</button>':'<a class="sc-btn sc-return" href="./#classes">My classes</a>'}
+   </div>
+  </div>
+  <div class="sc-nav">
+   <button class="sc-btn sc-prev">${symbols.prev}</button>
+   <button class="sc-btn sc-gold sc-all">Everyone</button>
+   <div class="sc-msg sc-prompt sc-elide" role="status"></div>
+   <button class="sc-btn sc-more">${symbols.next}</button>
+  </div>
+  <div class="sc-lineup"></div>
+  <div class="sc-details" hidden><div class="sc-msg sc-elide" aria-live="polite"></div><button class="sc-btn sc-gold sc-next">Next stage</button></div>
+  <div class="sc-empty" hidden><strong>Your castle is ready</strong><p></p></div>`;
  root.replaceChildren(wrap);
- const $=s=>wrap.querySelector(s);
- let index=demo?0:Math.max(0,students.findIndex(s=>s.studentId===cls.focus?.studentId)),night=false,shown=1,offset=0,art,clearDecor;
- const preload=new Image();preload.src='assets/court-night-v2.webp';
- const award=cls?.focus;
- const prompt=$('.sc-prompt'),hint=demo?'Choose a student to meet their companion':'Choose a student to see them in the castle';
- const canvas=$('.sc-canvas'),tray=$('.sc-picks');
- const badge=demo?'Castle preview · Sample class':String(cls.code||cls.name);
- $('.sc-badge').textContent=badge;
- prompt.textContent=hint;
- if(back){$('.sc-return').textContent='Class board';$('.sc-return').onclick=e=>{e.preventDefault();back()}}
- function update(){
-  const s=students[index],pet=s.companion,kind=rules.companion(pet?.species);
-  const current=demo?{...s,companion:{...pet,stage:shown}}:s;
-  const opts={night,scale:.75,floor:.84};
-  if(!art)art=stage(canvas,current,opts);else art.update(current,opts);
-  $('.sc-name span').textContent=s.name;
-  const reward=award?.delta>0&&s.studentId===award.studentId;
-  prompt.classList.toggle('sc-reward',reward);
-  prompt.textContent=reward?'✦  +'+award.delta+'  ·  '+award.label:hint;
-  $('.sc-name small').textContent=kind?kind.name+' · '+(current.companion.stage?kind.stages[current.companion.stage-1]:'Egg'):(s.balance>=10?'Ready for an egg':'Earn 10 Sparkles for an egg');
-  $('.sc-next').textContent=demo?(shown===5?'Back to baby':'See next stage'):'Say hello';
-  $('.sc-next').hidden=!demo&&!pet;
-  for(const b of tray.children)b.setAttribute('aria-pressed',String(Number(b.dataset.index)===index));
-  clearDecor?.();clearDecor=extensions.decorateCastle?.($('.sc-scene'),{earned:demo?[0,0,50,150,300][shown-1]:0,night,season:'auto',room:false,owned:[],goal:!demo&&cls.goal?.target>0&&cls.goal.progress>=cls.goal.target});
+ const $=selector=>wrap.querySelector(selector);
+ const label=(node,text)=>{node.title=node.textContent=text};
+ const namedButton=(node,name,svg)=>{
+  node.setAttribute('aria-label',name);node.title=name;
+  node.innerHTML=svg+'<span>'+name+'</span>';
+ };
+ if(back&&!projector)$('.sc-return').onclick=()=>back();
+ const badge=demo?'Sample class':(cls.demo?'Practice · ':'')+(cls.code||cls.name||'Class castle');
+ label($('.sc-badge'),badge);
+ const goal=cls?.goal,target=Number(goal?.target)||0,progress=Math.max(0,Number(goal?.progress)||0);
+ const complete=target>0&&progress>=target;
+ if(target>0){
+  const name=goal.name||'Class goal',track=$('.sc-track');
+  $('.sc-progress').hidden=false;
+  $('.sc-progress').classList.toggle('sc-complete',complete);
+  label($('.sc-goal .sc-elide'),(complete?'Goal reached! · ':'✦ ')+name);
+  $('.sc-count').textContent=progress+' / '+target;
+  track.setAttribute('aria-label','Class goal · '+name);
+  track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(target));
+  track.setAttribute('aria-valuenow',String(Math.min(progress,target)));
+  $('.sc-fill').style.width=Math.min(progress/target,1)*100+'%';
  }
- function choose(i){index=i;shown=1;update();art.react(students[i].companion?'pet':'cheer')}
- function page(n){
-  offset=n;tray.replaceChildren();
-  for(let i=n;i<Math.min(n+7,students.length);i++){
-   const s=students[i],btn=document.createElement('button'),pic=document.createElement('canvas'),label=document.createElement('span');
-   btn.className='sc-person';btn.dataset.index=i;pic.width=212;pic.height=160;pic.setAttribute('aria-hidden','true');label.textContent=s.name;
-   btn.append(pic,label);tray.append(btn);btn.onclick=()=>choose(i);renderPortrait(pic,lookFor(s),'avatar');
+
+ const count=students.length,lineup=$('.sc-lineup'),hint=$('.sc-prompt'),all=$('.sc-all'),next=$('.sc-more'),prev=$('.sc-prev');
+ const focus=cls?.focus?.delta<=0?null:cls?.focus;
+ let index=focus?.studentId!=null?students.findIndex(s=>s.studentId!=null&&String(s.studentId)===String(focus.studentId)):-1;
+ let award=focus?.delta>0&&(index>=0||focus.group)?focus:null;
+ let offset=Math.floor(Math.max(0,index)/pageSize)*pageSize,shown=1,night=courtAtNight;
+ let arts=[],timer,clearDecor;
+ function lighting(){
+  wrap.classList.toggle('sc-night',night);
+  namedButton($('.sc-time'),night?'Day':'Night',night?symbols.day:symbols.night);
+  clearDecor?.();
+  clearDecor=extensions.decorateCastle?.($('.sc-scene'),{
+   earned:demo?[0,0,50,150,300][shown-1]:0,night,season:'auto',room:false,owned:[],goal:complete
+  });
+ }
+ function clear(){
+  for(const item of arts)item.art.destroy();
+  arts=[];lineup.replaceChildren();
+ }
+ function render(){
+  clear();
+  lighting();
+  const solo=index>=0,from=solo?index:offset,visible=solo?1:Math.min(pageSize,count-offset);
+  const rows=visible<=3?1:2,columns=Math.max(1,Math.ceil(visible/rows));
+  lineup.className='sc-lineup'+(solo?' sc-single':rows===1?' sc-few':visible>=6?' sc-many':'');
+  lineup.style.setProperty('--rows',rows);
+  lineup.style.setProperty('--slot',100/columns+'%');
+  $('.sc-nav').hidden=!count;
+  all.hidden=!solo;
+  prev.hidden=next.hidden=solo?count<2:count<=pageSize;
+  prev.disabled=!solo&&offset===0;
+  next.disabled=!solo&&offset+pageSize>=count;
+  prev.setAttribute('aria-label',solo?'Previous student':'Previous group');
+  next.setAttribute('aria-label',solo?'Next student':'Next group');
+  hint.classList.toggle('sc-reward',!!award);
+  const range=(offset+1)+'–'+(offset+visible)+' of '+count;
+  hint.hidden=solo&&!award;
+  label(hint,award?'✦ '+(award.group?award.group+' · ':'')+'+'+award.delta+(award.group?' each':'')+' · '+(award.label||'Well done!'):
+    count>pageSize?range+' · Choose a student':'Choose a student');
+  $('.sc-details').hidden=!solo;
+  $('.sc-empty').hidden=!!count;
+  if(!count)return;
+  for(let i=from;i<from+visible;i++){
+   const source=students[i];
+   const student=demo&&solo?{...source,companion:{...source.companion,stage:shown}}:source;
+   const name=student.name||'Student '+(i+1),pet=student.companion,kind=rules.companion(pet?.species);
+   const companion=kind?kind.name+' · '+(kind.stages[pet.stage-1]||'Egg'):'';
+   const button=document.createElement('button'),canvas=document.createElement('canvas'),tag=document.createElement('span');
+   button.className='sc-person';button.type='button';
+   button.setAttribute('aria-label',(solo?'Greet ':'Show ')+name+(kind?' · '+companion:''));
+   canvas.setAttribute('aria-hidden','true');
+   tag.className='sc-tag';const text=document.createElement('span');text.className='sc-elide';label(text,name);tag.append(text);
+   button.append(canvas,tag);lineup.append(button);
+   const art=stage(canvas,student,{night,scale:solo?.76:.81,floor:.91,phase:i*.73,crowd:!solo});
+   arts.push({art,student});
+   button.onclick=()=>solo?art.react(pet?'pet':'cheer'):select(i);
+   if(solo){
+    label($('.sc-details .sc-msg'),(demo?'Preview '+shown+' / 5 · ':'')+(companion||'Welcome to the castle!'));
+    $('.sc-next').hidden=!demo;
+    $('.sc-next').textContent=shown===5?'Back to baby':'Next stage';
+   }
+   if(award)art.react('cheer');
   }
-  $('.sc-prev').hidden=!offset;$('.sc-more').hidden=offset+7>=students.length;
  }
- $('.sc-prev').onclick=()=>{page(offset-7);choose(offset)};
- $('.sc-more').onclick=()=>{page(offset+7);choose(offset)};
- $('.sc-time').onclick=()=>{night=!night;wrap.classList.toggle('sc-night',night);$('.sc-time').textContent=night?'Day':'Night';update()};
- $('.sc-next').onclick=()=>{if(demo){shown=shown%5+1;update()}art.react('pet')};
- canvas.onclick=()=>art.react(students[index].companion?'pet':'cheer');
- const full=()=>$('.sc-full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';
- $('.sc-full').hidden=!document.fullscreenEnabled;$('.sc-full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():root.requestFullscreen()).catch(()=>$('.sc-full').hidden=true)};
- document.addEventListener('fullscreenchange',full);full();
- if(students.length){page(Math.floor(index/7)*7);update();if(award?.delta>0&&students[index].studentId===award.studentId)art.react('cheer')}
- else{
-  $('.sc-name span').textContent='Your castle is ready';
-  $('.sc-prompt').textContent='Add students to see their avatars here.';
-  $('.sc-paging').hidden=true;
-  $('.sc-next').textContent='Add students';$('.sc-next').onclick=extensions.add;
-  $('.sc-time').hidden=true;
-  canvas.onclick=null
+ function select(i,keyboard=true){
+  clearTimeout(timer);award=null;shown=1;index=i;
+  if(i>=0)offset=Math.floor(i/pageSize)*pageSize;
+  render();
+  if(keyboard)(i<0?lineup.querySelector('button'):all)?.focus({preventScroll:true});
  }
- return ()=>{if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});art?.destroy();clearDecor?.();document.removeEventListener('fullscreenchange',full);wrap.remove()};
+ function move(dir){
+  if(index>=0)select((index+dir+count)%count,false);
+  else if(offset+dir*pageSize>=0&&offset+dir*pageSize<count){
+   offset+=dir*pageSize;select(-1,false);
+  }
+ }
+ prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+ all.onclick=()=>select(-1);
+ $('.sc-time').onclick=()=>{
+  courtAtNight=night=!night;
+  lighting();
+  for(const {art,student} of arts)art.update(student,{night});
+ };
+ $('.sc-next').onclick=()=>{
+  if(!demo||index<0)return;
+  shown=shown%5+1;render();arts[0].art.react('pet');
+ };
+ const key=e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!count)return;
+  if(e.key==='Escape'&&index>=0)select(-1);
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight')move(e.key==='ArrowLeft'?-1:1);
+  else return;
+  e.preventDefault();
+ };
+ const full=()=>namedButton($('.sc-full'),document.fullscreenElement?'Exit full screen':'Full screen',symbols.full);
+ $('.sc-full').hidden=!document.fullscreenEnabled;
+ $('.sc-full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():root.requestFullscreen()).catch(()=>$('.sc-full').hidden=true)};
+ document.addEventListener('fullscreenchange',full);document.addEventListener('keydown',key);full();
+ if(!count){
+  $('.sc-empty p').textContent=projector?'Waiting for the class to join.':'Add students to bring your class to the courtyard.';
+  if(!projector&&extensions.add){
+   const add=document.createElement('button');add.className='sc-btn sc-gold';add.textContent='Add students';
+   add.onclick=()=>extensions.add();$('.sc-empty').append(add);
+  }
+ }
+ render();
+ if(award)timer=setTimeout(()=>select(-1,false),3800);
+ return ()=>{
+  clearTimeout(timer);clear();clearDecor?.();
+  document.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',full);
+  if(!projector&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
+  wrap.remove();
+ };
 }

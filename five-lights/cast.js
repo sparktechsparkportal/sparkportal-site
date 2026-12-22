@@ -153,7 +153,7 @@ export function createActors(canvas){
    if(key!==stamp||Math.abs(destination-petX)>s*1.7||!c.showChild||!c.playing){petX=destination;petY=y;stamp=key}
    const follow=still?1:1-exp(-dt*15);
    petX+=(destination-petX)*follow;petY+=(y-petY)*follow;
-   if(stage===0)magicEgg(g,petX,petY,s,id,still?0:t);
+   if(stage===0)magicEgg(g,petX,petY,c.showChild?s*.49:s,id,still?0:t);
    else{
     let r=running?(still?0:1):(cheer||pat||jump||wave&&age>.4)?2:0;
     let tile=stage===1?petCell(id,r):grown(id,stage);

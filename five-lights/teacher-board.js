@@ -1,4 +1,4 @@
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=8';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=10';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
   const el=document.createElement(tag)
@@ -16,20 +16,40 @@ const count=n=>n+' student'+(n===1?'':'s')
 const signed=n=>(n>0?'+':'')+n
 const active=s=>s.active!==false
 const safeStudent=s=>{
-  const {studentId,name,creature,active,points,peak,balance,look,avatarV2,wear,pet,companion,market,mood,care,order}=s
+  const {studentId,name,creature,active,points,peak,balance,look,previewLook,avatarV2,wear,pet,companion,market,mood,care,order}=s
   const gear=market&&{dress:market.dress,dorm:market.dorm,owned:market.owned}
-  return {studentId,name,creature,active,points,peak,balance,look,avatarV2,wear,pet,companion,market:gear,mood,care,order}
+  return {studentId,name,creature,active,points,peak,balance,look,previewLook,avatarV2,wear,pet,companion,market:gear,mood,care,order}
 }
 
-export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook}){
+export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook,demo=false,onDisplay,onPlay}){
   const main=box('main'),dialog=node('dialog','modal'),notice=box('notice')
   const logo=Object.assign(node('img','logo'),{src:'assets/wordmark.webp',alt:'SPARKADE'})
-  const top=box('top',logo,btn('My classes',()=>load()),btn('Sign out',logout,'quiet'))
+  function leave(){
+    resetLesson()
+    onDisplay?.(null,false)
+    logout()
+  }
+  const top=box('top',logo,...(demo
+    ? [node('strong','practice','Practice · resets when you leave'),btn('Exit practice',leave)]
+    : [btn('My classes',()=>load()),btn('Sign out',leave,'quiet')]))
   const shell=box('shell',top,notice,main,dialog)
   root.replaceChildren(shell)
   notice.setAttribute('role','status')
-  let data,cls,busy=false,multi=false,last
-  const picked=new Set()
+  let data,cls,busy=false,multi=false,lessonId,selectedCard
+  const picked=new Set(), absent=new Set(), called=new Set(), history=[]
+  const present=s=>active(s)&&!absent.has(s.studentId)
+  const here=()=>cls.students.filter(present)
+  let clock=0,deadline=0,tick,clockButton
+  function resetLesson(){
+    clearInterval(tick)
+    clock=deadline=0
+    history.length=0
+    absent.clear()
+    called.clear()
+    picked.clear()
+    selectedCard=null
+    lessonId=null
+  }
   const pupils=()=>cls.students.filter(active)
   function status(msg='',error=false){
     const out=dialog.open?dialog.querySelector('.tb-notice'):notice
@@ -37,6 +57,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     out.classList.toggle('tb-error',error)
   }
   function close(){
+    dialog.onkeydown=null
     dialog.close()
     dialog.replaceChildren()
   }
@@ -44,6 +65,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function modal(title,...parts){
     const note=box('notice')
     note.setAttribute('role','status')
+    dialog.onkeydown=null
     dialog.setAttribute('aria-label',title)
     dialog.replaceChildren(row(node('h2','',title),btn('Close',close,'quiet')),...parts,note)
     if(!dialog.open)dialog.showModal()
@@ -92,6 +114,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   }
   async function refresh(id,mode,success='',code=''){
     close()
+    if(!id||id!==lessonId){
+      if(lessonId)onDisplay?.(null,false)
+      resetLesson()
+    }
     status('Opening your classes…')
     try{
       let response=await fetchData(id)
@@ -105,48 +131,65 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         }else success='Could not match '+code+'. Choose an active class below.'
       }
       data=response
-      syncShortcuts(data.classes)
+      if(!demo)syncShortcuts(data.classes)
+      else if(!id||!data.cls)throw Error()
     }
     catch{
-      main.replaceChildren(btn('Try again',()=>load(id,mode,success,code),'gold'),btn('All classes',()=>load()))
+      main.replaceChildren(btn('Try again',()=>load(id,mode,success,code),'gold'),demo?btn('Exit practice',leave):btn('All classes',()=>load()))
       status(success?'Saved. Reopen the class to see the update.':'Could not load your classes. Check your connection and sign-in.',true)
       return
     }
     status(success)
-    if(last?.classId!==id)last=null
+    lessonId=id
     cls=id?data.cls:null
     picked.clear()
     multi=false
     shell.scrollTop=0
     shell.classList.toggle('tb-list',!cls)
     if(cls)board()
-    else classes(mode)
-    if(mode==='add-class'||(!data.classes.length&&mode==='add-students'))addClass()
+    else {onDisplay?.(null,false);classes(mode)}
+    if(!demo&&(mode==='add-class'||(!data.classes.length&&mode==='add-students')))addClass()
     else if(cls&&mode==='add-students')addStudents()
+  }
+  function publicClass(c,focus){
+    const {classId,code,name,goal}=c
+    const students=c.students.filter(active).map(safeStudent)
+    const names=globalThis.PointsCore?.shortNames?.(students.map(s=>s.name))
+    const seen=new Map()
+    students.forEach((s,i)=>{
+      s.name=names?.[i]||s.name.split(' ')[0]
+      const key=s.name.toLowerCase(),n=(seen.get(key)||0)+1
+      seen.set(key,n)
+      if(n>1)s.name+=' '+n
+    })
+    return {classId,code,name,goal,demo,students:classId===lessonId?students.filter(present):students,...focus?{focus}:{}}
+  }
+  function display(open=false,focus){
+    try{
+      const sent=onDisplay?.(publicClass(cls,focus),open)
+      if(open){
+        const blocked=sent===false
+        status(blocked?'Allow pop-ups for this site, then choose Project again.':'Student display opened. Move that window to the projector.',blocked)
+      }
+      return sent
+    }
+    catch{status('Could not update the student display. Try Project again.',true)}
   }
   function castle(id,focus){
     return work(async()=>{
       try{
         const c=(await fetchData(id)).cls
-        const {classId,code,name,goal,screen}=c
         status()
-        const students=c.students.filter(active).map(safeStudent)
-        const names=globalThis.PointsCore?.shortNames?.(students.map(s=>s.name))
-        students.forEach((s,i)=>{s.name=names?.[i]||s.name.split(' ')[0]})
-        const seen=new Map()
-        for(const s of students){
-          const key=s.name.toLowerCase(),n=(seen.get(key)||0)+1
-          seen.set(key,n)
-          if(n>1)s.name+=' '+n
-        }
-        await openCastle({classId,code,name,goal,students,focus})
+        const snapshot=publicClass(c,focus)
+        if(cls?.classId===id){cls=c;board()}
+        await openCastle(snapshot)
       }catch{status('Could not open the castle. Try refreshing your classes.',true)}
     },'Opening the castle…')
   }
   function classes(mode){
     const adding=mode==='add-students',list=data.classes
     const tools={
-      logout,addClass,adding,
+      logout:leave,addClass,adding,onPlay,
       refresh:()=>load(),
       open:c=>load(c.classId,adding?'add-students':null),
       castle:c=>castle(c.classId),
@@ -171,7 +214,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   }
   function addStudents(){
     const names=Object.assign(node('textarea','field'),{required:true,rows:6,placeholder:'One display name per line',autocomplete:'off'})
-    form('Add students',[text(cls.code+' · '+count(pupils().length)+' already enrolled. Existing students keep their points and PINs.'),
+    form('Add students',[text(cls.code+' · '+count(pupils().length)+' already enrolled.'+(demo?'':' Existing students keep their points and PINs.')),
       field('New students only',names)],'Save students',()=>{
       const list=names.value.split(/\r?\n/).map(n=>n.trim().replace(/\s+/g,' ')).filter(Boolean)
       if(!list.length||list.some(n=>n.length>24||/[<>\x00-\x1f]/.test(n)))return status('Enter one name per line, up to 24 characters without angle brackets.',true)
@@ -228,24 +271,151 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       })
     })
   }
-  function board(message){
+  function record(batchId,summary,students,focus){
+    const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+    history.unshift({classId:cls.classId,batchId,summary,time,focus,names:students.map(s=>s.name)})
+  }
+  function activity(){
+    const list=history.map(entry=>{
+      const body=box('details',node('strong','',entry.summary),text(entry.time+(entry.names.length>1?' · '+entry.names.join(', '):'')))
+      const action=entry.state?text(entry.state):btn('Undo',()=>undo(entry))
+      return box('entry',body,action)
+    })
+    modal('Lesson activity',text('Awards and wishes from this board visit. Leaving the class clears this list.'),
+      ...(list.length?list:[text('No awards or wishes yet.')]))
+  }
+  function attendance(){
+    const next=new Set(absent)
+    const students=pupils()
+    const total=text('')
+    const recount=()=>{total.textContent=students.filter(s=>!next.has(s.studentId)).length+' of '+students.length+' present'}
+    recount()
+    const list=box('choices',...students.map(s=>{
+      const check=input({type:'checkbox',checked:!next.has(s.studentId)})
+      check.onchange=()=>{
+        if(check.checked)next.delete(s.studentId)
+        else next.add(s.studentId)
+        recount()
+      }
+      return node('label','check',check,s.name)
+    }))
+    modal('Who’s here?',text('Uncheck absent students. Only those present can be picked, projected or awarded. Resets when you leave this class.'),
+      list,row(total,btn('Apply',()=>{
+        absent.clear()
+        for(const id of next){absent.add(id);picked.delete(id)}
+        close()
+        board(total.textContent)
+      },'primary')))
+  }
+  function pick(){
+    const all=here()
+    if(!all.length)return
+    let pool=all.filter(s=>!called.has(s.studentId))
+    if(!pool.length){called.clear();pool=all}
+    const student=pool[Math.floor(Math.random()*pool.length)]
+    called.add(student.studentId)
+    selectedCard=student.studentId
+    const left=pool.length-1
+    board(student.name+'’s turn')
+    award([student],left?'Picked at random · '+left+' left in this round':'Everyone has had a turn. The next pick starts a new round.')
+  }
+  function clockText(){
+    if(deadline)clock=Math.max(0,deadline-Date.now())
+    const seconds=Math.ceil(clock/1000)
+    return seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Time’s up'
+  }
+  function drawClock(){
+    if(!root.contains(shell)){clearInterval(tick);return}
+    const label=clockText()
+    if(clockButton)clockButton.textContent=clock||deadline?'Timer · '+label:'Timer'
+    const live=dialog.querySelector('.tb-clock')
+    if(live)live.textContent=label
+    if(deadline&&!clock){
+      clearInterval(tick)
+      deadline=0
+      clockButton?.classList.add('tb-done')
+      if(live)timer(true)
+      else if(!busy&&!notice.classList.contains('tb-error'))notice.textContent='Time’s up'
+    }
+  }
+  function timer(done=false){
+    function start(ms){
+      if(notice.textContent==='Time’s up')notice.textContent=''
+      clearInterval(tick)
+      clock=ms
+      deadline=Date.now()+ms
+      clockButton.classList.remove('tb-done')
+      close()
+      drawClock()
+      tick=setInterval(drawClock,300)
+    }
+    const options=row(...[30,60,120,180,300].map(n=>btn(n<60?n+' sec':n/60+' min',()=>start(n*1000))))
+    const controls=row(btn(deadline?'Pause':'Resume',()=>{
+      if(!deadline)return start(clock)
+      clock=Math.max(0,deadline-Date.now())
+      deadline=0
+      clearInterval(tick)
+      drawClock()
+      timer(!clock)
+    },'primary'),btn('Reset',()=>{
+      clearInterval(tick)
+      clock=deadline=0
+      clockButton.classList.remove('tb-done')
+      drawClock()
+      timer()
+    }))
+    modal('Lesson timer',...(clock||done?[node('strong','clock',clockText())]:[]),...(clock?[controls]:[]),text('Start a countdown'),options)
+  }
+  function milestone(s){
+    const {EGG_MARK,MARKS,COMPANIONS}=globalThis.PointsCore.SPARKADE
+    const pet=s.companion
+    if(!pet)return s.balance>=EGG_MARK?'Choose an egg':(EGG_MARK-s.balance)+' ✦ to an egg'
+    if(pet.state==='egg')return 'Ready to hatch'
+    const kind=COMPANIONS.find(k=>k.id===pet.species)
+    const next=MARKS[pet.stage]
+    if(!next)return kind?.stages?.[pet.stage-1]||'Stage '+pet.stage
+    return pet.growsTonight||s.balance>=next?'Grows tonight':(next-s.balance)+' ✦ to stage '+(+pet.stage+1)
+  }
+  function board(message,focus){
     if(message!==undefined)status(message)
-    const {classId,code,goal:g}=cls,students=pupils()
-    const header=row(node('h1','',code),text(count(students.length)),btn('Add students',addStudents),btn('Open castle',()=>castle(classId),'gold'))
-    const actions=row(btn('Private access',access,'quiet'),btn('Refresh',()=>load(classId),'quiet'))
+    display(false,focus)
+    const {classId,code,goal:g}=cls,students=pupils(),total=here().length
+    const header=box('heading',node('h1','',code))
+    if(onPlay)header.append(btn('Play game',()=>onPlay(),'primary'))
+    header.append(btn('Open castle',()=>castle(classId),'gold'))
+    if(onDisplay)header.append(btn('Project',()=>display(true)))
+    main.replaceChildren(header)
+    const actions=row(btn('Add students',addStudents),btn('Refresh',()=>load(classId),'quiet'))
+    if(!demo)actions.append(btn('Private access',access,'quiet'))
+    if(!students.length){
+      main.append(box('empty',node('h2','','Your first students'),text('Add one display name per line to start giving Sparkles.'),actions))
+      return
+    }
     if(g){
       const bar=Object.assign(node('progress','progress'),{max:g.target,value:Math.max(0,g.progress)})
       bar.setAttribute('aria-label',g.name)
-      main.replaceChildren(header,box('goal',node('strong','',g.name),bar,g.progress+' / '+g.target,btn('New goal',newGoal,'quiet')))
-    }else main.replaceChildren(header)
-    if(!students.length){main.append(box('empty','Add students to start giving points.'),actions);return}
-    const group=btn('Give points ('+picked.size+')',()=>award(students.filter(s=>picked.has(s.studentId))),'gold')
+      const left=Math.max(0,g.target-g.progress)
+      main.append(box('goal',node('strong','',g.name),bar,g.progress+' / '+g.target,
+        node('span','gap',left?left+' to go':'Goal reached!'),btn('New goal',newGoal,'quiet')))
+    }else main.append(box('goal',node('strong','','Choose a reward for the class'),btn('Set goal',newGoal)))
+    const group=btn('Give points ('+picked.size+')',()=>award(here().filter(s=>picked.has(s.studentId))),'primary')
     group.disabled=!picked.size
-    const tools=row(text(multi?'Choose students':'Tap a student to give points'),
-      btn(multi?'Cancel':'Choose several',()=>{multi=!multi;picked.clear();board()}),multi?group:btn('Whole class',()=>award(students)))
-    if(last)tools.append(btn('Undo',undo,'gold'))
-    if(last?.focus)tools.append(btn('Show in castle',()=>castle(classId,last.focus)))
-
+    const everyone=btn('Whole class ('+total+')',()=>award(here()),'primary')
+    const picker=btn('Pick someone',pick)
+    picker.disabled=everyone.disabled=!total
+    clockButton=btn('Timer',()=>timer())
+    drawClock()
+    const tools=box('toolbar',btn(total+'/'+students.length+' present',attendance),
+      ...(multi?[group]:[everyone,picker]),btn(multi?'Cancel':'Choose several',()=>{multi=!multi;picked.clear();board()}),
+      clockButton,btn('Activity'+(history.length?' ('+history.length+')':''),activity,'quiet'))
+    const last=history.find(entry=>!entry.state)
+    const feedback=box('feedback',text(multi?'Choose students to give points together.':last?last.summary:'Tap a student to give Sparkles, edit an avatar or check a pet.'))
+    if(last&&!multi){
+      const undoBtn=btn('Undo',()=>undo(last),'quiet')
+      undoBtn.setAttribute('aria-label','Undo '+last.summary)
+      feedback.append(undoBtn)
+      if(last.focus?.studentId&&!absent.has(last.focus.studentId))feedback.append(btn('Show in castle',()=>castle(classId,last.focus),'quiet'))
+    }
     const grid=box('students',...students.map(s=>{
       const card=btn(portrait(safeStudent(s)),()=>{
         if(!multi)return award([s])
@@ -256,34 +426,45 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         group.disabled=!picked.size
       },'student')
       if(multi)card.setAttribute('aria-pressed',picked.has(s.studentId))
-      card.append(node('strong','',s.name),node('span','points','✦ '+s.points))
+      if(absent.has(s.studentId))card.disabled=true
+      if(selectedCard===s.studentId&&!card.disabled)card.classList.add('tb-called')
+      const wishes=(cls.wishes||[]).filter(w=>w.studentId===s.studentId).length
+      card.append(node('strong','',s.name),node('span','points',s.points+' pts'+(s.balance!==s.points?' · '+s.balance+' ✦':'')),
+        node('span','step',card.disabled?'Absent':milestone(s)))
+      if(wishes&&!card.disabled)card.append(node('span','wish',wishes+(wishes===1?' wish':' wishes')))
+      card.title=s.name+' · '+s.points+' points · '+s.balance+' Sparkles available'
       return card
     }))
-    main.append(tools,grid,actions)
+    main.append(tools,feedback,grid,actions)
   }
-  function update(r,message){
+  function update(r,message,focus){
     if(r.goal)cls.goal=r.goal
     for(const s of cls.students){
       const t=r.totals?.[s.studentId]
-      if(t)Object.assign(s,t,{balance:t.points-(s.spent||0)})
+      if(t){
+        const spent=s.spent??(Number.isFinite(s.balance)?s.points-s.balance:0)
+        Object.assign(s,t,{balance:t.balance??(t.points-spent)})
+      }
     }
     multi=false
     picked.clear()
     close()
-    board(message)
-    shell.scrollTop=0
+    board(message,focus)
   }
-  function award(students){
+  function award(students,prompt=''){
+    if(!students.length)return
     const who=students.length>1?count(students.length):students[0].name
-    const choices=box('choices',...data.behaviours.filter(active).map(b=>btn(
-      row(b.points>0?'✦':'',b.label,node('strong','',signed(b.points))),()=>{
+    const choices=box('choices',...data.behaviours.filter(active).map((b,i)=>btn(
+      row(node('kbd','key',i<9?String(i+1):'✦'),b.label,node('strong','',signed(b.points))),()=>{
         const {classId}=cls,batchId='a'+crypto.randomUUID()
         const entry={batchId,studentIds:students.map(s=>s.studentId),behaviourId:b.behaviourId}
         const send=()=>work(async()=>{
           try{
             const r=await request('Award',{classId,awards:[entry]})
-            last={classId,batchId,focus:b.points>0&&students.length===1?{studentId:students[0].studentId,delta:b.points,label:b.label}:null}
-            update(r,who+' · '+b.label+' '+signed(b.points))
+            const focus=b.points>0?{...(students.length===1?{studentId:students[0].studentId}:{group:who}),delta:b.points,label:b.label}:null
+            const summary=who+' · '+b.label+' '+signed(b.points)+(students.length>1?' each':'')
+            record(batchId,summary,students,focus)
+            update(r,summary,focus)
           }catch{
             if(root.contains(shell))modal('Check your award',text('Could not confirm '+b.label+' for '+who+'. Retrying this award will only count it once.'),
               row(btn('Retry award',send,'gold'),btn('Refresh',()=>load(classId))))
@@ -291,7 +472,13 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         })
         send()
       },b.points<0?'minus':'plus')))
-    modal(who,choices.children.length?choices:text('No active point categories.'))
+    const help=prompt||(students.length>1?students.map(s=>s.name).join(', '):'')
+    modal(who,...(help?[text(help)]:[]),choices.children.length?choices:text('No active point categories.'))
+    dialog.onkeydown=e=>{
+      if(busy||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^[1-9]$/.test(e.key))return
+      const choice=choices.children[Number(e.key)-1]
+      if(choice){e.preventDefault();choice.click()}
+    }
     if(students.length===1){
       const s=students[0],id=cls.classId
       const actions=row(text(s.balance+' Sparkles available'),btn('Pet & wishes',()=>pet(s)),
@@ -304,11 +491,11 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       dialog.insertBefore(actions,dialog.lastChild)
     }
   }
-  function undo(){
-    const {classId,batchId}=last
+  function undo(entry){
+    const {classId,batchId}=entry
     work(async()=>{
       const r=await request('Undo',{classId,batchId})
-      last=null
+      entry.state=r.found?'Undone':'Not found'
       if(batchId.startsWith('g'))await refresh(classId,null,r.found?'Wish restored.':'Refresh complete. Check the wish list.')
       else update(r,r.found?'Award undone.':'Award was not found. Totals refreshed.')
     },'Undoing…')
@@ -317,7 +504,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const {classId}=cls,{studentId,companion:c,balance}=s
     const {COMPANIONS,EGG_MARK}=globalThis.PointsCore.SPARKADE
     const kind=COMPANIONS.find(k=>k.id===c?.species)
-    const parts=[text(balance+' Sparkles available')]
+    const parts=[text(balance+' Sparkles available · '+milestone(s))]
     function give(k,hatch){
       const action=hatch?'Hatch egg':'Give egg'
       modal(action,text(s.name+' · '+k.name),text(hatch?'This egg will hatch now.':'This companion is permanent. The egg is free.'),
@@ -330,19 +517,19 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }
     if(kind)parts.push(c.state==='egg'?btn('Hatch '+kind.name,()=>give(kind,true),'gold'):text(kind.name+' · Stage '+c.stage))
     else if(balance>=EGG_MARK)parts.push(text('Choose an egg together.'),box('choices',...COMPANIONS.map(k=>btn(k.name,()=>give(k,false)))))
-    else parts.push(text('Earn '+(EGG_MARK-balance)+' more Sparkles to choose an egg.'))
+    else parts.push(text('Earn '+(EGG_MARK-balance)+' more Sparkle'+(EGG_MARK-balance===1?'':'s')+' to choose an egg.'))
     const wishes=(cls.wishes||[]).filter(w=>w.studentId===studentId)
     parts.push(node('h3','','Wishes'),...(wishes.length?[]:[text('No wishes waiting.')]))
     for(const w of wishes){
       const item=data.market?.find(it=>it.id===w.itemId)
       if(!item)continue
-      if(balance<w.price){parts.push(text(item.name+' · '+(w.price-balance)+' more Sparkles needed'));continue}
+      if(balance<w.price){parts.push(text(item.name+' · '+(w.price-balance)+' more Sparkle'+(w.price-balance===1?'':'s')+' needed'));continue}
       parts.push(btn(item.name+' · '+w.price+' ✦',()=>{
         const grantId='g'+crypto.randomUUID()
         modal('Grant wish',text('Spend '+w.price+' of '+s.name+'’s Sparkles on '+item.name+'?'),
           btn('Grant wish',()=>work(async()=>{
             await request('Grant',{classId,studentId,itemId:w.itemId,grantId})
-            last={classId,batchId:grantId}
+            record(grantId,s.name+' · '+item.name+' · −'+w.price+' ✦',[s])
             await refresh(classId,null,s.name+' received '+item.name+'.')
           }),'gold'))
       }))
