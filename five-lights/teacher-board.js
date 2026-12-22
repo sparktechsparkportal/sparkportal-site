@@ -1,8 +1,8 @@
 import {lessonTools} from './lesson-tools.js?v=13';
 import {drawPetPortrait} from './cast.js?v=13';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=13';
-import {openShare} from './share.js?v=11';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=14';
+import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
   const el=document.createElement(tag)
@@ -344,7 +344,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }
   }
   function record(batchId,summary,students,focus){
-    const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+    const time=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
     history.unshift({classId:cls.classId,batchId,summary,time,focus,names:students.map(s=>s.name)})
   }
   function activity(){

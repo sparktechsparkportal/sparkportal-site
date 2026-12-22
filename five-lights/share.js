@@ -9,7 +9,7 @@ const button=(txt,fn,cls='button')=>Object.assign(el('button',cls,txt),{type:'bu
 function link(txt,url,cls='button'){
  const a=el('a',cls,txt);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
 }
-function labelFor({code,demo}){return demo?'Practice · 연습':displayCode(code)||'All classes · 모든 반'}
+function labelFor({code,demo}){return demo?'Practice':displayCode(code)||'All classes'}
 function pattern(surface,url,k=24){
  const grid=qrMatrix(url),n=grid.length;
  surface.height=surface.width=(n+10)*k;
@@ -52,17 +52,14 @@ export function renderPoster(root,selection={}){
  const tag=el('p','tag',labelFor(selection)),url=studentUrl(selection);
  pic.append(qr(selection));
  const title=el('h1','title',demo?'Meet Rowan’s pet':'Meet your pet');
- copy.append(logo,tag,title,el('p','sub',demo?'연습용 펫을 만나 봐요':'내 펫을 만나 봐요'));
+ copy.append(logo,tag,title);
  const steps=el('ol','steps');
- for(const [en,ko] of (demo?[
-  ['Scan with your camera','카메라로 QR 코드를 찍어요.'],['Try the sample pet','로그인 없이 연습해요.']
- ]:[
-  ['Scan with your camera','카메라로 QR 코드를 찍어요.'],
-  [code?'Enter the class password':'Enter the class code and password',code?'반 비밀번호를 입력해요.':'반 코드와 반 비밀번호를 입력해요.'],
-  ['Pick your name and enter your PIN','내 이름을 고르고 내 번호 4자리를 입력해요.']
- ])){
-  const li=el('li','step',en);li.append(el('small','ko',ko));steps.append(li)
- }
+ const directions=demo?['Scan with your camera.','Try the sample pet. No sign-in needed.']:[
+  'Scan with your camera.',
+  code?'Enter your class password.':'Enter your class code and password.',
+  'Choose your name and enter your four-digit PIN.'
+ ];
+ for(const instruction of directions)steps.append(el('li','step',instruction));
  const address=el('a','url',url.replace('https://',''));address.href=url;
  copy.append(steps,address);wrap.append(pic,copy);root.replaceChildren(wrap);
  return ()=>wrap.remove()
@@ -79,14 +76,14 @@ export function openShare({code='',codes=[],demo=false,hasPassword=null,count=nu
  const url=el('input','address');url.readOnly=true;url.setAttribute('aria-label','Student link');
  url.onfocus=()=>url.select();
  const open=link('Open student page',studentUrl(selection),'text');
- const poster=link('Print poster','./poster.html','text');
+ const poster=link('Print poster','./poster.html?v=14','text');
  const marked=el('strong','caption');
  const heading=el('h2','h','Student QR');
  header.append(heading,button('Close',()=>finish(),'text'));
  const tools=el('div','actions'),secondary=el('div','actions');
  function change(){
   const target=studentUrl(selection);
-  url.value=target;open.href=target;poster.href='./poster.html'+scanFragment(selection);
+  url.value=target;open.href=target;poster.href='./poster.html?v=14'+scanFragment(selection);
   marked.textContent=labelFor(selection);message.textContent='';
   left.replaceChildren(qr(selection),marked);
   note.textContent=selection.demo?'Practice opens Rowan’s sample pet. No account needed.':

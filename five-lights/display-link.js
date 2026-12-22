@@ -59,7 +59,7 @@ export function displayLink(){
   if(!open&&!next.focus&&JSON.stringify(next)===JSON.stringify(snapshot))return true
   snapshot=next;touch()
   if(!win){
-   try{win=window.open('./display.html?v=13','_blank','popup,width=1280,height=800')}
+   try{win=window.open('./display.html?v=14','_blank','popup,width=1280,height=800')}
    catch{close();return false}
    if(!win){close();return false}
    window.addEventListener('message',receive)

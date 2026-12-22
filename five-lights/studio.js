@@ -50,10 +50,10 @@ export function openStudio(student,{pet=false,demo=false,teacher=false,shared=fa
       pet?'Pet styling lasts for this teacher visit.':'This look is for this visit only. For a school portrait, choose a school haircut and outfit.';
    save.textContent=school?'Save avatar':'Wear for this visit';
   }else if(shared){
-   help.textContent='Shared device · This visit only. 이번에만 입어요.';
+   help.textContent='Shared device · This visit only.';
    save.textContent='Wear for this visit'
   }else{
-   help.textContent=remember.checked?'Only save on your own device. 개인 기기에만 저장하세요.':'This visit only. Your school picture stays the same.';
+   help.textContent=remember.checked?'Only save on your own device.':'This visit only. Your school picture stays the same.';
    save.textContent=remember.checked?'Save on this device':'Wear for this visit'
   }
  }
@@ -128,27 +128,27 @@ export function openStudio(student,{pet=false,demo=false,teacher=false,shared=fa
   options.replaceChildren();options.scrollTop=0;status.textContent='';
   if(pet){
    if(tab===0){
-    choices('head','Headwear · 모자',gearChoices.head,{crop:'pet'});
-    choices('frames','Glasses · 안경',gearChoices.frames)
+    choices('head','Headwear',gearChoices.head,{crop:'pet'});
+    choices('frames','Glasses',gearChoices.frames)
    }else if(tab===1){
-    choices('collar','Pet clothes · 펫 옷',gearChoices.collar,{crop:'pet'})
+    choices('collar','Pet clothes',gearChoices.collar,{crop:'pet'})
    }else{
-    choices('personality','Personality · 성격',gearChoices.personality);
+    choices('personality','Personality',gearChoices.personality);
     options.append(element('p','hint','Watch your pet react. Pick a different mood to try it out.'))
    }
-   if(tab!==2)choices('color','Accessory color · 색',gearChoices.color,{swatches:true});
+   if(tab!==2)choices('color','Accessory color',gearChoices.color,{swatches:true});
   }else if(tab===0){
-   choices('base','Avatar · 캐릭터',[['boy','Boy'],['girl','Girl']]);
-   choices('hair','Hairstyle · 머리',hairNames[draft.base].map((v,i)=>[i,v]),{crop:'hair'});
-   choices('hairColor','Hair color · 머리색',zip(colors.hairColor,names.hairColor),{swatches:true})
+   choices('base','Avatar',[['boy','Boy'],['girl','Girl']]);
+   choices('hair','Hairstyle',hairNames[draft.base].map((v,i)=>[i,v]),{crop:'hair'});
+   choices('hairColor','Hair color',zip(colors.hairColor,names.hairColor),{swatches:true})
   }else if(tab===1){
-   choices('outfit','Outfit · 옷',outfits.map((v,i)=>[i,v]),{crop:'outfit'});
-   choices('jacket','Outfit color · 옷 색',zip(colors.jacket,names.jacket),{swatches:true})
+   choices('outfit','Outfit',outfits.map((v,i)=>[i,v]),{crop:'outfit'});
+   choices('jacket','Outfit color',zip(colors.jacket,names.jacket),{swatches:true})
   }else if(tab===2){
-   choices('pin','Hair accessories · 머리 장식',zip(pinOptions,pinNames),{crop:'detail'});
-   choices('glasses','Glasses · 안경',zip(glassOptions,glassNames),{crop:'detail'})
+   choices('pin','Hair accessories',zip(pinOptions,pinNames),{crop:'detail'});
+   choices('glasses','Glasses',zip(glassOptions,glassNames),{crop:'detail'})
   }else{
-   choices('hat','Sparkles · 반짝이',effects);
+   choices('hat','Sparkles',effects);
    options.append(element('p','hint','Decorative sparkle effects are free. Your points stay the same.'))
   }
   if(personal&&remembered)options.append(button('Erase my saved '+(pet?'pet look':'avatar')+' here',()=>commit(true),'erase'));

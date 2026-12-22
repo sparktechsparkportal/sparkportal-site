@@ -201,15 +201,15 @@ function panel(openedBy){
   d.className='am-panel';d.setAttribute('aria-labelledby','am-title');
   d.innerHTML=`
     <div class="am-head"><h2 id="am-title">Sound &amp; magic</h2><button type="button" aria-label="Close sound settings"></button></div>
-    <h3>Castle music <span lang="ko">배경 음악</span></h3>
+    <h3>Castle music</h3>
     <div class="am-tracks" role="group" aria-label="Castle music">
       <button type="button" data-track="off">Off</button>
       <button type="button" data-track="sun">Sunlit waltz</button>
       <button type="button" data-track="moon">Moon garden</button>
     </div>
-    <label for="am-music">Music <span lang="ko">음악</span><output></output><input type="range" min="0" max="100" id="am-music" data-level="music" aria-label="Music · 음악"></label>
-    <label for="am-fx">Sound effects <span lang="ko">효과음</span><output></output><input type="range" min="0" max="100" id="am-fx" data-level="effects" aria-label="Sound effects · 효과음"></label>
-    <label class="am-stars"><input type="checkbox">Magic sparkles <span lang="ko">반짝임</span></label>
+    <label for="am-music">Music<output></output><input type="range" min="0" max="100" id="am-music" data-level="music" aria-label="Music"></label>
+    <label for="am-fx">Sound effects<output></output><input type="range" min="0" max="100" id="am-fx" data-level="effects" aria-label="Sound effects"></label>
+    <label class="am-stars"><input type="checkbox">Magic sparkles</label>
     <p role="status"></p>
     <div class="am-actions"><button type="button"></button><button type="button">Done</button></div>`;
   const close=d.querySelector('.am-head button'),mute=d.querySelector('.am-actions button');
@@ -258,7 +258,7 @@ class SparkSound extends HTMLElement{
     if(!this.button)return;
     const muted=s.muted||(!s.effects&&(!s.music||s.track==='off'));
     const mode=muted?'muted':s.track==='off'||!s.music?'effect':'music';
-    const label='Sound & magic · 소리 설정'+(muted?' · Muted':'');
+    const label='Sound & magic'+(muted?' · Muted':'');
     this.button.setAttribute('aria-label',label);this.button.title=label;
     this.button.dataset.sound=mode;
     const name=document.createElement('span');name.textContent='Sound';

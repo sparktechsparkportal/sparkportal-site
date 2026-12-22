@@ -1,6 +1,6 @@
 import {drawPetPortrait} from './cast.js?v=13';
-import {openShare} from './share.js?v=11';
-import {openPlay} from './play-launch.js?v=13';
+import {openShare} from './share.js?v=14';
+import {openPlay} from './play-launch.js?v=14';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
 const patterns={CM1:[0,4], CM2:[0,2], CT1:[1,3], CT2:[1,3], CW1:[2,4]};
@@ -137,7 +137,7 @@ function roles(){
  const area=make('div','roles');
  for(const [slug,title,subtitle,pet] of [
   ['teacher','Teacher sign-in','Manage classes, points and pets.',2],
-  ['student','Student sign-in','Meet my pet · 내 펫 만나기',0]
+  ['student','Student sign-in','Meet my pet',0]
  ]){
   const choice=control('role','', '#'+slug),copy=make('span','copy');
   choice.dataset.pet=pet;
@@ -231,7 +231,7 @@ export function dashboard(list,actions){
  }
  draw();
  if(!live){
-  footer.append(control('minor','Castle preview','./castle.html?v=13','castle'));
+  footer.append(control('minor','Castle preview','./castle.html?v=14','castle'));
   if(welcome)footer.append(control('minor','Add a class','#add-class','plus'))
  }
  if(items.length){

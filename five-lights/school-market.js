@@ -168,7 +168,7 @@ export function openMarket(board, run, refresh, onClose) {
     const scroll = shelf.scrollTop;
     shelf.replaceChildren(...(items.length ? items.map(card) : [part('p', 'empty', empty)]));
     shelf.scrollTop = scroll;
-    status.textContent = offline()?'Offline · 인터넷 연결 후 다시 확인해 주세요.':message || (uncertain ? 'Tap Refresh to check your wishes.' :
+    status.textContent = offline()?'You’re offline. Reconnect and try again.':message || (uncertain ? 'Tap Refresh to check your wishes.' :
       !enabled() ? '' : wishes().length >= limit ? notices.full : 'You can wish for up to three things.');
   }
 

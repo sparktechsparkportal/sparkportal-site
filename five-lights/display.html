@@ -2,16 +2,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SPARKADE · Classroom display</title>
 <link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="castle-life.css?v=6">
-<link rel="stylesheet" href="share.css?v=11"><link rel="icon" href="star.svg">
+<link rel="stylesheet" href="share.css?v=14"><link rel="icon" href="star.svg">
 <style>
 .display-rest{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center;background:radial-gradient(ellipse at 50% 15%,#1f4779,#102346 70%);font:700 clamp(1.3rem,3vw,2.3rem)/1.3 var(--body);padding:1rem}
 .display-rest img{width:min(46vw,280px);max-height:15vh;object-fit:contain;background:#fff7df;border-radius:24px;padding:.4em}
 </style>
 </head><body><main id="app"><div class="display-rest"><p>Choose Project on the class board to start the display.</p></div></main>
-<script src="points.js"></script><script type="module">
+<script src="points.js?v=14"></script><script type="module">
 import {showCastle} from './show.js?v=13'
 import {decorateCastle} from './castle-life.js?v=5'
-import {renderPoster} from './share.js?v=11'
+import {renderPoster} from './share.js?v=14'
 const root=document.getElementById('app'),desk=window.opener
 let stop,visible=false,lastAction=Date.now(),lastContact=Date.now(),timer
 const touch=()=>{lastAction=Date.now()}

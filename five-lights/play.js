@@ -332,7 +332,7 @@ const embedded=window.parent!==window;
 get('leave').textContent=embedded?'Close activities':'My classes';
 get('leave').onclick=()=>guard(()=>{
  if(embedded)window.parent.postMessage({type:'sparkade:close-play'},location.origin);
- else location.href='./?v=13#classes'
+ else location.href='./?v=14#classes'
 },get('leave').textContent);
 function countdown(seconds){
  const timer=el('div',undefined,'timer'),readout=el('strong');

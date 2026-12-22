@@ -35,7 +35,6 @@ dialog.am-panel[open]{display:grid;gap:14px}
 .am-panel .am-head{justify-content:space-between;flex-wrap:nowrap}
 .am-panel h2{font:700 clamp(21px,5vw,27px)/1.16 var(--heading,Nunito),serif;color:var(--am-gold);letter-spacing:-.015em}
 .am-panel h3{font:inherit;color:inherit;margin-top:1px}
-.am-panel [lang=ko]{font:600 14px/1.4 system-ui,sans-serif;color:#c4d9fa}
 .am-panel button{display:inline-flex;justify-content:center;align-items:center;font:inherit;border-radius:14px;padding:7px 9px;min-height:44px;color:var(--am-ice);border:1px solid #adcaf779;background:#09214b9e;box-shadow:inset 0 1px 1px #ffffff0d}
 .am-panel .am-head button{width:44px;flex:none;border-radius:50%}
 .am-panel button:hover{filter:brightness(1.16)}

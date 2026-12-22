@@ -31,11 +31,11 @@ var PointsCore = (function () {
   var CURRENCY = { one: 'Sparkle', many: 'Sparkles' };
   // Names a teacher can tap when making a new button.
   var IDEAS = { plus: [['Great answer', '⭐'], ['Helping others', '🤝'], ['Hard work', '💪'], ['Homework done', '📚'], ['Speaking English', '🗣️'], ['Teamwork', '🙌'], ['Great reading', '📖'], ['Perfect score', '🏆'], ['Kind words', '❤️'], ['Tidy desk', '🧹'], ['Creative idea', '💡'], ['Listening well', '👂']],
-    minus: [['Speaking Korean', '💬'], ['Off task', '💤'], ['No homework', '📭'], ['Late', '⏰'], ['Phone out', '📵'], ['Too noisy', '🔇'], ['Unkind words', '🙊'], ['Running inside', '🏃']] };
+    minus: [['English-only reminder', '💬'], ['Off task', '💤'], ['No homework', '📭'], ['Late', '⏰'], ['Phone out', '📵'], ['Too noisy', '🔇'], ['Unkind words', '🙊'], ['Running inside', '🏃']] };
   var DEFAULT_BEHAVIOURS = [
     ['Great answer', 1, '⭐'], ['Helping others', 1, '🤝'], ['Hard work', 1, '💪'], ['Homework done', 1, '📚'],
     ['Speaking English', 1, '🗣️'], ['Teamwork', 1, '🙌'], ['Great reading', 1, '📖'], ['Perfect score', 2, '🏆'],
-    ['Speaking Korean', -1, '💬'], ['Off task', -1, '💤'], ['No homework', -1, '📭'], ['Late', -1, '⏰']
+    ['English-only reminder', -1, '💬'], ['Off task', -1, '💤'], ['No homework', -1, '📭'], ['Late', -1, '⏰']
   ];
 
   function levelFor(peak) {

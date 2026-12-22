@@ -74,20 +74,20 @@ function joinAddress(code) {
   return school + joinPath + (code ? '#' + encodeURIComponent(code) : '');
 }
 const studentHelp = {
-  paused:'Too many tries. Ask your teacher for help. 잠시 기다린 후 선생님께 말씀드려요.',
-  link:'Ask for a new class link. 선생님께 새 링크를 받아요.',
-  gone:'Ask your teacher to check your name. 선생님께 이름을 확인해 달라고 해요.',
-  nopassword:'Ask your teacher for a class password. 선생님께 반 비밀번호를 받아요.',
-  setup:'Ask your teacher to check sign-in. 선생님께 로그인을 확인해 달라고 해요.',
-  empty:'Your class list is empty. 선생님께 이름을 등록해 달라고 해요.',
-  signin:'Check your name and PIN. 이름과 내 번호를 확인해요.',
-  offline:'Connect to Wi-Fi and try again. 인터넷 연결 후 다시 해 봐요.',
-  busy:'The school is busy. 잠시 후 다시 해 봐요.',
-  code:'Check your class code. 반 코드를 확인해요.',
-  pin:'Enter four digits. 숫자 네 자리를 입력해요.',
-  missing:'Choose your name. 내 이름을 골라요.',
-  pass:'Enter the class password. 반 비밀번호를 입력해요.',
-  unknown:'Could not connect. Check Wi-Fi and try again. 인터넷 연결을 확인하고 다시 해 봐요.'
+  paused:'Too many tries. Ask your teacher for help.',
+  link:'Ask for a new class link.',
+  gone:'Ask your teacher to check your name.',
+  nopassword:'Ask your teacher for a class password.',
+  setup:'Ask your teacher to check sign-in.',
+  empty:'Your class list is empty. Ask your teacher to add you.',
+  signin:'Check your name and PIN.',
+  offline:'Connect to Wi-Fi and try again.',
+  busy:'The school is busy. Try again in a moment.',
+  code:'Check your class code.',
+  pin:'Enter four digits.',
+  missing:'Choose your name.',
+  pass:'Enter the class password.',
+  unknown:'Could not connect. Check Wi-Fi and try again.'
 };
 function shortOptions(roster){
   const base = roster.map(({name},i)=>{
@@ -121,7 +121,7 @@ function gate(root, teacher, selected='') {
     card.classList.add('studentGate');
     stage.before(status);
     if(joined)card.querySelector('.back').remove();
-    else card.querySelector('.back').textContent='My classes · 반 목록';
+    else card.querySelector('.back').textContent='My classes';
   }
   let active = true, pending = false, ownerSession = '', pupilSession = '';
   function show(title, note, html) {
@@ -193,7 +193,7 @@ function gate(root, teacher, selected='') {
     const controls = stage.querySelectorAll('button,select,input');
     controls.forEach(control => control.disabled = true);
     stage.setAttribute('aria-busy','true');
-    status.textContent = teacher ? 'Checking…' : 'One moment… 확인 중이에요.';
+    status.textContent = teacher ? 'Checking…' : 'One moment…';
     try {
       await work();
     } catch (error) {
@@ -219,13 +219,13 @@ function gate(root, teacher, selected='') {
   window.addEventListener('pagehide', pageHide);
   if (location.origin !== school) {
     if (!teacher) {
-      show('Meet my pet', 'Open SPARKADE · 스파케이드에서 만나요.', '<a class="enter">Continue · 계속하기</a>');
+      show('Meet my pet', 'Open SPARKADE to visit your pet.', '<a class="enter">Continue</a>');
       stage.querySelector('a').href=joinAddress(scan);
       return {dispose};
     }
     const hash = selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
     show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
-      '<a class="enter" href="' + school + '/five-lights/?v=11' + hash + '">Continue to SPARKADE</a>');
+      '<a class="enter" href="' + school + '/five-lights/?v=14' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
   }
   return {show, stage, call, submit, attempt, logout, dispose, check, revoke,
@@ -244,7 +244,7 @@ function loadGoogle() {
   if (!googleLoaded) googleLoaded = new Promise((resolve, reject) => {
     const script = document.createElement('script');
     const timer = setTimeout(() => reject(failure('google')), 15000);
-    script.src = 'https://accounts.google.com/gsi/client';
+    script.src = 'https://accounts.google.com/gsi/client?hl=en';
     script.async = true;
     script.onload = () => {
       clearTimeout(timer);
@@ -296,7 +296,7 @@ export function signInTeacher(root, onReady, selected='') {
     ui.check();
     id.initialize({client_id: clientId, ux_mode: 'popup', auto_select: false, callback: googleResponse});
     holder.replaceChildren();
-    id.renderButton(holder, {theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 240});
+    id.renderButton(holder, {locale: 'en', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 240});
   }).catch(() => {
     googleLoaded=null;holder.textContent=messages.google;
     const again=document.createElement('button');again.className='enter';again.textContent='Retry sign-in';again.onclick=()=>location.reload();holder.append(again)
@@ -325,7 +325,7 @@ export function signInStudent(root, onReady, selectedCode='') {
   if (!ui.show) return ui.dispose;
   const {show, stage, call, submit, logout, attempt} = ui;
   function steps(index) {
-    return '<ol class="joinSteps" aria-label="Sign-in steps">'+['Class · 반','PIN · 내 번호','Pet · 펫'].map((label,i)=>
+    return '<ol class="joinSteps" aria-label="Sign-in steps">'+['Class','PIN','Pet'].map((label,i)=>
       '<li'+(i===index?' aria-current="step"':'')+'>'+label+'</li>').join('')+'</ol>';
   }
   function changeClass(){
@@ -336,17 +336,17 @@ export function signInStudent(root, onReady, selectedCode='') {
   function classroom(byLink = false, prefill='') {
     ui.setPupil('');
     const code=publicClass(prefill);
-    const intro = byLink ? 'Paste the link from your teacher. 선생님이 주신 링크를 붙여 넣어요.' :
-      code ? 'Meet my pet · 내 펫 만나기' : 'Use your class code. 반 코드를 입력해요.';
-    show(code||'Meet my pet · 내 펫 만나기',intro,
+    const intro = byLink ? 'Paste the link from your teacher.' :
+      code ? 'Enter your class password.' : 'Enter your class code and password.';
+    show(code||'Meet my pet',intro,
       steps(0)+'<form autocomplete="off" novalidate>' + (byLink
-        ? '<label>Private class link · 반 링크<input name="link" type="password" required autocomplete="off" autocorrect="off" spellcheck="false"></label>'
-        : (code?'':'<label>Class code · 반 코드<input name="code" maxlength="16" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>') +
-          '<label>Class password · 반 비밀번호<input name="password" type="password" maxlength="24" required autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off"></label>') +
-      '<button class="enter">Find my class · 우리 반 찾기</button></form>' +
-      '<button type="button" class="other">' + (code ? 'Change class · 다른 반' : byLink ? 'Use a class code · 반 코드로 입장' : 'Use a private link · 반 링크로 입장') + '</button>' +
-      '<details><summary>Need help? · 도움이 필요해요</summary>' +
-      '<p>Ask your teacher for the class password. 선생님께 반 비밀번호를 물어봐요. Keep your own PIN secret. 내 번호는 비밀이에요.</p></details>');
+        ? '<label>Private class link<input name="link" type="password" required autocomplete="off" autocorrect="off" spellcheck="false"></label>'
+        : (code?'':'<label>Class code<input name="code" maxlength="16" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>') +
+          '<label>Class password<input name="password" type="password" maxlength="24" required autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off"></label>') +
+      '<button class="enter">Find my class</button></form>' +
+      '<button type="button" class="other">' + (code ? 'Change class' : byLink ? 'Use a class code' : 'Use a private link') + '</button>' +
+      '<details><summary>Need help?</summary>' +
+      '<p>Ask your teacher for the class password. Keep your own PIN secret.</p></details>');
     stage.querySelector('.other').onclick = code ? changeClass : () => classroom(!byLink);
     submit(async values => {
       let key, result;
@@ -367,17 +367,17 @@ export function signInStudent(root, onReady, selectedCode='') {
       if (!Array.isArray(result.students)||!result.students.length) throw failure('empty');
       if(!byLink)ui.changeCode(selected);
       chooseStudent(key, result, selected);
-    }, 'Check your class and password. 반과 비밀번호를 확인해요.');
+    }, 'Check your class code and password.');
   }
   function chooseStudent(key, roster, selected) {
-    show(selected||roster.className||'My class', 'Choose your name. 내 이름을 골라요.',
-      steps(1)+'<form autocomplete="off" novalidate><label>My name · 내 이름<select required name="studentId"><option value="">Choose · 선택하기</option></select></label>' +
-      '<label>My 4-digit PIN · 내 번호 4자리<input required name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" spellcheck="false"></label>' +
-      '<label class="sj-personal"><input type="checkbox" name="personal" autocomplete="off">My own device · 내 기기에서만 스타일 기억하기</label>' +
-      '<button class="enter">See my pet · 내 펫 보기</button></form>' +
-      '<button type="button" class="other">Change class · 다른 반</button>' +
-      '<details><summary>Forgot your PIN? · 번호를 잊었어요</summary>' +
-      '<p>Missing name or same name? Ask your teacher privately. 이름이나 번호가 헷갈리면 선생님께 따로 물어봐요. Keep your PIN secret. 내 번호는 비밀이에요.</p></details>');
+    show(selected||roster.className||'My class', 'Choose your name.',
+      steps(1)+'<form autocomplete="off" novalidate><label>My name<select required name="studentId"><option value="">Choose</option></select></label>' +
+      '<label>My 4-digit PIN<input required name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" spellcheck="false"></label>' +
+      '<label class="sj-personal"><input type="checkbox" name="personal" autocomplete="off">This is my own device. Remember my style here.</label>' +
+      '<button class="enter">See my pet</button></form>' +
+      '<button type="button" class="other">Change class</button>' +
+      '<details><summary>Forgot your PIN?</summary>' +
+      '<p>Can’t find your name, or see it twice? Ask your teacher privately. Keep your PIN secret.</p></details>');
     const picker = stage.querySelector('select'), field=stage.querySelector('[name=pin]');
     const display=shortOptions(roster.students);
     roster.students.forEach(({studentId},i)=>picker.add(new Option(display[i], studentId)));
@@ -391,17 +391,17 @@ export function signInStudent(root, onReady, selectedCode='') {
       personal=deviceChoice==='on';
       ui.setPupil(result.session);
       await loadPet(studentId);
-    }, 'Check your name and PIN. 이름과 내 번호를 확인해요.');
+    }, 'Check your name and PIN.');
   }
   async function loadPet(studentId){
-    show('My pet · 내 펫','Opening your castle… 성으로 들어가요.',steps(2));
+    show('My pet','Opening your castle…',steps(2));
     try{
       await openBoard(studentId);
     }catch(err){
       ui.check();
-      show('My pet · 내 펫','Could not load your pet. 다시 해 볼까요?',steps(2)+
-        '<button type="button" class="enter">Try again · 다시 시도</button>' +
-        '<button type="button" class="other">Start over · 처음부터</button>');
+      show('My pet','Could not load your pet.',steps(2)+
+        '<button type="button" class="enter">Try again</button>' +
+        '<button type="button" class="other">Start over</button>');
       stage.querySelector('.enter').onclick=()=>attempt(()=>loadPet(studentId));
       stage.querySelector('.other').onclick=changeClass;
       throw err;
