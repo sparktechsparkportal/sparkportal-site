@@ -431,3 +431,16 @@
  .ld-desk .ld-card .ld-who {flex-direction:column}
  .ld-desk .ld-turn .ld-verdicts button {font-size:13px}
 }
+/* Fit the tools beneath both rows on classroom displays, even at browser zoom. */
+@media(min-width:1101px) and (min-height:791px) and (max-height:972px){
+ .tb-shell:not(.tb-list){--tb-spacing:9px}
+ .tb-main .ld-desk{--space:8px;--h:39px;--art:clamp(111px,calc(32dvh - 139px),172px);--speak-art:clamp(90px,calc(31dvh - 160px),151px)}
+ .ld-desk .ld-right .ld-roster{gap:10px}
+ .ld-desk .ld-card .ld-who{padding-block:6px}
+ .ld-desk .ld-turn.ld-card .ld-student{padding-block:4px}
+ .tb-shell:not(.tb-list) .tb-heading>button{min-height:40px}
+}
+@media(min-width:1101px) and (max-height:740px){
+ .tb-main .ld-desk{--art:clamp(92px,calc(30dvh - 114px),108px)}
+ .tb-main[data-panel=lesson] .tb-rail{padding-block:5px}
+}
