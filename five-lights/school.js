@@ -1,6 +1,6 @@
 import {mountStudent} from './student-visit.js?v=181';
 import {signInTeacher} from './school-access.js?v=18';
-import {mountBoard} from './teacher-board.js?v=182';
+import {mountBoard} from './teacher-board.js?v=19';
 import {openStudio} from './studio.js?v=181';
 import {showCastle,lookFor,sample} from './show.js?v=181';
 import {decorateCastle} from './castle-life.js?v=5';
@@ -8,7 +8,7 @@ import {renderPortrait} from './avatar.js?v=18';
 import {drawPetPortrait} from './cast.js?v=18';
 
 import {displayLink} from './display-link.js?v=181';
-import {openPlay} from './play-launch.js?v=18';
+import {openPlay} from './play-launch.js?v=19';
 import {practiceSession} from './practice.js?v=16';
 
 // Start loading the artwork together. Split expensive first-time portrait

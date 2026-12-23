@@ -180,7 +180,7 @@ export function openSpeakRoom({pupils,save,stats,undo,close,library=[],saveLibra
   function page(name,heading,...tools){
     stage=name;notice();dirty=false
     head.replaceChildren(box('mast',el('span','seal','✦'),box('brand',dots(demo?'SPARKADE · PRACTICE':'SPARKADE · SPEAK'),el('h2','heading',heading))),
-      row(...tools,action('Back to class',leave,'exit')))
+      row(document.createElement('spark-sound'),...tools,action('Back to class',leave,'exit')))
     body.replaceChildren()
     dlg.scrollTop=0
     if(projecting&&!['round','summary','pick'].includes(stage))project({title:'Speaking activity',prompt:'Ready for the next turn?',team:'',round:0,scores:[]})

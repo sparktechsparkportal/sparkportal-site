@@ -1,181 +1,119 @@
-// SPARKADE music box. Two original scores, played by the browser with no audio downloads.
-// All signal paths are opt-in. No note is scheduled before a user gesture.
-const library = {
-  sun: {
-    beat:60/95, stepCount:6,
-    // Six eighth notes per measure. Low harp on the downbeat, answering bells in the upper voice.
-    chords:[
-      [50,57,62,66,69],[45,52,61,64,69],[47,54,62,66,71],[43,50,59,62,69],
-      [40,47,59,64,67],[42,49,57,62,66],[43,50,59,62,67],[45,52,61,64,69],
-      [50,57,62,66,69],[49,57,61,64,69],[47,54,62,66,71],[43,50,59,62,69],
-      [40,47,59,64,67],[45,52,61,64,69],[50,57,62,66,69],[45,52,61,64,69]
-    ],
-    melody:[
-      [74,0,78,81,0,78],[76,0,73,0,69,0],[71,74,78,0,76,74],[71,0,0,0,69,71],
-      [76,0,79,78,0,76],[74,0,69,0,66,0],[67,71,74,0,76,79],[76,0,73,0,0,0],
-      [74,0,78,81,0,86],[85,0,81,0,76,0],[78,81,83,0,81,78],[79,0,74,0,71,0],
-      [76,0,71,74,0,76],[73,76,81,0,79,76],[78,0,74,0,0,0],[0,0,0,0,69,73]
-    ]
-  },
-  moon: {
-    beat:60/64, stepCount:8,
-    chords:[
-      [48,55,60,64,71],[43,50,59,62,69],[45,52,60,64,67],[41,48,57,60,67],
-      [38,45,57,60,65],[40,47,55,59,64],[41,48,57,60,67],[43,50,59,62,67],
-      [45,52,60,64,67],[40,47,55,59,64],[41,48,57,60,67],[48,55,60,64,71],
-      [38,45,57,60,65],[43,50,59,62,69],[48,55,60,64,67],[43,50,59,62,67]
-    ],
-    melody:[
-      [76,0,0,74,0,72,0,0],[71,0,0,0,67,0,0,0],[69,0,72,0,76,0,79,0],[0,0,0,0,0,0,0,0],
-      [77,0,0,76,74,0,0,0],[71,0,0,0,0,67,0,0],[69,0,72,0,0,0,74,0],[0,0,0,0,0,0,0,0],
-      [81,0,0,79,76,0,0,0],[71,0,0,0,0,74,0,0],[72,0,69,0,67,0,65,0],[64,0,0,0,0,0,0,0],
-      [65,0,0,69,72,0,0,0],[74,0,71,0,0,0,67,0],[72,0,0,0,0,0,0,0],[0,0,0,0,0,0,71,74]
-    ]
-  }
-};
-const motifs = {
-  turn:[74], tab:[71,78], style:[78,85], save:[74,78,81], care:[76,79,83],
-  egg:[69,74,78,81], hatch:[62,69,74,78,81,86,90], award:[74,81,86], undo:[69,65],
-  card:[69,76], castle:[62,69,78,81]
-};
-const key='sparkade-sounds-v1';
-const clamp=(value,fallback)=>Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):fallback;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const alive=()=>document.querySelector('spark-sound')&&!document.hidden;
-
+// SPARKADE · Lanterns. All sound comes from recorded, same-origin MP3 files.
+// Start on a real gesture, never in the separate projection window.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const alive=()=>!!document.querySelector('spark-sound')&&!document.hidden
+const clips={turn:'touch',tab:'touch',style:'touch',save:'reward',care:'reward',egg:'arrival',hatch:'arrival',
+ award:'reward',undo:'touch',card:'touch',castle:'arrival',timer:'arrival'}
 function makePlayer(){
-  let stored;
-  try{stored=JSON.parse(localStorage.getItem(key))}catch{}
-  // Music selection belongs to this visit. Only volume, quiet and sparkle preferences persist.
-  const prefs={track:'off',music:clamp(stored?.music,32),effects:clamp(stored?.effects,38),muted:stored?.muted===true,sparkles:stored?.sparkles!==false};
-  let context,master,effects,score,timer,next=0,step=0,playing='',lastEffect=-Infinity,unavailable=false;
-  const waves={};
-  function volume(node,level){
-    node.gain.cancelScheduledValues(context.currentTime);
-    node.gain.setTargetAtTime(level,context.currentTime,.022)
+ const key='sparkade-mix-19'
+ let old
+ try{old=JSON.parse(localStorage.getItem(key)||localStorage.getItem('sparkade-sounds-v1'))}catch{}
+ const level=(n,d)=>Number.isFinite(n)?Math.max(0,Math.min(100,Math.round(n))):d
+ const prefs={music:level(old?.music,28),effects:level(old?.effects,60),muted:old?.muted===true,enabled:old?.enabled!==false,sparkles:old?.sparkles!==false}
+ const cache=new Map(),active=new Set(),notify=new Set()
+ let ctx,score,fx,loop,starting=false,failed='',last=-Infinity,started=false,meter,ticket=0
+ const update=()=>{for(const fn of notify)fn()}
+ function state(){
+  return {...prefs,playing:!!loop&&ctx?.state==='running'&&alive()&&!prefs.muted&&prefs.music>0,
+    loading:starting,error:failed,waiting:!started||ctx?.state!=='running'}
+ }
+ const want=()=>prefs.enabled&&prefs.music>0&&!prefs.muted&&alive()
+ function load(id){
+  if(!cache.has(id)){
+   const file=new URL('./audio-19/'+id+'.mp3',import.meta.url)
+   const task=fetch(file).then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(bytes=>ctx.decodeAudioData(bytes))
+   cache.set(id,task)
+   task.catch(()=>cache.delete(id))
   }
-  function bus(out,level){
-    const v=context.createGain();v.gain.value=level;v.connect(out);return v
+  return cache.get(id)
+ }
+ function stopMusic(){
+  ticket++;starting=false
+  if(loop){loop.stop();loop.disconnect();loop=null}
+ }
+ function suspend(){
+  if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+  for(const node of active){try{node.stop()}catch{}}
+  active.clear();update()
+ }
+ function sync(){
+  if(!ctx)return
+  score.gain.setTargetAtTime(prefs.muted?0:prefs.music/100,ctx.currentTime,.025)
+  fx.gain.setTargetAtTime(prefs.muted?0:prefs.effects/100,ctx.currentTime,.008)
+  if(!want()){
+    if(!prefs.enabled||!prefs.music||prefs.muted)stopMusic()
+    update();return
   }
-  function open(){
-    if(!alive())return false;
-    if(unavailable)return false;
-    if(!context){
-      try{
-        context=new (window.AudioContext||window.webkitAudioContext)();
-        master=bus(context.destination,.75);
-        effects=bus(master,prefs.effects/100);
-        // Distinct envelopes and harmonic mixes for fingerpicked harp, bowed strings and celesta.
-        for(const [name,profile] of Object.entries({harp:[0,1,.24,.09,.015],pad:[0,1,.10,.04],glass:[0,1,.31,.038,.045,0,.023]})){
-          waves[name]=context.createPeriodicWave(new Float32Array(profile.length),Float32Array.from(profile))
-        }
-      }catch{unavailable=true;return false}
-    }
-    if(context.state!=='running')context.resume().catch(()=>{unavailable=true});
-    return !unavailable
-  }
-  function note(target,midi,at,duration,level,voice='glass',pan=0){
-    const osc=context.createOscillator(),env=context.createGain();
-    osc.setPeriodicWave(waves[voice]);
-    osc.frequency.value=440*2**((midi-69)/12);
-    const attack=voice==='pad'?.35:voice==='harp'?.022:.009;
-    env.gain.setValueAtTime(0,at);
-    env.gain.linearRampToValueAtTime(level,at+attack);
-    env.gain.exponentialRampToValueAtTime(.0001,at+duration);
-    env.gain.linearRampToValueAtTime(0,at+duration+.03);
-    osc.connect(env);
-    if(pan&&context.createStereoPanner){
-      const p=context.createStereoPanner();p.pan.value=pan;env.connect(p);p.connect(target)
-    }else env.connect(target);
-    osc.start(at);osc.stop(at+duration+.05)
-  }
-  function schedule(){
-    if(!playing||document.hidden||context.state!=='running')return;
-    const {beat,stepCount,chords,melody}=library[playing],night=playing==='moon';
-    const now=context.currentTime;
-    if(next<now-.1)next=now+.04; // Never dump missed notes after a sleeping tab.
-    while(next<now+.42){
-      const i=step%stepCount,bar=Math.floor(step/stepCount)%chords.length;
-      const chord=chords[bar],lead=melody[bar][i],cycle=Math.floor(step/(stepCount*chords.length));
-      const at=Math.max(next,now+.004);
-      if(i===0){
-        note(score,chord[0],at,beat*3.3,.137,'harp',-.13);
-        if(night||bar%2===0){
-          note(score,chord[1],at,beat*4.6,.051,'pad',-.29);
-          note(score,chord[3],at,beat*4.2,.034,'pad',.28)
-        }
-      }
-      const pick=(night?[1,2,3,4,0,3,2,4]:[0,1,2,3,4,3])[i];
-      if(pick)note(score,chord[pick],at+.008,beat*(night?2.8:1.8),i%2?.058:.072,'harp',i%2?.27:-.26);
-      if(lead)note(score,lead,at,beat*(night?3.7:2.2),i===0?.111:.083,'glass',.09);
-      if(cycle%2&&!lead&&i===stepCount-1)note(score,chord[4]+12,at,beat*2,.03,'glass',-.28);
-      step++;next+=beat/2
-    }
-  }
-  function stop(){
-    if(!playing)return;
-    clearInterval(timer);timer=0;playing='';
-    const old=score;
-    volume(old,0);
-    setTimeout(()=>old.disconnect(),230)
-  }
-  function sync(){
-    if(!context||unavailable)return;
-    volume(master,prefs.muted?0:.75);
-    volume(effects,prefs.effects/100);
-    const wanted=prefs.muted||!prefs.music?'off':prefs.track;
-    if(wanted!==playing){
-      stop();
-      if(wanted!=='off'){
-        playing=wanted;score=bus(master,0);step=0;next=context.currentTime+.05;
-        timer=setInterval(schedule,115);schedule()
-      }
-    }
-    if(playing)volume(score,prefs.music/100)
-  }
-  function change(updates){
-    Object.assign(prefs,updates);
-    const {music,effects,muted,sparkles}=prefs;
-    try{localStorage.setItem(key,JSON.stringify({music,effects,muted,sparkles}))}catch{}
-    if(!muted&&(prefs.track!=='off'||effects))open();
-    sync();refresh()
-  }
-  function chime(name){
-    if(!Object.hasOwn(motifs,name)||!context||unavailable||prefs.muted||!prefs.effects||!alive())return;
-    const now=context.currentTime;
-    if(now-lastEffect<.068)return;
-    lastEffect=now;
-    const major=['award','hatch','egg','castle'].includes(name);
-    motifs[name].forEach((key,i)=>note(effects,key,now+.004+i*(major?.091:.053),major?.91:.43,major?.16:.105,name==='undo'||name==='turn'?'harp':'glass',i%2?.1:-.1))
-  }
-  function suspend(){
-    if(!context)return;
-    clearInterval(timer);timer=0;
-    if(context.state!=='closed')context.suspend().catch(()=>{})
-  }
-  function wake(){
-    if(context&&alive()&&!prefs.muted){
-      open();
-      if(playing&&!timer){timer=setInterval(schedule,115);schedule()}
-    }
-  }
-  document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
-  window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);
-  return {
-    state:()=>({...prefs,unavailable}),chime,change,
-    prime(){if(!prefs.muted&&(prefs.effects||prefs.track!=='off'))open()},
-    detached(){if(!document.querySelector('spark-sound')){stop();prefs.track='off';suspend()}}
-  }
+  if(loop||starting||!started||ctx.state!=='running'){update();return}
+  const own=++ticket
+  starting=true;update()
+  load('lanterns').then(buffer=>{
+   if(own!==ticket)return
+   starting=false
+   if(!want()||ctx.state!=='running'){update();return}
+   const source=ctx.createBufferSource()
+   source.buffer=buffer;source.loop=true;source.connect(score);source.start()
+   loop=source;failed='';update()
+  }).catch(()=>{if(own===ticket){starting=false;failed='Music could not load. Tap Play music to try again.';update()}})
+ }
+ function prime(){
+  if(prefs.muted||!alive()||(!prefs.effects&&!want()))return
+  try{
+   if(!ctx){
+    ctx=new (window.AudioContext||window.webkitAudioContext)()
+    score=ctx.createGain();fx=ctx.createGain()
+    score.gain.value=prefs.music/100;fx.gain.value=prefs.effects/100
+    meter=ctx.createAnalyser();meter.fftSize=512
+    score.connect(meter);fx.connect(meter);meter.connect(ctx.destination)
+    ctx.onstatechange=()=>{if(ctx.state==='running')sync();else update()}
+   }
+   started=true
+   if(ctx.state!=='running')ctx.resume().then(sync,()=>{failed='Playback paused. Tap Play music to resume.';update()})
+   if(prefs.effects)for(const id of ['touch','reward','arrival'])load(id).catch(()=>{})
+   sync()
+  }catch{failed='This browser could not start audio.';update()}
+ }
+ function change(changes){
+  Object.assign(prefs,changes)
+  try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}
+  failed=''
+  if(prefs.muted){stopMusic();suspend()}
+  else {prime();sync()}
+  update()
+ }
+ async function chime(name){
+  const id=clips[name]
+  if(!id||!prefs.effects||prefs.muted||!alive())return false
+  if(!ctx||ctx.state!=='running')prime()
+  if(!ctx)return false
+  const now=performance.now()
+  if(id==='touch'&&now-last<90)return false
+  last=now
+  try{
+   const buffer=await load(id)
+   if(!alive()||prefs.muted||!prefs.effects||(id==='touch'&&performance.now()-now>600))return false
+   if(id!=='touch')for(const node of active)if(node.buffer===buffer)node.stop()
+   const node=ctx.createBufferSource();node.buffer=buffer;node.connect(fx);active.add(node)
+   node.onended=()=>{node.disconnect();active.delete(node)}
+   node.start()
+   return true
+  }catch{failed='Sound effect unavailable. Try Test chime again.';update();return false}
+ }
+ function detached(){if(!alive())suspend()}
+ function wake(){if(started&&alive()&&!prefs.muted)prime()}
+ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake())
+ window.addEventListener('pagehide',suspend)
+ window.addEventListener('pageshow',wake)
+ return {state,prime,change,chime,detached,wake,listen:fn=>{notify.add(fn);return ()=>notify.delete(fn)},
+  signal(data){if(!meter||ctx.state!=='running')return 0;meter.getFloatTimeDomainData(data);let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));return Math.min(1,peak*7)}}
 }
-
-// A same-origin embedded activity uses the teacher's mixer. Opening one cannot stack a second track.
-const channel=Symbol.for('sparkade.ambience.v1');
-let parentPlayer;
+const channel=Symbol.for('sparkade.ambience.v19')
+let parentPlayer
 try{if(parent!==window&&parent.location.origin===location.origin)parentPlayer=parent[channel]}catch{}
-const player=parentPlayer||makePlayer();
-if(!parentPlayer)window[channel]=player;
-
+const player=parentPlayer||makePlayer()
+if(!parentPlayer)window[channel]=player
 const symbols={
+  pause:'M8 5h2v14H8zM15 5h2v14h-2z',
   music:'M8 17V6l12-3v11M8 9l12-3M8 17a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0M20 14a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0',
   effect:'M11 4 6 9H3v6h3l5 5ZM15 9q3 3 0 6M18 5q7 7 0 14',
   muted:'M11 4 6 9H3v6h3l5 5ZM16 9l6 6M16 15l6-6',
@@ -196,77 +134,89 @@ function refresh(){
   document.documentElement.dataset.sparkles=state.sparkles?'on':'off';
   document.querySelectorAll('spark-sound').forEach(el=>el.refresh?.(state))
 }
+function playMusic(){
+ const s=player.state()
+ if(s.playing||s.loading)player.change({enabled:false})
+ else player.change({muted:false,enabled:true,music:s.music||28})
+}
 function panel(openedBy){
-  const d=document.createElement('dialog');
-  d.className='am-panel';d.setAttribute('aria-labelledby','am-title');
-  d.innerHTML=`
-    <div class="am-head"><h2 id="am-title">Sound &amp; magic</h2><button type="button" aria-label="Close sound settings"></button></div>
-    <h3>Castle music</h3>
-    <div class="am-tracks" role="group" aria-label="Castle music">
-      <button type="button" data-track="off">Off</button>
-      <button type="button" data-track="sun">Sunlit waltz</button>
-      <button type="button" data-track="moon">Moon garden</button>
-    </div>
-    <label for="am-music">Music<output></output><input type="range" min="0" max="100" id="am-music" data-level="music" aria-label="Music"></label>
-    <label for="am-fx">Sound effects<output></output><input type="range" min="0" max="100" id="am-fx" data-level="effects" aria-label="Sound effects"></label>
-    <label class="am-stars"><input type="checkbox">Magic sparkles</label>
-    <p role="status"></p>
-    <div class="am-actions"><button type="button"></button><button type="button">Done</button></div>`;
-  const close=d.querySelector('.am-head button'),mute=d.querySelector('.am-actions button');
-  const stars=d.querySelector('[type="checkbox"]');
-  const levels=d.querySelectorAll('[data-level]'),tracks=d.querySelectorAll('[data-track]');
-  const note=d.querySelector('[role="status"]');
-  function update(changes){
-    if(changes)player.change(changes);
-    const s=player.state();refresh();
-    for(const button of tracks)button.setAttribute('aria-pressed',String(button.dataset.track===s.track));
-    for(const input of levels){
-      input.value=String(s[input.dataset.level]);
-      input.previousElementSibling.textContent=input.value+'%';
-      input.setAttribute('aria-valuetext',input.value+' percent')
-    }
-    stars.checked=s.sparkles&&!reduced.matches;stars.disabled=reduced.matches;
-    mute.textContent=s.muted?'Restore sound':'Mute all';
-    note.textContent=s.unavailable?'Audio is unavailable in this browser.':s.muted?'All sound is muted.':reduced.matches?'Reduced motion is on.':s.track==='off'?'Choose a tune to start the music.':'Music plays for this visit.'
-  }
-  for(const b of tracks){
-    const track=b.dataset.track;
-    b.prepend(icon(track));b.onclick=()=>update(track==='off'?{track}:{track,muted:false,music:player.state().music||32})
-  }
+ const d=document.createElement('dialog')
+ d.className='am-panel';d.setAttribute('aria-labelledby','am-title')
+ d.innerHTML=`
+ <div class="am-head"><h2 id="am-title">Sound &amp; magic</h2><button type="button" aria-label="Close sound settings"></button></div>
+ <div class="am-piece"><strong>Castle lanterns</strong><meter min="0" max="1" value="0" aria-label="Audio output"></meter></div>
+ <div class="am-tracks"><button type="button" class="am-play"></button><button type="button" class="am-test">Test chime</button></div>
+ <label for="am-music">Music<output></output><input type="range" min="0" max="100" id="am-music" data-level="music" aria-label="Music"></label>
+ <label for="am-fx">Sound effects<output></output><input type="range" min="0" max="100" id="am-fx" data-level="effects" aria-label="Sound effects"></label>
+ <label class="am-stars"><input type="checkbox">Magic sparkles</label>
+ <p role="status"></p>
+ <div class="am-actions"><button type="button"></button><button type="button">Done</button></div>`
+ const $=q=>d.querySelector(q),play=$('.am-play'),test=$('.am-test'),close=$('.am-head button'),mute=$('.am-actions button'),stars=$('[type="checkbox"]')
+ const levels=d.querySelectorAll('[data-level]'),note=$('[role="status"]'),meter=$('meter')
+ function update(){
+  const s=player.state()
   for(const input of levels){
-    const k=input.dataset.level;
-    input.oninput=()=>update({[k]:Number(input.value),muted:false});
-    if(k==='effects')input.onchange=()=>player.chime('style')
+   const val=s[input.dataset.level]
+   input.value=String(val);input.previousElementSibling.textContent=val+'%'
+   input.setAttribute('aria-valuetext',val+' percent')
   }
-  mute.onclick=()=>update({muted:!player.state().muted});
-  stars.onchange=()=>{update({sparkles:stars.checked});if(stars.checked)spray('style',stars)};
-  close.append(icon('close'));close.onclick=d.querySelector('.am-actions button:last-child').onclick=()=>d.close();
-  d.onclose=()=>{d.remove();if(openedBy.isConnected)openedBy.focus({preventScroll:true})};
-  document.body.append(d);update();d.showModal()
+  play.setAttribute('aria-pressed',String(!!s.playing))
+  play.textContent=s.loading?'Loading…':s.playing?'Pause music':'Play music'
+  stars.checked=s.sparkles&&!reduced.matches;stars.disabled=reduced.matches
+  mute.textContent=s.muted?'Restore sound':'Mute all'
+  note.textContent=s.error||(s.muted?'All sound is muted.':s.loading?'Loading castle music…':s.playing?'Castle music is playing.':!s.effects?'Music and effects are off.':'Effects are on. Play music to hear the castle theme.')
+ }
+ mute.onclick=()=>player.change({muted:!player.state().muted})
+ stars.onchange=()=>{player.change({sparkles:stars.checked});if(stars.checked)spray('style',stars)}
+ play.onclick=playMusic
+ test.onclick=()=>{player.change({muted:false,effects:player.state().effects||60});player.chime('award')}
+ for(const input of levels){
+  const k=input.dataset.level
+  input.oninput=()=>player.change({[k]:Number(input.value),muted:false,...k==='music'?{enabled:Number(input.value)>0}:{}})
+  if(k==='effects')input.onchange=()=>player.chime('award')
+ }
+ close.append(icon('close'));close.onclick=$('.am-actions button:last-child').onclick=()=>d.close()
+ const release=player.listen(update),data=new Float32Array(512)
+ const timer=setInterval(()=>meter.value=player.signal(data),100)
+ d.onclose=()=>{clearInterval(timer);release();d.remove();if(openedBy.isConnected)openedBy.focus({preventScroll:true})}
+ document.body.append(d);update();d.showModal()
 }
 class SparkSound extends HTMLElement{
-  connectedCallback(){
-    if(!this.button){
-      const b=document.createElement('button');
-      b.type='button';b.className='am-trigger';b.setAttribute('aria-haspopup','dialog');
-      b.onclick=()=>panel(b);this.button=b;this.append(b)
-    }
-    this.refresh(player.state())
+ connectedCallback(){
+  if(!this.controls){
+   const music=document.createElement('button'),settings=document.createElement('button')
+   music.type=settings.type='button'
+   music.className='am-trigger am-track-action'
+   settings.className='am-trigger am-options'
+   settings.setAttribute('aria-haspopup','dialog')
+   settings.setAttribute('aria-label','Sound & magic')
+   settings.onclick=()=>{player.prime();panel(settings)}
+   music.onclick=playMusic
+   this.controls={music,settings};this.append(music,settings)
   }
-  disconnectedCallback(){if(!parentPlayer)queueMicrotask(player.detached)}
-  refresh(s){
-    if(!this.button)return;
-    const muted=s.muted||(!s.effects&&(!s.music||s.track==='off'));
-    const mode=muted?'muted':s.track==='off'||!s.music?'effect':'music';
-    const label='Sound & magic'+(muted?' · Muted':'');
-    this.button.setAttribute('aria-label',label);this.button.title=label;
-    this.button.dataset.sound=mode;
-    const name=document.createElement('span');name.textContent='Sound';
-    this.button.replaceChildren(icon(mode),name)
-  }
+  this.unsubscribe=player.listen(()=>this.refresh(player.state()))
+  this.refresh(player.state())
+  queueMicrotask(()=>{if(this.isConnected)player.wake()})
+ }
+ disconnectedCallback(){this.unsubscribe?.();if(!parentPlayer)queueMicrotask(player.detached)}
+ refresh(s){
+  if(!this.controls)return
+  const {music,settings}=this.controls
+  const off=s.muted||(!s.effects&&!s.playing)
+  const label=s.muted?'Unmute music':s.loading?'Loading…':s.playing?'Pause music':'Play music'
+  const status=[label,off,s.playing,s.sparkles,s.error].join('|')
+  if(status===this.status)return
+  this.status=status
+  music.title=label;music.setAttribute('aria-label',label);music.setAttribute('aria-pressed',String(s.playing))
+  music.dataset.sound=s.playing?'music':'effect'
+  const span=document.createElement('span');span.textContent=label
+  music.replaceChildren(icon(s.playing?'pause':'music'),span)
+  settings.title=s.error||(s.muted?'Sound muted · Settings':'Sound, volume and effects')
+  settings.dataset.sound=off?'muted':'effect';settings.replaceChildren(icon(off?'muted':'effect'))
+  document.documentElement.dataset.sparkles=s.sparkles?'on':'off'
+ }
 }
-customElements.define('spark-sound',SparkSound);refresh();
-
+customElements.define('spark-sound',SparkSound);refresh()
 // Screen-space sparkles use only the last button position, never field contents or student data.
 let lastPoint,previous='';
 let lastBurst=0,lastTrigger=-Infinity;
@@ -295,7 +245,7 @@ function spray(kind,target){
   lastBurst=now;setTimeout(()=>holder.remove(),980)
 }
 function trigger(name,target){
-  if(!Object.hasOwn(motifs,name)||!alive())return;
+  if(!Object.hasOwn(clips,name)||!alive())return;
   const now=performance.now();
   if(previous===name&&now-lastTrigger<150)return;
   previous=name;lastTrigger=now;
@@ -304,16 +254,14 @@ function trigger(name,target){
 }
 document.addEventListener('sparkade:effect',e=>trigger(e.detail));
 document.addEventListener('click',e=>{
-  if(!e.isTrusted||!alive())return;
-  const b=e.target.closest?.('button,a');
-  if(!b||b.disabled||b.closest('spark-sound,.am-panel,.schoolGate,.sj-wait'))return;
-  const rect=b.getBoundingClientRect();
-  lastPoint={x:e.detail?e.clientX:rect.left+rect.width/2,y:e.detail?e.clientY:rect.top+rect.height/2,time:performance.now()};
-  player.prime();
-  if(b.matches('.st-pick,.pw-levels button,.aTile'))trigger('style',b);
-  else if(b.matches('.pw-tab,.pw-talk,.st-tab,.sc-time,.cd-activities,.pw-wallet,.cd-open,.cd-castle'))trigger('tab',b);
-  else if(b.matches('.sc-person'))trigger('castle',b);
-  else if(b.matches('.pw-visit-pet'))trigger('care',b);
-  else if(b.matches('.tile,.pick'))trigger('card',b);
-  else if(b.matches('.pw-prev,.pw-next,.sc-prev,.sc-next,.cd-filter'))trigger('turn',b)
-},true);
+ if(!e.isTrusted||!alive())return
+ const b=e.target.closest?.('button,a')
+ if(!b||b.disabled||b.closest('spark-sound,.am-panel,.schoolGate,.sj-wait'))return
+ const rect=b.getBoundingClientRect()
+ lastPoint={x:e.detail?e.clientX:rect.left+rect.width/2,y:e.detail?e.clientY:rect.top+rect.height/2,time:performance.now()}
+ player.prime()
+ if(b.matches('.st-pick,.pw-levels button,.aTile'))trigger('style',b)
+ else if(b.matches('.sc-person,.tb-gold')&&b.closest('.tb-heading,.sc-show'))trigger('castle',b)
+ else if(b.matches('.pw-visit-pet'))trigger('care',b)
+ else trigger('turn',b)
+},true)

@@ -1,7 +1,7 @@
 import {lookFor} from './show.js?v=181'
 // Optional additional evidence for the same speaking turn.
 export function lessonFeatures(ui){
- const {el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say,stage,demo,launch}=ui
+ const {el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say,stage,demo,picture,more,effect}=ui
  const levels=[1,5,10,25,50]
  const level=n=>levels.filter(x=>n>=x).length
  const options=(label,fn,on)=>{const b=btn(label,fn,'mode');b.setAttribute('aria-pressed',String(on));return b}
@@ -17,7 +17,7 @@ export function lessonFeatures(ui){
    const scene={celebrate:true,looks:group.map(lookFor),focus,
     title:honoree?milestone:'Five Lights',prompt:honoree?'Well done, '+honoree.name.trim().split(/\s+/)[0]+'!':'Our class'}
    if(!stage(scene,true))say('Allow the classroom window to show the portrait.',true)
-   else say('The portrait is open. Move only the new window to your class screen.')
+   else {effect('castle');say('The portrait is open. Move only the new window to your class screen.')}
   }
   const groupButton=btn('Class portrait',()=>showGroup(),'main')
   groupButton.disabled=!pupils().some(present)
@@ -71,28 +71,32 @@ export function lessonFeatures(ui){
    content.append(line)
   }
  }
- function speaking(right,item){
+ function speaking(right,item,strip){
   const {data,extra}=read(),g=data.stats?.[item.id]||{turns:[],scores:{}}
   const here=pupils().filter(present),counts=here.map(s=>g.turns.filter(t=>t.studentId===s.studentId).length)
   const min=counts.length?Math.min(...counts):0
   const plus=select('Additional skill',[['','Speak only'],...lights.filter(l=>l!=='Speak').map(l=>[l,'Speak + '+l])],extra,v=>ui.extra(v))
-  right.append(box('row',mark('Round '+(min+1),'Speak'),plus,btn('Team activity',launch,'main')),
-    note('Correct full sentence +1 · Wrong −1 · Incomplete 0. No hints. Each Light is capped at one XP in either direction for this activity.'))
+  strip.append(box('row',mark('Round '+(min+1),'Speak'),plus),
+    note('Full sentence +1 · Incomplete 0 · Wrong −1. Limit of 1 XP per skill for this activity.'))
   if(!here.length)return right.append(note('Mark a student present first.'))
   const grid=box('turns')
+  grid.classList.add('ld-roster')
+  grid.dataset.count=String(here.length)
   for(const [i,s] of here.entries()){
    const id=s.studentId,score=g.scores[id]?.Speak||0
-   const row=box('turn',box('student',el('strong','name',s.name),el('span','today',counts[i]+' turns · Speak '+(score>0?'+':'')+score)))
+   const verdicts=box('verdicts')
+   const row=box('turn',picture(s),box('student',el('strong','name',s.name),el('span','today',counts[i]+(counts[i]===1?' turn':' turns')+' · Speak '+(score>0?'+':'')+score)),more(s),verdicts)
+   row.classList.add('ld-card')
    row.dataset.sid=id
    const done=counts[i]>min
    if(done)row.dataset.done='yes'
-   for(const [result,label] of [['correct','Correct +1'],['incomplete','Incomplete 0'],['wrong','Wrong −1']]){
-    const b=btn(label,()=>{
+   for(const [result,label,short] of [['correct','Correct +1','✓ +1'],['incomplete','Incomplete 0','… 0'],['wrong','Wrong −1','✕ −1']]){
+    const b=btn(short,()=>{
      if(!live()||!present(s)||done)return
      save('LessonTurn',{requestId:crypto.randomUUID(),itemId:item.id,studentId:id,result,light:result==='correct'?plus.value||null:null})
     },result)
-    b.setAttribute('aria-label',label+' · '+s.name);b.disabled=done
-    row.append(b)
+    b.setAttribute('aria-label',label+' · '+s.name);b.title=label;b.disabled=done
+    verdicts.append(b)
    }
    grid.append(row)
   }

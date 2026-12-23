@@ -1,9 +1,11 @@
 import {practiceLessons} from './lesson-demo.js?v=18';
-import {lessonDesk} from './lesson-desk.js?v=182';
+import {lessonDesk} from './lesson-desk.js?v=19';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
+import {kidCell} from './avatar.js?v=18';
+import {lookFor} from './show.js?v=181';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=181';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=19';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -44,6 +46,50 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   notice.setAttribute('role','status')
   let data,cls,busy=false,multi=false,lessonId,selectedCard
   const cards=new Map()
+  // Reuse the same two canvases across lesson switches, selections and scores.
+  // Draw decoded sheets in small batches so a larger class won't stall input.
+  const portraits=new WeakMap(),pendingArt=new Set()
+  let pictureTimer
+  function drawPictures(){
+    pictureTimer=null
+    const until=performance.now()+6
+    let painted=0
+    for(const item of pendingArt){
+      const {child,look}=item
+      if(!child.isConnected||!child.getContext||Date.now()>item.until){pendingArt.delete(item);continue}
+      const {tile,pin,feet}=kidCell(look)
+      if(!tile)continue
+      const g=child.getContext('2d')
+      g.drawImage(tile,141-pin,369-feet)
+      pendingArt.delete(item);item.done=true
+      if(++painted>=3||performance.now()>=until)break
+    }
+    if(pendingArt.size)pictureTimer=setTimeout(drawPictures,painted?16:100)
+  }
+  function lessonPicture(s){
+    const look=lookFor(safeStudent(s)),pet=s.companion
+    const key=JSON.stringify([look,pet?.species,pet?.stage,s.petGear])
+    let entry=portraits.get(s)
+    if(entry?.key!==key){
+      const child=node('canvas','child'),image=box('art',child)
+      image.setAttribute('aria-hidden','true')
+      child.width=282;child.height=394
+      if(pet){
+        const partner=node('canvas','partner')
+        partner.width=partner.height=180
+        drawPetPortrait(partner,pet.species,pet.stage,s.petGear)
+        image.append(partner)
+      }
+      entry={key,image,child,look,done:false}
+      portraits.set(s,entry)
+    }
+    if(!entry.done&&entry.child.getContext){
+      entry.until=Date.now()+20000
+      pendingArt.add(entry)
+      if(pictureTimer==null)pictureTimer=requestAnimationFrame(drawPictures)
+    }
+    return entry.image
+  }
   let feedback,logButton,loadedAt=0,academic=null,academicOwner=null
   const picked=new Set(), absent=new Set(), called=new Set(), history=[]
   const present=s=>active(s)&&!absent.has(s.studentId)
@@ -70,6 +116,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     called.clear()
     picked.clear()
     cards.clear()
+    pendingArt.clear()
     feedback=logButton=clockButton=null
     selectedCard=null
     lessonId=null
@@ -454,6 +501,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const live=dialog.querySelector('.tb-clock')
     if(live)live.textContent=label
     if(deadline&&!clock){
+      effect('timer')
       clearInterval(tick)
       deadline=0
       clockButton?.classList.add('tb-done')
@@ -500,9 +548,25 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     return pet.growsTonight||s.balance>=next?'Grows tonight':(next-s.balance)+' ✦ to stage '+(+pet.stage+1)
   }
   const logTitle=()=> 'Lesson log'+(history.length?' ('+history.length+')':'')
+  function setPanel(expanded){
+    main.dataset.panel=expanded?'lesson':'students'
+    const grid=main.querySelector('.tb-students')
+    if(grid){
+      grid.hidden=expanded
+      if(!expanded){
+        for(const s of pupils()){
+          const card=cards.get(s.studentId)
+          if(card&&!card.querySelector('.tb-art'))card.prepend(portrait(safeStudent(s)))
+        }
+      }
+    }
+    main.querySelectorAll('.tb-duplicate').forEach(control=>{control.hidden=expanded})
+    if(feedback)feedback.hidden=expanded&&!history.some(entry=>!entry.state)
+  }
   function refreshFeedback(){
     logButton.textContent=logTitle()
     const last=history.find(entry=>!entry.state)
+    feedback.hidden=main.dataset.panel==='lesson'&&!last
     feedback.replaceChildren(text(last?last.summary:'Choose a student to review their pet, XP or private Sparkle options.'))
     if(last&&!multi){
       const undoBtn=btn('Undo',()=>undo(last),'quiet')
@@ -538,7 +602,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       header.append(screenButton)
     }
     main.replaceChildren(header)
-    const actions=box('admin',btn('Add students',addStudents),btn('Edit students',()=>roster()),btn('Edit class',editClass),btn('Refresh',()=>load(classId),'quiet'))
+    const actions=box('admin',btn('Add students',addStudents),btn('Edit students',()=>roster()),btn('Edit class',editClass),btn('Refresh class',()=>load(classId),'quiet'))
     if(!demo)actions.append(btn('Private access',access,'quiet'))
     if(!students.length){
       main.append(box('empty',node('h2','','Your first students'),text('Add a display name or restore a student from the archive.'),actions))
@@ -548,6 +612,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       academic?.dispose?.()
       const owner=academicOwner=cls
       academic=lessonDesk({cls:owner,pupils,present,demo,request,simulate,prepareStage:()=>{if(screenState==='live')toggleDisplay()},
+        picture:lessonPicture,manage:s=>award([s]),panel:setPanel,effect,
         live:()=>cls===owner&&lessonId===classId&&root.contains(shell),
         lock:saving=>{busy=saving;main.inert=top.inert=saving},
 
@@ -573,14 +638,15 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     clockButton.onclick=()=>timer()
     drawClock()
     logButton=btn(logTitle(),activity,'quiet')
+    const secondary=(...args)=>{const control=btn(...args);control.classList.add('tb-duplicate');return control}
     const tools=box('toolbar',
-      box('frequent',btn('Speaking turns',()=>academic.jump('speak'),'primary'),btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),
-      btn('Nominations',()=>academic.jump('awards'))),
-      box('lesson',picker,clockButton,logButton,...(onPlay?[btn('Word activities',()=>academic.jump('room'))]:[])))
+      box('frequent',secondary('Speaking turns',()=>academic.jump('speak'),'primary'),btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),
+      secondary('Nominations',()=>academic.jump('awards'))),
+      box('lesson',picker,clockButton,logButton,...(onPlay?[secondary('Word activities',()=>academic.jump('room'))]:[])))
     feedback=box('feedback')
     refreshFeedback()
     const grid=box('students',...students.map(s=>{
-      const card=btn(portrait(safeStudent(s)),()=>award([s]),'student')
+      const card=btn('',()=>award([s]),'student')
       if(absent.has(s.studentId))card.disabled=true
       if(selectedCard===s.studentId&&!card.disabled)card.classList.add('tb-called')
       const wishes=(cls.wishes||[]).filter(w=>w.studentId===s.studentId).length
@@ -606,6 +672,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }))
     grid.dataset.count=String(students.length)
     main.append(box('layout',box('rail',tools,actions),box('stage',feedback,grid)))
+    setPanel(main.dataset.panel==='lesson')
   }
   function style(s,petMode=false){
     if(!editLook)return
@@ -615,7 +682,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       effect('style')
       if(!look)return load(cls.classId,null,msg||'Look updated.')
       Object.assign(s,look)
-      cards.get(s.studentId)?.firstElementChild.replaceWith(portrait(safeStudent(s)))
+      const card=cards.get(s.studentId)
+      card?.querySelector('.tb-art')?.remove()
+      if(card&&main.dataset.panel==='students')card.prepend(portrait(safeStudent(s)))
+      academic?.refreshLesson()
       display()
       status(msg||'Look updated.')
     },petMode)}

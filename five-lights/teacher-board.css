@@ -355,3 +355,110 @@
  .tb-preview{font-size:14px}
  .tb-modal .tb-round-footer{padding:8px;gap:6px}
 }
+
+/* One aligned width for the classroom header, lesson, roster and tools. */
+.tb-shell:not(.tb-list) {
+  --tb-gutter:clamp(14px,2.4vw,52px);
+  --tb-wide:max(2000px,90vw);
+  --tb-spacing:clamp(9px,1.44dvh,18px);
+  --tb-pad:max(var(--tb-gutter),(100% - var(--tb-wide))/2);
+  padding-bottom:calc(var(--tb-spacing) + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#081139b5,#14204762 47%,#101638bc),url(assets/court-night-v2.webp) center 47%/cover #0c1739;
+}
+.tb-shell:not(.tb-list)>.tb-top {
+  padding:clamp(5px,.8dvh,9px) var(--tb-pad);
+  background:linear-gradient(105deg,#111b40f7,#202b56f5 57%,#131d44fa);
+  border-bottom:1px solid #eed49073;
+  backdrop-filter:none;
+}
+.tb-shell:not(.tb-list)>.tb-main,
+.tb-shell:not(.tb-list)>.tb-notice {
+  width:calc(100% - 2 * var(--tb-gutter));max-width:var(--tb-wide);margin-inline:auto;
+}
+.tb-shell:not(.tb-list)>.tb-main {gap:var(--tb-spacing);padding-top:var(--tb-spacing)}
+.tb-shell:not(.tb-list)>.tb-notice:not(:empty) {margin-top:8px}
+.tb-shell:not(.tb-list) .tb-logo {height:clamp(42px,6dvh,60px);width:clamp(126px,13vw,178px)}
+.tb-shell:not(.tb-list) .tb-practice {font-size:14px;color:#ffebb9;background:#ffffff08;border-color:#ffe6a04d}
+.tb-shell:not(.tb-list) .tb-heading {gap:clamp(6px,.65vw,12px)}
+.tb-shell:not(.tb-list) .tb-heading h1 {
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;
+  font-size:clamp(26px,2.5vw,44px);color:#fff6dc;line-height:1.16;
+  text-shadow:0 2px 8px #05102d;
+}
+.tb-shell:not(.tb-list) .tb-heading .tb-sub {margin:0;color:#f5f3ff;font-size:clamp(15px,1.1vw,19px)}
+.tb-shell:not(.tb-list) :is(.tb-top,.tb-heading)>button {
+  min-height:clamp(40px,5.2dvh,48px);border-radius:12px;
+  font-size:clamp(15px,1.11vw,19px);
+  padding:8px clamp(12px,1vw,21px);line-height:1.2;
+}
+.tb-shell:not(.tb-list) .tb-heading>.tb-primary {background:linear-gradient(130deg,#5f4bb7,#453086);border-color:#b3a1f4;box-shadow:0 2px 4px #09153944}
+.tb-shell:not(.tb-list) .tb-heading>.tb-qr {background:#145761;border:1px solid #81cdc7;box-shadow:0 2px 4px #09153944}
+.tb-shell:not(.tb-list) .tb-heading>.tb-gold {background:linear-gradient(#ffe9a7,#ffc355);border-color:#fff2bc;box-shadow:0 2px #ab6a24}
+.tb-shell:not(.tb-list) .tb-heading>.tb-btn {background-color:#162957e8;border-color:#a3bdea8c}
+.tb-shell:not(.tb-list) .tb-heading>.tb-btn.tb-sharing{background-color:#115d61;border-color:#99efec}
+.tb-shell:not(.tb-list) .tb-heading>.tb-btn.tb-resume{background-color:#53426e;border-color:#f6c8ae}
+.tb-shell:not(.tb-list) .tb-heading>.tb-btn:hover {background-color:#384d86}
+.tb-shell:not(.tb-list) .tb-layout {min-width:0}
+/* Reuse the class tools in a single horizontal row below a lesson. */
+.tb-main[data-panel=lesson] .tb-layout {
+  display:flex;flex-direction:column;align-items:stretch;gap:var(--tb-spacing)
+}
+.tb-main[data-panel=lesson] .tb-stage {order:-1}
+.tb-main[data-panel=lesson] .tb-stage:not(:has(>:not([hidden]))) {display:none}
+.tb-main[data-panel=lesson] .tb-rail {
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+  border-radius:16px;border-color:#fbd79850;background:#131f49e8;
+  padding:7px;box-shadow:0 3px 10px #0a143345;
+}
+.tb-shell .tb-main[data-panel=lesson] .tb-rail .tb-toolbar,
+.tb-main[data-panel=lesson] .tb-rail :is(.tb-frequent,.tb-lesson,.tb-admin) {
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0;border:none;margin:0
+}
+.tb-main[data-panel=lesson] .tb-rail .tb-admin {margin-left:auto}
+.tb-shell .tb-main[data-panel=lesson] .tb-rail button {
+  font-size:clamp(14px,1vw,17px);min-height:38px;white-space:normal;
+  line-height:1.12;padding:6px clamp(9px,.85vw,18px);border-radius:10px;
+}
+.tb-shell .tb-main[data-panel=lesson] .tb-rail .tb-admin button {
+  color:#f3f6ff;background:transparent;border-color:transparent;
+}
+.tb-shell .tb-main[data-panel=lesson] .tb-rail .tb-admin button:hover {background:#3a5081}
+@media(min-width:1101px) and (max-height:790px){
+ .tb-shell:not(.tb-list) {--tb-spacing:8px}
+ .tb-shell:not(.tb-list) .tb-heading h1 {font-size:29px}
+ .tb-shell:not(.tb-list) .tb-heading>button {min-height:38px}
+ .tb-shell .tb-main[data-panel=lesson] .tb-rail button {min-height:35px}
+}
+@media(max-width:1100px){
+ .tb-shell:not(.tb-list) :is(.tb-top,.tb-heading)>button {padding-inline:10px;font-size:14px}
+ .tb-shell:not(.tb-list) .tb-heading h1 {flex:1 1 180px;font-size:26px}
+ .tb-shell:not(.tb-list) .tb-heading button {flex:0 1 auto}
+ .tb-main[data-panel=lesson] .tb-rail {justify-content:center}
+ .tb-main[data-panel=lesson] .tb-rail .tb-admin {margin:0;justify-content:center}
+ .tb-shell .tb-main[data-panel=lesson] .tb-rail .tb-toolbar {justify-content:center}
+}
+@media(max-width:910px){
+ .tb-shell:not(.tb-list) .tb-heading h1 {flex-basis:100%}
+ .tb-shell:not(.tb-list) .tb-heading button {flex:auto}
+}
+@media(max-width:670px){
+ .tb-shell:not(.tb-list) {--tb-gutter:10px;--tb-spacing:9px}
+ .tb-shell:not(.tb-list)>.tb-top {gap:6px}
+ .tb-shell:not(.tb-list) .tb-heading {gap:6px}
+ .tb-shell:not(.tb-list) .tb-heading h1 {font-size:24px}
+ .tb-shell:not(.tb-list) .tb-practice {font-size:13px;padding:2px 5px}
+ .tb-shell:not(.tb-list) .tb-logo {height:37px}
+ .tb-shell:not(.tb-list) :is(.tb-top,.tb-heading)>button {min-height:40px;padding:6px 8px}
+ .tb-shell:not(.tb-list) .tb-heading>.tb-qr {gap:5px}
+ .tb-shell .tb-main[data-panel=lesson] .tb-rail .tb-toolbar,
+ .tb-shell .tb-main[data-panel=lesson] .tb-rail :is(.tb-frequent,.tb-lesson,.tb-admin) {flex:auto;justify-content:center}
+ .tb-shell .tb-main[data-panel=lesson] .tb-rail button {flex:auto;min-height:42px}
+}
+@media(max-width:570px){
+ .tb-shell:not(.tb-list) .tb-heading>button {flex:1 1 calc(33% - 10px);min-width:0}
+ .tb-shell:not(.tb-list) .tb-heading>.tb-primary {order:1;flex-basis:45%}
+ .tb-shell:not(.tb-list) .tb-heading>.tb-gold {order:2;flex-basis:45%}
+}
+.tb-shell :is(.tb-students,.tb-feedback,.tb-duplicate)[hidden] {display:none!important}
+/* The selected activity already has the team launcher. */
+.tb-main[data-panel=lesson]:has(.ld-modes .ld-main) .tb-heading>.tb-primary{display:none}

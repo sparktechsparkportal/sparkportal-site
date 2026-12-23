@@ -67,3 +67,24 @@ dialog.am-panel[open]{display:grid;gap:14px}
 }
 @keyframes am-glimmer{0%{opacity:.17;transform:translateY(2px)}55%{opacity:.69}100%{opacity:.29;transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.am-shimmer{display:none}}
+
+/* Keep both commands available in class and use a compact settings control in narrow views. */
+spark-sound {gap:6px}
+spark-sound .am-trigger.am-track-action {display:none}
+.tb-top spark-sound .am-trigger.am-options,.cd-bar spark-sound .am-trigger.am-options,.pw-head spark-sound .am-trigger.am-options {width:42px;padding:0}
+:is(.tb-top,.cd-bar,.pw-head) spark-sound .am-trigger.am-track-action {display:inline-flex}
+@media(min-width:790px){
+ :is(.tb-top,.cd-bar,.pw-head) spark-sound .am-trigger.am-track-action {width:auto;padding-inline:12px;min-width:126px;font-size:14px}
+ :is(.tb-top,.cd-bar,.pw-head) spark-sound .am-trigger.am-track-action>span {display:inline}
+}
+@media(max-width:789px){
+ .cd-bar spark-sound .am-trigger.am-track-action,.pw-head spark-sound .am-trigger.am-track-action {display:none}
+ .tb-top spark-sound {gap:3px}
+ .tb-top spark-sound .am-trigger.am-trigger {height:36px;min-height:36px;width:36px;min-width:36px}
+}
+.am-panel .am-tracks{grid-template-columns:1fr 1fr}
+.am-panel .am-piece{display:flex;gap:16px;align-items:center;justify-content:space-between;color:var(--am-gold);font-size:18px}
+.am-panel meter{width:35%;height:16px;min-width:62px}
+.am-panel meter::-webkit-meter-optimum-value{background:#5beacb}
+.am-panel .am-tracks button{min-height:48px}
+.am-panel .am-actions button{flex:1}

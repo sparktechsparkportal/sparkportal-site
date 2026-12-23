@@ -1,7 +1,7 @@
 import {createActors,drawFaces} from './cast.js?v=18';
 import {normalizeLook,renderPortrait} from './avatar.js?v=18';
 import {fittingRoom} from './fitting.js?v=18';
-import {classHome,readCode} from './entry.js?v=181';
+import {classHome,readCode} from './entry.js?v=19';
 import {openStudio} from './studio.js?v=181';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
@@ -66,31 +66,20 @@ function show(title,content,wide=false,key='dialog'){
  panel.scrollTop=0;panel.querySelector('.x').focus({preventScroll:true});syncDemo()
 }
 function close(){modal='';veil.hidden=true;ui.inert=play.inert=topbar.inert=false;panel.innerHTML='';if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;syncDemo()}
-let audioEl=new Audio(),audioCtx,musicFile='';
-audioEl.loop=true;audioEl.volume=.22;
-function music(){
- if(!db.audio||document.hidden||page==='school'||page==='welcome'){audioEl.pause();return}
- const file=night()?'night':'day'; if(file!==musicFile){musicFile=file;audioEl.src='assets/audio/sparkade-'+file+'.mp3'}
- if(audioEl.paused)audioEl.play().catch(()=>{});
-}
-function chime(kind='tap'){
- if(!db.audio)return;
- try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();let t=audioCtx.currentTime;
- let notes={yes:[523,659,784,1047],no:[392,330],win:[523,659,784,988,1047,1318,1568],tap:[740],pick:[660,988],hop:[440,660]}[kind];
- notes.forEach((f,i)=>{let osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),at=t+.083*i;osc.type='sine';osc.frequency.value=f;gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.07,at+.019);gain.gain.exponentialRampToValueAtTime(.0001,at+.36);osc.connect(gain).connect(audioCtx.destination);osc.start(at);osc.stop(at+.39)})
- }catch{}
+function chime(kind){
+ if(kind!=='no')document.dispatchEvent(new CustomEvent('sparkade:effect',{detail:kind==='win'?'castle':kind==='yes'||kind==='pick'?'award':'turn'}))
 }
 function night(){return page==='game'?[1,3,4].includes(activeRoom):page==='select'&&!preview?false:db.night}
 function header(){
  if(page==='school'||page==='welcome'){topbar.replaceChildren();return}
- let ctrl=R('audio',db.audio?'sound':'mute',db.audio?'Mute sound':'Enable sound')+R('menu','menu','Castle menu');
+ let ctrl='<spark-sound></spark-sound>'+R('menu','menu','Castle menu');
  const emblem='<div class="demo-id">'+B('classes','‹ Home','go-back')+B('change','<small>Sample · Switch</small><strong>'+names[db.active]+' ▾</strong>','exitDemo','aria-label="Switch sample player, now '+names[db.active]+'"')+'</div>';
  const tabs=[['home','castle','My Castle'],['companion','paw','Companion'],['wardrobe','hanger','Wardrobe'],['shop','bag','Shop']];
  const normal=emblem+'<nav aria-label="Castle">'+tabs.map(([id,icon,label])=>B(id,I(icon)+label,'navbtn'+(id===page||page==='select'&&id==='home'?' active':''))).join('')+'</nav><div class="rail">'+B('wallet',coin+'<b>'+wallet()+'</b><span>Sparkles</span>','pill','aria-label="Sparkles wallet"')+ctrl+'</div>';
  topbar.innerHTML=page==='game'?'<div class="rail">'+R('map','map','Castle map')+'<h3><small>Sample · '+names[db.active]+'</small><br>'+rooms[activeRoom]+'</h3></div><div id="progress"></div><div class="rail">'+ctrl+'</div>':normal;
  if(page==='game')progress();
 }
-function change(to){actEnd=0;if(modal)close();page=to;app.dataset.page=to;target=null;walk=false;held.clear();pos.moving=false;feedback=false;act='idle';ui.innerHTML=play.innerHTML=scene.innerHTML='';play.className='';scene.style.cssText='';scene.className='';canvas.style.visibility='hidden';actor=null;stage=growth().stage;header();music();syncDemo()}
+function change(to){actEnd=0;if(modal)close();page=to;app.dataset.page=to;target=null;walk=false;held.clear();pos.moving=false;feedback=false;act='idle';ui.innerHTML=play.innerHTML=scene.innerHTML='';play.className='';scene.style.cssText='';scene.className='';canvas.style.visibility='hidden';actor=null;stage=growth().stage;header();syncDemo()}
 const bg=(url)=>{scene.style.backgroundImage='url("assets/'+url+'")'};
 const court=()=>bg(db.night?'court-night-v2.webp':'court-day-v2.webp');
 function cardList(){return pets.map((s,i)=>B('pick:'+i,artwork(i)+'<span>'+s.name+'</span>'+(choice===i?'<i class="check">'+I('check')+'</i>':''),'card','aria-pressed="'+(choice===i)+'"')).join('')}
@@ -370,7 +359,6 @@ function choosePlayer(i){
 }
 function trigger(cmd){
  const [action,s,n]=cmd.split(':'),i=Number(s);
- if(page!=='welcome'&&db.audio&&action!=='audio'&&action!=='classes'){music();if(!['get','answer','award'].includes(action))chime()}
  switch(action){
  case 'classes':location.hash='home';break;
  case 'schoolteacher':location.hash='teacher';break;
@@ -400,7 +388,6 @@ function trigger(cmd){
   break;
  case 'equip':if(owned(s)){p.look.hat=s;save();closet();animate('wave')}break;
  case 'pay':case 'buy':purchase(s,action==='pay');break;
- case 'audio':db.audio=!db.audio;save();header();music();chime('tap');break;
  case 'night':db.night=!db.night;save();home();break;
  case 'map':castleMap();break;
  case 'enter':enter(i);break;
@@ -442,7 +429,7 @@ document.addEventListener('keydown',e=>{
  if(k==='enter'&&document.activeElement?.tagName!=='BUTTON'){if(feedback)continueRoom();else if(phase==='hatch')reveal()}
  if(['1','2','3'].includes(k)){if(phase==='answer')goAnswer(+k-1);else if(phase==='gather'&&coins[+k-1])target={obj:coins[+k-1]}}
  }
-});document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();music();syncDemo()});
+});document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>held.clear());document.addEventListener('visibilitychange',()=>{held.clear();syncDemo()});
 window.addEventListener('resize',()=>{if(page==='game'&&phase==='answer')placeAnswers()});
 // The sample adventure owns these canvases. School pages, the welcome page
 // and the studio have their own renderers and need no adventure frames.
@@ -471,13 +458,13 @@ function route(){
  const stamp=++routeId;
  schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
  const hash=location.hash.slice(1);
- if(hash==='castle'){location.replace('./castle.html?v=181');return}
+ if(hash==='castle'){location.replace('./castle.html?v=19');return}
  const selected=hash.startsWith('open/')?readCode(hash.slice(5)):'';
  if(selected||['teacher','student','add-class','add-students','practice','pets','preview','practice-student'].includes(hash)){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=182').then(({mountSchool})=>{
+   import('./school.js?v=19').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;

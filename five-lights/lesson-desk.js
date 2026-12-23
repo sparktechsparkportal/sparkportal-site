@@ -27,10 +27,10 @@ const uid=()=>crypto.randomUUID()
 const nStudents=n=>n===1?'1 student':n+' students'
 
 import {practiceLessons} from './lesson-demo.js?v=18'
-import {lessonFeatures} from './lesson-features.js?v=182'
+import {lessonFeatures} from './lesson-features.js?v=19'
 import {lessonStage} from './lesson-stage.js?v=182'
-import {openSpeakRoom} from './speak-room.js?v=181'
-export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{}}){
+import {openSpeakRoom} from './speak-room.js?v=19'
+export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{},picture,manage,panel=()=>{},effect=()=>{}}){
   const root=el('section','desk'),head=box('head'),content=box('content'),msg=box('message')
   root.setAttribute('aria-label','Lesson points')
   msg.setAttribute('role','status')
@@ -40,7 +40,14 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   let selected=new Set(),seq=0,saving=false,undoIds=[],failed=false,speech=false,extra='',room=null
   const stage=lessonStage()
   const read=()=>({data,date,today:today(),extra})
-  const features=lessonFeatures({el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say:(...args)=>say(...args),stage,demo,launch,extra:v=>{extra=v}})
+  const more=s=>{
+    const button=btn('⋯',()=>manage(s),'more')
+    button.setAttribute('aria-label','Manage '+s.name)
+    button.title='Manage '+s.name
+    button.disabled=!present(s)
+    return button
+  }
+  const features=lessonFeatures({el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say:(...args)=>say(...args),stage,demo,launch,extra:v=>{extra=v},picture,more,effect})
   function apply(r){
     data=r
     for(const s of pupils()){
@@ -145,6 +152,9 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   root.showLights=()=>changeTab('progress')
   function changeDate(d){if(!blocked()){open=true;load(d)}}
   function draw(){
+    const withRoster=open&&!failed&&(!data||tab==='progress'||tab==='awards'||editing||
+      (data.lesson.status==='scheduled'&&date<=today()&&!!find()))
+    panel(withRoster)
     const lastList=content.querySelector?.(".ld-list")
     const scrollTop=lastList?.scrollTop||0,scrollLeft=lastList?.scrollLeft||0
     const cal=Object.assign(el('input','date'),{type:'date',value:date,min:'2000-01-01',max:'2099-12-31'})
@@ -172,7 +182,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       const t=btn(label+(id==='progress'||id==='awards'?'':' · '+n),()=>changeTab(id),'tab')
       t.setAttribute('aria-pressed',String(tab===id));nav.append(t)
     }
-    nav.append(btn('Refresh',()=>load(date),'link'))
+    nav.append(btn('Refresh lesson',()=>load(date),'link'))
     content.append(nav)
     if(lesson.note)content.append(note(lesson.note))
     if(tab==='progress')return features.progress(content)
@@ -203,9 +213,10 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     const switchTo=value=>{speech=value;mass=false;selected.clear();say();draw()}
     const modes=box('modes',features.options('Speaking turns',()=>switchTo(true),speech),
       features.options('Check work',()=>{if(chosenLight==='Speak')chosenLight='Practice';switchTo(false)},!speech))
-    if(!speech)modes.append(btn('Team activity',launch,'main'))
-    right.append(modes)
-    if(speech)return features.speaking(right,item)
+    modes.append(btn('Team activity',launch,'main'))
+    const strip=box('strip',modes)
+    right.append(strip)
+    if(speech)return features.speaking(right,item,strip)
     
     const leftToCheck=eligible(),done=awarded()
     const actions=box('row',mark('+1 XP',chosenLight),skill(chosenLight,v=>{chosenLight=v;speech=v==='Speak';draw()}))
@@ -214,9 +225,11 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     const everyone=btn('All present',()=>{mass=true;selected=new Set(eligible().map(s=>s.studentId));say();draw()})
     group.disabled=everyone.disabled=!leftToCheck.length
     buttons.append(group,everyone)
-    right.append(actions,buttons)
+    strip.append(actions,buttons)
     if(mass)right.append(note('Uncheck anyone whose work is missing, late or still needs review. No penalty is applied.'))
     const people=box('people')
+    people.classList.add('ld-roster')
+    people.dataset.count=String(pupils().length)
     for(const s of pupils()){
       const id=s.studentId,a=done.find(a=>a.studentId===id),away=!present(s),picked=selected.has(id)
       const desc=a?'✓ '+a.light+' +1':away?'Absent':mass?(picked?'Selected':'Select'):'+1 XP'
@@ -226,9 +239,13 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
         if(selected.has(id))selected.delete(id);else selected.add(id)
         draw()
       },'pupil')
+      tile.prepend(picture(s))
+      tile.setAttribute('aria-label',s.name+' · '+desc)
       tile.disabled=!!a||away;tile.dataset.state=a?'done':away?'away':picked?'picked':'ready'
       if(mass&&!a&&!away)tile.setAttribute('aria-pressed',String(picked))
-      const line=box('person',tile)
+      const line=box('person',tile,more(s))
+      line.classList.add('ld-card')
+      line.dataset.state=tile.dataset.state
       if(a){
         const u=btn('Undo',()=>undo([a.id]),'undo')
         u.setAttribute('aria-label','Undo XP for '+s.name)
@@ -290,6 +307,8 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       if(method==='LessonTurn'||method==='LessonTurnUndo'){
         const t=r.stats?.[itemId]
         const v=t?.scores[fields.studentId]?.Speak||0
+        if(method==='LessonTurnUndo')effect('undo')
+        else if(fields.result==='correct'&&lights.some(l=>(t?.scores[fields.studentId]?.[l]||0)>(previous.stats?.[itemId]?.scores?.[fields.studentId]?.[l]||0)))effect('award')
         say(method==='LessonTurn'?'Turn saved · '+(pupils().find(s=>s.studentId===fields.studentId)?.name||'Student')+' · Speak '+(v>0?'+':'')+v+' this activity.':'Turn undone. XP updated.')
       }else if(method==='LessonLibrary')say('Activity library saved.')
       else if(method==='LessonNominate')say('Nominated for review. No Sparkles awarded.')
@@ -307,8 +326,9 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       }else if(method==='LessonXP'){
         const entries=awarded().filter(a=>fields.studentIds.includes(a.studentId)&&!previous.awards.some(b=>b.id===a.id))
         undoIds=entries.filter(a=>!a.requestId||a.requestId===fields.requestId).map(a=>a.id)
+        if(undoIds.length)effect('award')
         say(undoIds.length?'Saved · '+nStudents(undoIds.length)+' earned +1 '+fields.light+' XP.':'Already checked. No duplicate XP was given.')
-      }else say('XP updated. Sparkles are unchanged.')
+      }else {if(method==='LessonUndo')effect('undo');say('XP updated. Sparkles are unchanged.')}
       draw();return r
     }catch{
       if(!live())return
