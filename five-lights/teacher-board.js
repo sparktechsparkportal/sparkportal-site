@@ -1,9 +1,9 @@
 import {practiceLessons} from './lesson-demo.js?v=18';
-import {lessonDesk} from './lesson-desk.js?v=18';
+import {lessonDesk} from './lesson-desk.js?v=181';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=18';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=181';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -202,6 +202,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(cls&&mode==='castle')return showClassCastle()
     if(!demo&&(mode==='add-class'||(!data.classes.length&&mode==='add-students')))addClass()
     else if(cls&&mode==='add-students')addStudents()
+    else if(cls&&mode==='activities'&&academic){
+      const desk=academic
+      desk.ready.then(()=>{if(academic===desk&&root.contains(desk))desk.jump('activities')})
+    }
     else if(cls&&mode==='pets')browse('pets')
     else if(cls&&mode==='preview')browse('preview')
     else if(cls&&mode==='roster')roster()
@@ -285,7 +289,12 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function classes(mode){
     const adding=mode==='add-students',list=data.classes
     const tools={
-      logout:leave,addClass,adding,onPlay,
+      logout:leave,addClass,adding,onPlay:()=>{
+        const options=list.map(c=>btn(c.code,()=>load(c.classId,'activities'),'primary'))
+        if(!options.length)options.push(btn('Add a class',addClass,'primary'))
+        modal('Word activities',text('Choose a class, then select the homework or activity for speaking XP.'),
+          box('form',...options),...(onPlay?[btn('Standalone activity · no XP',()=>{close();onPlay()},'quiet')]:[]))
+      },
       refresh:()=>load(),
       lessons:c=>load(c.classId,'lessons'),
       open:c=>load(c.classId,adding?'add-students':null),

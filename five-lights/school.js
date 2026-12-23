@@ -1,13 +1,13 @@
-import {mountStudent} from './student-visit.js?v=18';
+import {mountStudent} from './student-visit.js?v=181';
 import {signInTeacher} from './school-access.js?v=18';
-import {mountBoard} from './teacher-board.js?v=18';
-import {openStudio} from './studio.js?v=18';
-import {showCastle,lookFor,sample} from './show.js?v=18';
+import {mountBoard} from './teacher-board.js?v=181';
+import {openStudio} from './studio.js?v=181';
+import {showCastle,lookFor,sample} from './show.js?v=181';
 import {decorateCastle} from './castle-life.js?v=5';
 import {renderPortrait} from './avatar.js?v=18';
 import {drawPetPortrait} from './cast.js?v=18';
 
-import {displayLink} from './display-link.js?v=18';
+import {displayLink} from './display-link.js?v=181';
 import {openPlay} from './play-launch.js?v=18';
 import {practiceSession} from './practice.js?v=16';
 
@@ -74,7 +74,7 @@ export function mountSchool(root,mode,selected=''){
    },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg,{...wardrobe.get(key),...(savedAvatar?{avatarV2:savedAvatar}:{})})}})
   }
   async function previewPupil(s,code){
-   const {mountPet}=await import('./pet-session.js?v=18');
+   const {mountPet}=await import('./pet-session.js?v=181');
    if(away)return;
    clearScene();
    const board=root.querySelector('.tb-shell'),screen=document.createElement('div')

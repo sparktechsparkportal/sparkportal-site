@@ -237,7 +237,7 @@ export function dashboard(list,actions){
  }
  draw();
  if(!live){
-  footer.append(control('minor','Castle preview','./castle.html?v=18','castle'));
+  footer.append(control('minor','Castle preview','./castle.html?v=181','castle'));
   if(welcome)footer.append(control('minor','Add a class','#add-class','plus'))
  }
  if(items.length){

@@ -28,7 +28,12 @@
 .pw-main {position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) var(--pw-side);grid-template-rows:minmax(0,1fr);padding:0 var(--pw-gap);min-height:0}
 .pw-backdrop {position:absolute;inset:0;z-index:-1;overflow:hidden;background:#172d55 center/cover no-repeat;pointer-events:none}
 .pw-backdrop[data-scene=day] {background-image:url(assets/court-day-v2.webp)}
-.pw-backdrop[data-scene=night] {background-image:url(assets/court-night-v2.webp)}
+.pw-backdrop[data-scene=night] {
+  background-image:linear-gradient(180deg,#365db737,transparent 38%),url(assets/court-night-v2.webp);
+}
+.pw-backdrop[data-scene=night]::after {
+  background:linear-gradient(90deg,transparent 57%,#02143457),linear-gradient(0deg,#02143463,transparent 24%);
+}
 .pw-backdrop[data-scene=room] {background-image:url(assets/dorm.jpg)}
 .pw-backdrop::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 58%,#02143470),linear-gradient(0deg,#02143473,transparent 25%);pointer-events:none}
 .pw-scene {position:relative;min-height:0;min-width:0}

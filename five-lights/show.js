@@ -194,7 +194,7 @@ const symbols={
  full:icon('M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5'),
  prev:icon('M15 5l-7 7 7 7'),next:icon('M9 5l7 7-7 7')
 };
-let courtAtNight=false;
+let courtAtNight=true;
 const pageSize=7;
 
 export function showCastle(root,cls=null,back=null,extensions={}){

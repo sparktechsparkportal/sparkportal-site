@@ -29,7 +29,7 @@ const nStudents=n=>n===1?'1 student':n+' students'
 import {practiceLessons} from './lesson-demo.js?v=18'
 import {lessonFeatures} from './lesson-features.js?v=18'
 import {lessonStage} from './lesson-stage.js?v=18'
-import {openSpeakRoom} from './speak-room.js?v=18'
+import {openSpeakRoom} from './speak-room.js?v=181'
 export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{}}){
   const root=el('section','desk'),head=box('head'),content=box('content'),msg=box('message')
   root.setAttribute('aria-label','Lesson points')
@@ -54,6 +54,16 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     if(blocked())return
     open=true
     if(!data){draw();say('Wait for the lesson to load.');return}
+    if(dest==='activities'){
+      changeTab('class')
+      if(data.lesson.status==='scheduled'&&date<=today()){
+        if(!find()&&data.lesson.items.length)changeTab('homework')
+        if(find())return launch()
+        say('Add a class activity to start a speaking round.')
+      }
+      root.scrollIntoView?.({block:'start'})
+      return
+    }
     if(dest==='awards'||dest==='progress')changeTab(dest)
     else {
       if(!find())changeTab(data.lesson.items.find(s=>s.kind==='class')?.kind||'homework')
@@ -69,7 +79,8 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     if(room||blocked()||!item||date>today()||data.lesson.status!=='scheduled')return
     if(!list.length)return say('Mark at least one student present.',true)
     prepareStage()
-    const key=item.id,day=date
+    const day=date
+    let key=item.id
     const stats=()=>data.stats?.[key]||{turns:[],scores:{}}
     let retry
     async function commit(method,fields){
@@ -84,6 +95,15 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     room=openSpeakRoom({
       demo,activity:{...item,light:labelFor(item)},pupils:list.map(({studentId,name})=>({studentId,name})),
       stats:stats(),library:structuredClone(data.library||[]),display:stage,close:leaveRoom,
+      destinations:data.lesson.items.map(i=>[i.id,(i.kind==='class'?'Class':'Homework')+' · '+i.label]),
+      changeDestination:id=>{
+        const next=data.lesson.items.find(i=>i.id===id)
+        if(blocked()||day!==date||!next||!room?.open)return
+        tab=next.kind
+        choose(next)
+        key=next.id
+        return {activity:{...next,light:labelFor(next)},stats:stats()}
+      },
       save:f=>commit('LessonTurn',{...f,itemId:key}),undo:id=>commit('LessonTurnUndo',{ids:[id]}),
       saveLibrary:library=>commit('LessonLibrary',{library,libraryRevision:data.libraryRevision||'0'})
     })
@@ -299,6 +319,6 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       root.inert=false;root.removeAttribute('aria-busy');saving=false;lock(false)
     }
   }
-  load(date)
+  root.ready=load(date)
   return root
 }

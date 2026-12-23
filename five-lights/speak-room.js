@@ -133,7 +133,7 @@ const colors=['#7ae0cb','#ffca72','#c4b1ff','#ffabcd','#82cbff','#ecdf82']
 const accent=(node,i)=>{node.style.setProperty('--sr-accent',colors[i%colors.length]);return node}
 const dots=(text)=>el('span','label',text)
 
-export function openSpeakRoom({pupils,save,stats,undo,close,library=[],saveLibrary,activity,display,demo=false}){
+export function openSpeakRoom({pupils,save,stats,undo,close,library=[],saveLibrary,activity,destinations=[],changeDestination,display,demo=false}){
   const dlg=el('dialog','room'),head=box('head'),body=box('body'),status=box('status')
   dlg.setAttribute('aria-label','Speaking room')
   status.setAttribute('role','status')
@@ -262,7 +262,18 @@ export function openSpeakRoom({pupils,save,stats,undo,close,library=[],saveLibra
     left.append(teamList)
     const decksChosen=selectedSets()
     const n=decksChosen.reduce((s,d)=>s+d.cards.length,0)
-    const info=box('pack',dots('Save XP to · '+activity.label),note((n?cardCount(n)+' · ':'Teacher prompts · ')+(stats.turns.length?'Continue with saved turns.':'One check per Light across every set.')))
+    const summary=()=>note((n?cardCount(n)+' · ':'Teacher prompts · ')+(stats.turns.length?'Continue with saved turns.':'One check per Light across every set.'))
+    const info=box('pack',dots('Save XP to · '+activity.label),summary())
+    if(!started&&destinations.length>1&&changeDestination){
+      const picker=choice('Save XP to',destinations,activity.id,id=>{
+        const next=busy||started?null:changeDestination(id)
+        if(!next){picker.value=activity.id;return}
+        activity=next.activity
+        stats=next.stats
+        info.lastElementChild.textContent=summary().textContent
+      })
+      info.replaceChildren(field('Save XP to',picker),summary())
+    }
     const order=choice('Card order',[['auto','In order'],['board','Pick numbers']],numbered?'board':'auto',v=>{numbered=v==='board'})
     body.append(box('cols',left,chooseDecks()),
       strip(info,row(...(n?[order]:[]),action(started?'Continue activity':'Start activity',begin,'main'))))

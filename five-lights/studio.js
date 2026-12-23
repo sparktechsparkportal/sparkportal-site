@@ -1,4 +1,4 @@
-import {stage,avatarFor,lookFor} from './show.js?v=18';
+import {stage,avatarFor,lookFor} from './show.js?v=181';
 import {hairNames,outfits,colors,names,normalizeLook,renderPortrait,pinOptions,pinNames,glassOptions,glassNames} from './avatar.js?v=18';
 import {gearFor,gearChoices} from './look-memory.js?v=18';
 import {drawPetPortrait} from './cast.js?v=18';

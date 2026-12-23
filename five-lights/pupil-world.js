@@ -541,8 +541,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   }
   function draw() {
     const me = board.me, c = me.companion, kind = kinds[species];
-    const hour = new Date(Date.now()+9*3600000).getUTCHours();
-    const night = hour >= 19 || hour < 6;
+    // The golden windows and blue sky are the default in every lesson.
+    const night = true;
     const speaking=page==='talk' && c && c.state!=='egg';
     const room = page==='pet'||!!speaking, peek = page==='preview';
     panel.dataset.page=page;

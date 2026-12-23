@@ -155,3 +155,7 @@ dialog.sr-room{
  .sr-teamtotal{padding:8px}
  .sr-room .sr-input{flex-basis:150px}
 }
+
+.sr-pack,.sr-pack .sr-field{min-width:0;max-width:100%}
+.sr-pack .sr-choose{width:100%;max-width:min(540px,100%);min-width:0;text-overflow:ellipsis}
+.sr-pack .sr-field{font-size:14px;color:#ffdc88;font-weight:800}
