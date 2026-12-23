@@ -1,6 +1,6 @@
 // A full-body cel animation system. Each figure shares the same horizon, light, and ground plane.
 const image=name=>{const i=new Image();i.src='assets/'+name+'.webp';return i};
-import {kidCell} from './avatar.js?v=15';
+import {kidCell} from './avatar.js?v=18';
 import {dressCompanion,petLift,petMood} from './companion-art.js?v=13';
 const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 let critters,elders;
@@ -151,7 +151,20 @@ export function createActors(canvas){
   else if(blink<.14)cursor=1;
   if(still){cursor=pat?3:wave?2:0;lift=0}
   const reflection=['select','home','wardrobe'].includes(c.scene);
-  const stage=stageOf(c.stage),spacing=(stage>1?.62:.524);
+  const stage=stageOf(c.stage),spacing=(stage>1?.62:c.closeUp?.60:.524);
+  if(c.crest>=2&&c.showChild){
+   const mid=x+(c.showPet?s*.29:0),radius=s*(c.showPet?.72:.41)
+   g.save()
+   g.translate(mid,y+2);g.scale(radius,radius*.142)
+   g.lineWidth=.009;g.strokeStyle='#fff4b6';g.fillStyle='#85efff37'
+   g.beginPath();g.arc(0,0,1,0,2*PI);g.fill();g.stroke()
+   g.beginPath();g.arc(0,0,.91,0,2*PI);g.stroke()
+   g.fillStyle='#fff2b2'
+   for(let p=0;p<12;p++){
+    g.rotate(PI/6);g.beginPath();g.moveTo(.926,0);g.lineTo(.946,.047);g.lineTo(.985,0);g.lineTo(.946,-.047);g.fill()
+   }
+   g.restore()
+  }
   if(c.showPet){
    const destination=min(w-s*.264,x+(c.showChild?s*(spacing+(running?.162:0)-(pat?.024:0)):0));
    const key=c.scene+id+stage+c.showChild;
@@ -164,9 +177,9 @@ export function createActors(canvas){
     let tile=stage===1?petCell(id,r):grown(id,stage);
     if(!tile)loading=true;
     else{
-     let intended=s*(c.showChild?[0,.56,.60,.68,.714,.78][stage]:1);
+     let intended=s*(c.showChild?(c.closeUp?[0,.66,.68,.72,.75,.79]:[0,.56,.60,.68,.714,.78])[stage]:1);
      if(id===4&&c.showChild)intended*=.88;
-     const factor=min(intended/tile.height,(c.showChild?(stage>1?.842:r===1?.748:.633)*s:s*1.17)/tile.width);
+     const factor=min(intended/tile.height,(c.showChild?(stage>1?.842:r===1?.748:c.closeUp?.714:.633)*s:s*1.17)/tile.width);
      let hop=running?.092*s*bounce((t*3.08)%1):cheer?.115*s*bounce((age*1.72)%1):jump?.097*s*bounce(age/.6):0;
      if(id===2&&running)hop+=s*.085;
      if(still)hop=0;

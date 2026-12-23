@@ -1,14 +1,14 @@
-import {mountStudent} from './student-visit.js?v=16';
-import {signInTeacher} from './school-access.js?v=14';
-import {mountBoard} from './teacher-board.js?v=17';
-import {openStudio} from './studio.js?v=16';
-import {showCastle,lookFor,sample} from './show.js?v=16';
+import {mountStudent} from './student-visit.js?v=18';
+import {signInTeacher} from './school-access.js?v=18';
+import {mountBoard} from './teacher-board.js?v=18';
+import {openStudio} from './studio.js?v=18';
+import {showCastle,lookFor,sample} from './show.js?v=18';
 import {decorateCastle} from './castle-life.js?v=5';
-import {renderPortrait} from './avatar.js?v=15';
-import {drawPetPortrait} from './cast.js?v=15';
+import {renderPortrait} from './avatar.js?v=18';
+import {drawPetPortrait} from './cast.js?v=18';
 
-import {displayLink} from './display-link.js?v=16';
-import {openPlay} from './play-launch.js?v=16';
+import {displayLink} from './display-link.js?v=18';
+import {openPlay} from './play-launch.js?v=18';
 import {practiceSession} from './practice.js?v=16';
 
 // Start loading the artwork together. Split expensive first-time portrait
@@ -74,7 +74,7 @@ export function mountSchool(root,mode,selected=''){
    },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg,{...wardrobe.get(key),...(savedAvatar?{avatarV2:savedAvatar}:{})})}})
   }
   async function previewPupil(s,code){
-   const {mountPet}=await import('./pet-session.js?v=16');
+   const {mountPet}=await import('./pet-session.js?v=18');
    if(away)return;
    clearScene();
    const board=root.querySelector('.tb-shell'),screen=document.createElement('div')

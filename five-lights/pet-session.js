@@ -1,9 +1,9 @@
-import {mountPupil} from './pupil-world.js?v=15';
+import {mountPupil} from './pupil-world.js?v=18';
 import {openMarket} from './school-market.js?v=14';
-import {openStudio} from './studio.js?v=16';
-import {stage} from './show.js?v=16';
+import {openStudio} from './studio.js?v=18';
+import {stage} from './show.js?v=18';
 import {decorateCastle} from './castle-life.js?v=5';
-import {createLookMemory} from './look-memory.js?v=15';
+import {createLookMemory} from './look-memory.js?v=18';
 
 export async function mountPet(auth,root,{shared,active,dialog}){
  const memory=await createLookMemory(auth.studentId,{demo:!!auth.demo||shared});
@@ -29,5 +29,5 @@ export async function mountPet(auth,root,{shared,active,dialog}){
    dialog(null);if(!active())return;if(updated)current=updated;done(updated)
   }))
  }
- return mountPupil(root,{...auth,refresh,withLook,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
+ return mountPupil(root,{...auth,signature:memory.signature,shared,refresh,withLook,stage:dressedStage,petStudio:studio(true),wardrobe:studio(false),market,decorateCastle})
 }

@@ -1,4 +1,5 @@
-import {drawPetPortrait} from './cast.js?v=15';
+import {progressFor,lightPanel,addCrest,magic} from './crest.js?v=18';
+import {drawPetPortrait} from './cast.js?v=18';
 // A private view. Never infer the signed-in child from the class roster.
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -31,7 +32,7 @@ function icon(key) {
   return svg;
 }
 
-export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStudio,wardrobe,market,decorateCastle,demo=false,preview=false,withLook=s=>s}) {
+export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStudio,wardrobe,market,decorateCastle,demo=false,preview=false,withLook=s=>s,signature,shared=true}) {
   // Teacher previews are local rehearsals. Even a partial caller cannot send care.
   if (preview) demo = true;
   const effect = kind => {
@@ -78,6 +79,33 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
 
   let page = 'home', species = 0, level = 1, actor, decorations, sceneKey;
   let stopped = false, modal = false, revision = 0, timer, messageTimer;
+  let remember=!!signature?.remembered(),releaseTrick,closeTrick;
+  const cast=btn('',()=>{
+    const r=signatureRow()
+    if(r)perform(r)
+  },'play-trick')
+  scene.append(cast)
+  function signatureRow(){
+    const rows=progressFor(board.me).rows.filter(r=>r.level)
+    return rows.find(r=>r.name===signature?.read())||rows[0]
+  }
+  function perform(row){
+    if(stopped||modal||!row.level)return
+    clearTimeout(closeTrick);releaseTrick?.()
+    actor.react('cheer')
+    effect('care')
+    say(row.trick+'!')
+    releaseTrick=magic(scene,row,page==='pet')
+    closeTrick=setTimeout(releaseTrick,2750)
+  }
+  function pin(name){
+    try{
+      signature.choose(name,remember&&!demo&&!shared)
+      go('home')
+      const row=signatureRow()
+      if(row)perform(row)
+    }catch{say('Turn off Remember and try again.')}
+  }
   const doneCare = new Set();
   let pendingCare = '', questionIndex = 0, answered = false;
   const buttons = {};
@@ -133,6 +161,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     window.removeEventListener('offline',connectionChanged);
     document.removeEventListener('visibilitychange',connectionChanged);
     clearTimeout(messageTimer);
+    clearTimeout(closeTrick);releaseTrick?.();
     actor?.destroy();
     decorations?.();
     world.remove();
@@ -149,6 +178,10 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       leave();
       return false;
     }
+    if(demo&&!preview&&!next.me.lights)next={...next,me:{...next.me,lights:{Speak:11,Practice:5,Analyze:2,Read:8,Know:4}}};
+    // Local wardrobe or market replies may omit the private academic summary.
+    if(next.me.lights===undefined&&board?.me?.studentId===studentId&&board.me.lights)
+      next={...next,me:{...next.me,lights:board.me.lights,lightPeaks:board.me.lightPeaks}}
     board = next;
     return true;
   }
@@ -232,6 +265,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       species = previewSpecies ?? Math.max(0,kinds.findIndex(k=>k.id===pet?.species));
       level = nextStage(pet);
     }
+    clearTimeout(closeTrick);releaseTrick?.();
     page = next;
     flash.textContent = '';
     panel.scrollTop = 0;
@@ -329,19 +363,19 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     };
     const [verb,treasure]=subjects[c.species]||['go','star'];
     const lines=[
-      ['Where can we '+verb+' together?','Let’s '+verb+' to the ____!','Let’s go together!'],
-      ['What color is my '+treasure+'?','Your '+treasure+' is ____.','I love that color!'],
-      ['What should we eat?','Let’s eat ____ because ____.','Yum! Let’s share.'],
-      ['Can you describe me?','You have ____ and ____.','That’s me!'],
-      ['What can we do with this '+treasure+'?','We can use it to ____.','Let’s try it!']
+      ['Where can we '+verb+' together?','Let’s go together!'],
+      ['What color is my '+treasure+'?','I love that color!'],
+      ['What should we eat?','Yum! Let’s share.'],
+      ['Can you describe me?','That’s me!'],
+      ['What can we do with this '+treasure+'?','Let’s try it!']
     ];
-    const [question,frame,reply]=lines[questionIndex];
+    const [question,reply]=lines[questionIndex];
     heading('Speak aloud',c.name);
     const prompt=el('section','speech');
     prompt.setAttribute('aria-live','polite');
     prompt.append(el('small',null,(questionIndex+1)+' / '+lines.length),el('p',null,question));
     panel.append(prompt);
-    const model=el('p','stem',frame);
+    const model=el('p','stem','Speak in a full sentence. Practice only.');
     const next=()=>{
       questionIndex=(questionIndex+1)%lines.length;
       answered=false;
@@ -433,6 +467,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       } else petActions();
       growth(me,c);
     }
+    if (page === 'home') addCrest(panel,me,go,btn);
     if (page === 'home' && !preview) {
       const island = me.island;
       const earned = el('div','earned');
@@ -511,6 +546,16 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     const speaking=page==='talk' && c && c.state!=='egg';
     const room = page==='pet'||!!speaking, peek = page==='preview';
     panel.dataset.page=page;
+    const {balance}=progressFor(me)
+    const signatureLight=signatureRow()
+    cast.hidden=!signatureLight||!c||c.state==='egg'||(page!=='home'&&page!=='pet')
+    if(!cast.hidden){
+      cast.textContent='✦ '+signatureLight.trick
+      cast.title='Show my signature trick'
+      cast.style.setProperty('--gem',signatureLight.color)
+    }
+    scene.dataset.crest=String(balance)
+    world.dataset.page=page
     talk.hidden=!c||c.state==='egg'||peek||page==='book';
     talkLabel.textContent=speaking?'My pet':'Pet talk';
     name.textContent = me.name;
@@ -518,7 +563,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     amount.textContent = me.balance;
     wallet.setAttribute('aria-label',me.balance+' Sparkles in wallet'+(preview?'':'. View my awards'));
     buttons.shop.hidden = !board.market?.on || demo;
-    buttons.home.setAttribute('aria-current',String(!room && !peek));
+    buttons.home.setAttribute('aria-current',String(!room && !peek && page!=='lights'));
     buttons.pet.setAttribute('aria-current',String(room || peek));
     const owned = Object.values(me.market?.dorm || {});
     const key = JSON.stringify([room,night,me.island?.earned??0,owned]);
@@ -530,7 +575,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     }
     const display = peek ? {...me, companion:{...c,species:kind.id,name:kind.name,
       stage:level,stageName:kind.stages[level-1],state:'pet',colour:c?.colour || 0}} : me;
-    const options = {night:night && !room,showChild:!peek && (!room || !c),showPet:peek || !!c};
+    const options = {closeUp:!peek,scale:peek?.77:room?.72:.825,floor:room?.9:.925,crest:balance,night:night && !room,showChild:!peek && (!room || !c),showPet:peek || !!c};
     const caption = peek ? 'Preview · ' + kind.name : room && c ?
       c.name + (c.state==='egg'?' egg':'') : me.name + (c?' & '+c.name+(c.state==='egg'?' egg':''):'');
     const prompt=peek||speaking?'Back':room&&c?(c.state==='egg'?'Warm':'Pat'):room?'Meet the pets':c?'Visit':'My first pet';
@@ -543,6 +588,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     const scroll = panel.scrollTop;
     panel.replaceChildren();
     if (peek) showStages(me,kind);
+    else if(page==='lights')lightPanel(panel,me,{btn,go,heading,perform,current:signatureLight?.name,pin,persist:v=>v===undefined?remember:remember=v,shared:shared||demo})
     else if (speaking) conversation(me);
     else if (page==='book') book(me);
     else progress(me);

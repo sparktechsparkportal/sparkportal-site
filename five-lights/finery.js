@@ -137,6 +137,47 @@ export function drawFinery(g,look,pose,eyes){
  const headTilt=profile||dist>=26?angle:angle*.45;
  g.save();g.translate(x,y);g.rotate(headTilt);
  g.lineJoin='round';g.lineCap='round';
+ if(look.tie&&look.tie!=='none'){
+  const pigtails=look.base==='girl'&&look.hair===2
+  for(const side of pigtails&&dist>=26?[-1,1]:[-1]){
+   g.save()
+   g.translate(side<0?(dist<26?-65:-46):40,pigtails?-51:-45)
+   g.scale(.79,.79);g.rotate(side*.45)
+   if(look.tie==='ribbon')bow(g)
+   if(look.tie==='sun')star(g)
+   if(look.tie==='leaf')enamel(g,'flower')
+   g.restore()
+  }
+ }
+ if(!profile&&![3,8,9,10].includes(pose)){
+  if(look.neck&&look.neck!=='none'){
+   g.save();g.translate(12,54);g.rotate(-.04)
+   if(look.neck==='ascot'){g.scale(.86,.66);bow(g)}
+   if(look.neck==='buckle'){
+    paint(g,'M-36 -16Q-7 34 18 -15',null,'#753721',4)
+    paint(g,'M-36 -16Q-7 34 18 -15',null,'#ffe198',2.1)
+    g.translate(-6,9);oval(g,0,0,9,10,gold(g),'#824121',1)
+    gem(g,0,0,6)
+   }
+   if(look.neck==='scarf'){
+    const red=gradient(g,-24,-10,2,32,'#ffc06a','#ae2340','#e24b3a','#861937')
+    paint(g,'M-30 0L-45 38L-31 43L-14 3Z',red,'#542535',1)
+    paint(g,'M-46 -19Q-33 -3 15 -14L19 -4Q20 11 -19 9Q-46 6 -46 -19Z',red,'#642539',1)
+    paint(g,'M-41 -8Q-31 3 13 0 M-43 33L-31 37',null,'#fec974',2.2)
+   }
+   g.restore()
+  }
+  if(look.crest){
+   g.save();g.translate(-32,72);g.scale(.61,.61)
+   oval(g,0,0,15,15,'#163869','#ffe694',1.6)
+   g.scale(.78,.78);star(g);g.restore()
+  }
+  if(look.crest>=5){
+   g.save();g.translate(-5,-57);g.shadowBlur=8;g.shadowColor='#ffdd67'
+   oval(g,0,-8,42,8,null,'#fff7c2',2.5)
+   g.translate(0,-7);g.scale(.63,.63);star(g);g.restore()
+  }
+ }
  if(look.pin==='star'||look.pin==='bow'){
   g.save();g.translate(dist<26?-46:-36,look.pin==='bow'?-36:-30);
   g.rotate(-.39);if(look.pin==='star')star(g);else bow(g);g.restore()

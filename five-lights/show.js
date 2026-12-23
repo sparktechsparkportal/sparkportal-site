@@ -1,5 +1,5 @@
-import {createActors} from './cast.js?v=15';
-import {normalizeLook} from './avatar.js?v=15';
+import {createActors} from './cast.js?v=18';
+import {normalizeLook} from './avatar.js?v=18';
 const rules=PointsCore.SPARKADE;
 export const sample=['Rowan','Lily','Finn','Hazel','Leo','Ivy','June'].map((name,i)=>({
  name,previewLook:normalizeLook({base:[1,3,5,6].includes(i)?'girl':'boy',hair:[0,0,1,2,2,1,0][i],outfit:[1,2,3,4,0,1,3][i],pin:['none','star','none','bow','none','none','tiara'][i],glasses:i===2?'round':'none',skin:i%3,jacket:['#183164','#8e3f51','#176061','#795295','#183164','#176061','#d47f32'][i]}),
@@ -66,7 +66,7 @@ export function stage(canvas,initial,options={}){
   const pet=s.companion,child=opt.showChild!==false,both=child&&!!pet&&opt.showPet!==false;
   const size=Math.min(h*(opt.scale||.77),w/(both?1.69:1.1));
   const reacting=!slow?.matches&&ms<until;
-  actors.update({...look,x:.5-(both?size/w*(pet.stage>1?.30:.255):0),y:opt.floor||.892,size:size/h,
+  actors.update({...look,crest:opt.crest,closeUp:opt.closeUp,x:.5-(both?size/w*(pet.stage>1?.30:opt.closeUp?.296:.255):0),y:opt.floor||.892,size:size/h,
    moving:false,night:!!opt.night,action:reacting?action:'idle',reaction,pet:pet?.species||'dragon',stage:pet?.stage??0,petGear:s.petGear,showPet:!!pet&&opt.showPet!==false,showChild:child,crowd:opt.crowd,scene:'wardrobe'});
   const delay=actors.frame(slow?.matches?2:ms*.001+(opt.phase||0),w,h);
   return ms+Math.max(opt.crowd&&!reacting?70:40,delay);

@@ -1,7 +1,7 @@
-import {stage,avatarFor,lookFor} from './show.js?v=16';
-import {hairNames,outfits,colors,names,normalizeLook,renderPortrait,pinOptions,pinNames,glassOptions,glassNames} from './avatar.js?v=15';
-import {gearFor,gearChoices} from './look-memory.js?v=15';
-import {drawPetPortrait} from './cast.js?v=15';
+import {stage,avatarFor,lookFor} from './show.js?v=18';
+import {hairNames,outfits,colors,names,normalizeLook,renderPortrait,pinOptions,pinNames,glassOptions,glassNames} from './avatar.js?v=18';
+import {gearFor,gearChoices} from './look-memory.js?v=18';
+import {drawPetPortrait} from './cast.js?v=18';
 
 function element(tag,cls,text){
  const node=document.createElement(tag);
@@ -139,10 +139,13 @@ export function openStudio(student,{pet=false,demo=false,teacher=false,shared=fa
    if(tab!==2)choices('color','Accessory color',gearChoices.color,{swatches:true});
   }else if(tab===0){
    choices('base','Avatar',[['boy','Boy'],['girl','Girl']]);
-   choices('hair','Hairstyle',hairNames[draft.base].map((v,i)=>[i,v]),{crop:'hair'});
+   choices('hair','Back & shape',hairNames[draft.base].map((v,i)=>[i,v]),{crop:'hair'});
+   choices('fringe','Bangs',[['natural','Original'],['soft','Soft'],['sweep','Sweep'],['curly','Curls'],['loose','Loose']],{crop:'hair'});
+   choices('tie','Hair tie',[['none','None'],['ribbon','Ruby bow'],['sun','Sunstone'],['leaf','Petals']],{crop:'hair'});
    choices('hairColor','Hair color',zip(colors.hairColor,names.hairColor),{swatches:true})
   }else if(tab===1){
    choices('outfit','Outfit',outfits.map((v,i)=>[i,v]),{crop:'outfit'});
+   choices('neck','Collar',[['none','None'],['ascot','Silk bow'],['scarf','Scarf'],['buckle','Medallion']],{crop:'outfit'});
    choices('jacket','Outfit color',zip(colors.jacket,names.jacket),{swatches:true})
   }else if(tab===2){
    choices('pin','Hair accessories',zip(pinOptions,pinNames),{crop:'detail'});

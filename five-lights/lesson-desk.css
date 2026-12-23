@@ -113,3 +113,48 @@
   .ld-progressrow{grid-template-columns:repeat(3,1fr)}
   .ld-editor{grid-template-columns:1fr}
 }
+.ld-modes,.ld-nom,.ld-nominate{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ld-modes button{flex:1;white-space:normal}
+.ld-modes .ld-mode[aria-pressed=true]{background:#223f75;color:white;border-color:#223f75}
+.ld-turns{display:grid;gap:6px}
+.ld-turn,.ld-nom,.ld-nominate{background:#f6f7fd;border:1px solid #dfe4f2;padding:8px;border-radius:12px}
+.ld-turn{display:grid;grid-template-columns:minmax(95px,1fr) 1fr 1fr 1fr;align-items:center;gap:7px}
+.ld-turn .ld-student,.ld-nom .ld-student,.ld-progress .ld-student,.ld-meter{display:grid;gap:4px}
+.ld-nom .ld-student{flex:1 1 220px;overflow-wrap:anywhere}
+.ld-nominate>.ld-input{flex:1 1 210px;text-align:left}
+.ld-desc{color:#506186;font-size:14px}
+.ld-turn[data-done=yes] .ld-student::after{content:'✓ Turn complete';color:#1d634c;font-size:12px}
+.ld-desk .ld-turn button{padding:8px 4px;border-color:transparent;font-size:14px}
+.ld-desk .ld-correct{color:#145847;background:#cff4e4}
+.ld-desk .ld-wrong{color:#8f2f45;background:#ffebee}
+.ld-desk .ld-incomplete{color:#62512b;background:#fbf0ce}
+.ld-desk .ld-turn button:disabled{opacity:.52;filter:grayscale(.6)}
+.ld-desk .ld-celebrate{background:#fbe5a0;border:0;color:#5c3900}
+.ld-celebrate:disabled{opacity:.45}
+.ld-desk .ld-today{display:block}
+.ld-desk .ld-meter .ld-pill{justify-content:center}
+.ld-desk .ld-meter small{text-align:center}
+.ld-desk .ld-item[aria-pressed=true]{border-color:#5843a7}
+.ld-nominate input,.ld-editor input{user-select:text}
+.ld-desk .ld-tab{white-space:nowrap}
+.ld-desk .ld-head{background:linear-gradient(113deg,#e9e3ff,#fffaec)}
+.tb-shell .tb-quick .tb-quiet{color:#294f91}
+.tb-shell .tb-adjust>.tb-quiet{padding:5px 2px}
+.tb-shell .tb-top{background:#fff}
+.tb-shell .tb-heading>.tb-primary{background:linear-gradient(115deg,#51349c,#39357f);border-color:#503e8a}
+@media(max-width:950px){
+ .ld-turn{grid-template-columns:repeat(3,1fr);gap:5px}
+ .ld-turn .ld-student{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+}
+@media(max-width:630px){
+ .ld-desk .ld-nav{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px 0}
+ .ld-desk .ld-tab{background:#f4f3fa;border-radius:8px;font-size:14px}
+ .ld-desk .ld-nav .ld-link{grid-column:1/-1;width:100%;min-height:32px}
+ .ld-desk .ld-modes .ld-mode,.ld-desk .ld-modes .ld-main{font-size:14px;padding:6px}
+ .ld-right{padding:10px}
+ .ld-turn{padding:5px}
+ .ld-desk .ld-turn button{font-size:13px}
+ .ld-desk .ld-progressrow{grid-template-columns:repeat(3,1fr)}
+ .ld-desk .ld-progressrow>.ld-student{grid-column:1/-1}
+ .ld-nominate>*{flex:1 1 180px}
+}

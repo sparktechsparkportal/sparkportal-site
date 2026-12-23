@@ -262,7 +262,7 @@ export function signInTeacher(root, onReady, selected='') {
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, attempt, logout} = ui;
-  show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, edit pets and give Sparkles.',
+  show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, run speaking activities and review achievements.',
     '<div data-google>Loading Google sign-in…</div>');
   const gateCard=root.querySelector('.schoolGate')
   gateCard.classList.add('teacherGate')
@@ -413,10 +413,16 @@ export function signInStudent(root, onReady, selectedCode='') {
       if (!session) throw failure('session');
       switch (name) {
         case 'portalPointsStudentBoard': {
-          const data = await call(name, {session});
+          const [data,progress]=await Promise.all([
+            call(name,{session}),call('portalPointsStudentLights',{session}).catch(()=>null)
+          ]);
           if (data?.ok && data.me?.studentId !== studentId) {
             logout();
             throw failure('session');
+          }
+          if(data?.ok&&data.me&&progress?.ok){
+            data.me.lights=progress.lights
+            data.me.lightPeaks=progress.lightPeaks
           }
           return data;
         }

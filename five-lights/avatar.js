@@ -1,6 +1,6 @@
 // Painted animation cels. Separate neck and eye anchors let each outfit carry
 // the same face through a wave, a four-frame run, a crouch and a jump.
-import {drawFinery} from './finery.js?v=13';
+import {drawFinery} from './finery.js?v=18';
 
 const sheets = ['hero','hero-alt','academy','scholar','varsity','sky'];
 const sources = new Map(), tiles = new Map();
@@ -42,6 +42,9 @@ export function normalizeLook(look) {
   jacket:colors.jacket.includes(look.jacket)?look.jacket:'#183164',
   glasses:glassOptions.includes(look.glasses)?look.glasses:'none',
   pin:pinOptions.includes(look.pin)?look.pin:'none',
+  fringe:['soft','sweep','curly','loose'].includes(look.fringe)?look.fringe:'natural',
+  tie:['ribbon','sun','leaf'].includes(look.tie)?look.tie:'none',
+  neck:['ascot','scarf','buckle'].includes(look.neck)?look.neck:'none',
   hat:['cap','wizard','crown'].includes(look.hat)?look.hat:'none'};
 }
 function indices(c){
@@ -164,10 +167,13 @@ function dye(g,c,w,h,k,eyes,neck) {
 // One small LRU cache is shared by the player, fitting room and roster.
 export function kidCell(c,k=0){
  const [hi,bi]=indices(c),bodyPose=k===1?0:k;
- const key=[hi,bi,c.hairColor,c.skin,c.jacket,c.pin,c.glasses,k].join('/');
+ const key=[hi,bi,c.hairColor,c.skin,c.jacket,c.pin,c.glasses,c.fringe,c.tie,c.neck,c.crest,k].join('/');
  const prev=tiles.get(key);
  if(prev){tiles.delete(key);tiles.set(key,prev);return prev}
  const head=sheet(hi),body=sheet(bi);
+ const fringe=({soft:1,sweep:2,curly:4,loose:0})[c.fringe]
+ const overlay=fringe!==undefined&&fringe!==hi&&![4,5,6,7].includes(k);
+ if(overlay&&!ready(sheet(fringe)))return {};
  if(!ready(head)||!ready(body))return {};
  const [nx,ny]=heads[bi][bodyPose],[hx,hy,...eyes]=heads[hi][k];
  const dx=nx-hx,dy=ny-hy;
@@ -178,6 +184,22 @@ export function kidCell(c,k=0){
  const g=tile.getContext('2d',{willReadFrequently:true});g.translate(0,top);
  if(hi===bi&&!(hi===5&&k===1))paintPart(g,bi,k,false,k===1?dx:0,k===1?dy:0,true);
  else {paintPart(g,bi,bodyPose,false,0,0);paintPart(g,hi,k,true,dx,dy)}
+ if(overlay){
+  // Mix front hair independently of the back by feathering an elliptical
+  // patch between eye and crown anchors. Never overlay the eyes or ears.
+  const [, ,fx,fy]=heads[fringe][k]
+  const patch=document.createElement('canvas')
+  patch.width=110;patch.height=68
+  const m=patch.getContext('2d')
+  const sx=k%4*362+fx-44,sy=row[Math.floor(k/4)]+fy-68
+  m.drawImage(sheet(fringe),sx,sy,110,68,0,0,110,68)
+  m.globalCompositeOperation='destination-in'
+  m.translate(56,34);m.scale(1.56,1)
+  const fade=m.createRadialGradient(0,0,15,0,0,32)
+  fade.addColorStop(0,'#000');fade.addColorStop(.48,'#000e');fade.addColorStop(1,'#0000')
+  m.fillStyle=fade;m.fillRect(-45,-34,90,68)
+  g.drawImage(patch,fit[0]-44,fit[1]-68)
+ }
  dye(g,c,tile.width,tile.height,k,[fit[0],fit[1]+top],[nx,ny+top]);
  drawFinery(g,c,k,fit);
  const cel={tile,pin:pins[k],feet:top+soles[bi][bodyPose]-row[Math.floor(k/4)],eye:[fit[0],fit[1]+top]};
@@ -195,6 +217,10 @@ export function renderPortrait(el,look,crop,schedule=fn=>fn()){
   g.clearRect(0,0,el.width,el.height);
   g.drawImage(tile,...box,0,0,el.width,el.height);
  };
+ const fringe=({soft:1,sweep:2,curly:4,loose:0})[look.fringe];
+ if(fringe!==undefined&&!ready(sheet(fringe))){
+  Promise.all([sheet(fringe).decode(),sheet(hi).decode(),sheet(bi).decode()]).then(()=>schedule(draw)).catch(()=>{});return
+ }
  if(ready(sheet(hi))&&ready(sheet(bi)))schedule(draw);
  else Promise.all([sheet(hi).decode(),sheet(bi).decode()]).then(()=>schedule(draw)).catch(()=>{});
 }

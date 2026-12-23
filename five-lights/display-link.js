@@ -1,5 +1,5 @@
-import {normalizeLook} from './avatar.js?v=15';
-import {gearFor} from './look-memory.js?v=15';
+import {normalizeLook} from './avatar.js?v=18';
+import {gearFor} from './look-memory.js?v=18';
 // The teacher desk remains in the first window. Only send the fields the class can see.
 export function displayView(cls){
  if(cls.paused)return {paused:true}
@@ -59,7 +59,7 @@ export function displayLink(){
   if(!open&&!next.focus&&JSON.stringify(next)===JSON.stringify(snapshot))return true
   snapshot=next;touch()
   if(!win){
-   try{win=window.open('./display.html?v=16','_blank','popup,width=1280,height=800')}
+   try{win=window.open('./display.html?v=18','_blank','popup,width=1280,height=800')}
    catch{close();return false}
    if(!win){close();return false}
    window.addEventListener('message',receive)

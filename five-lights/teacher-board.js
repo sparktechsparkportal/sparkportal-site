@@ -1,8 +1,9 @@
-import {lessonDesk} from './lesson-desk.js?v=17';
+import {practiceLessons} from './lesson-demo.js?v=18';
+import {lessonDesk} from './lesson-desk.js?v=18';
 import {lessonTools} from './lesson-tools.js?v=16';
-import {drawPetPortrait} from './cast.js?v=15';
+import {drawPetPortrait} from './cast.js?v=18';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=17';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=18';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -47,6 +48,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   const picked=new Set(), absent=new Set(), called=new Set(), history=[]
   const present=s=>active(s)&&!absent.has(s.studentId)
   const here=()=>cls.students.filter(present)
+  const simulate=demo?practiceLessons(()=>pupils(),request):null
   let screenState='off',screenButton,privateCleanup,sharing=false
   function reflectScreen(state){
     screenState=state
@@ -58,6 +60,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   if(onDisplay?.watch)onDisplay.watch(reflectScreen)
   let clock=0,deadline=0,tick,clockButton
   function resetLesson(){
+    academic?.dispose?.()
     academic=academicOwner=null
     clearInterval(tick)
     screenButton=null;sharing=false;reflectScreen("off")
@@ -266,8 +269,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const owner=cls
     return ()=>{
       if(busy||!owner||owner!==cls||!root.contains(shell)||dialog.open)return
-      quickPoints(true)
-      return dialog
+      if(academic)return academic.jump('room')
     }
   }
   async function showClassCastle(focus){
@@ -392,15 +394,8 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const action=entry.state?text(entry.state):btn('Undo',()=>undo(entry))
       return box('entry',body,action)
     })
-    const recognised=new Set(history.filter(e=>!e.state&&e.focus?.delta>0&&e.focus.studentId).map(e=>e.focus.studentId))
-    const members=here(),waiting=members.filter(s=>!recognised.has(s.studentId))
-    const coverage=box('coverage',
-      node('h3','','Individual rewards · '+(members.length-waiting.length)+' of '+members.length+' present'),
-      text('This visit only. Group rewards and undone awards are excluded.'))
-    if(waiting.length)coverage.append(text('No individual reward yet'),box('chips',...waiting.map(s=>btn(s.name,()=>award([s])))))
-    else if(members.length)coverage.append(text('Everyone here has earned an individual reward.'))
-    modal('Lesson log',coverage,text('Leaving the class clears this list. Saved rewards stay on student accounts.'),
-      ...(list.length?list:[text('No awards or wishes yet.')]))
+    modal('Lesson log',text('For XP, open the original activity and use Undo. This list shows wallet changes for this visit.'),
+      ...(list.length?list:[text('No Sparkle changes yet.')]))
   }
   function attendance(){
     const next=new Set(absent)
@@ -499,7 +494,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function refreshFeedback(){
     logButton.textContent=logTitle()
     const last=history.find(entry=>!entry.state)
-    feedback.replaceChildren(text(multi?'Select names, then choose Points to give or take points.':last?last.summary:'Use + Give or − Take on a student’s card. Quick points lets you change several scores.'))
+    feedback.replaceChildren(text(last?last.summary:'Choose a student to review their pet, XP or private Sparkle options.'))
     if(last&&!multi){
       const undoBtn=btn('Undo',()=>undo(last),'quiet')
       undoBtn.setAttribute('aria-label','Undo '+last.summary)
@@ -508,10 +503,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }
   }
   function paintScore(card,s){
-    card.querySelector('.tb-points').textContent=s.points+' pts'+(s.balance!==s.points?' · '+s.balance+' ✦':'')
+    card.querySelector('.tb-points').textContent=s.balance+' ✦'
     card.querySelector('.tb-step').textContent=card.disabled?'Absent':milestone(s)
     card.title=s.name+' · '+s.points+' points · '+s.balance+' Sparkles available'
-    card.setAttribute('aria-label',s.name+' · '+s.points+' points · '+(card.disabled?'Absent':multi?'Select for points':'Give or take points'))
+    card.setAttribute('aria-label',s.name+' · '+s.points+' points · '+(card.disabled?'Absent':'Student options'))
   }
   function board(message,focus){
     cards.clear()
@@ -523,10 +518,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const subtitle=cls.name&&cls.name!==code?cls.name+'  ·  ':''
     title.append(node('small','sub',subtitle+count(students.length)))
     header.append(btn('Student QR',share,'qr'))
-    if(onPlay)header.append(btn('Word activities',()=>{
-      if(screenState==='live')toggleDisplay()
-      onPlay(students.length?lessonPoints():undefined)
-    },'primary'))
+    if(students.length){
+      header.append(btn('Speaking room',()=>academic?.jump('room'),'primary'))
+      header.append(btn(total+'/'+students.length+' present',attendance))
+    }
     header.append(btn('Open castle',()=>castle(classId),'gold'))
     if(onDisplay){
       screenButton=btn('Project',toggleDisplay)
@@ -541,11 +536,12 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       return
     }
     if(!academic||academicOwner!==cls){
+      academic?.dispose?.()
       const owner=academicOwner=cls
-      academic=lessonDesk({cls:owner,pupils,present,demo,behaviours:()=>data.behaviours,request,
+      academic=lessonDesk({cls:owner,pupils,present,demo,request,simulate,prepareStage:()=>{if(screenState==='live')toggleDisplay()},
         live:()=>cls===owner&&lessonId===classId&&root.contains(shell),
         lock:saving=>{busy=saving;main.inert=top.inert=saving},
-        onEditPoints:()=>pointEditor(),
+
         onWallet:(result,description,focus,batchId)=>{
           if(focus){
             const recipient=pupils().find(s=>s.studentId===focus.studentId)
@@ -562,33 +558,20 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       if(missing)flags.push('Check '+missing+' student PIN'+(missing===1?'':'s'))
       if(flags.length)main.append(box('readiness',text('Before students scan · '+flags.join(' · ')),btn('Check access',access)))
     }
-    const group=btn('Points ('+picked.size+')',()=>award(here().filter(s=>picked.has(s.studentId))),'primary')
-    group.disabled=!picked.size
-    const everyone=btn('Whole class ('+total+')',()=>award(here()),'primary')
     const picker=btn('Pick someone',pick)
-    picker.disabled=everyone.disabled=!total
-    clockButton=btn('Timer',()=>timer())
+    picker.disabled=!total
+    clockButton=btn('Timer',timer)
+    clockButton.onclick=()=>timer()
     drawClock()
     logButton=btn(logTitle(),activity,'quiet')
-    const quick=btn('Quick points',()=>quickPoints(false),'primary')
-    quick.disabled=!total
     const tools=box('toolbar',
-      box('frequent',...(!multi?[quick]:[]),btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),btn('Edit reasons',()=>pointEditor())),
-      box('lesson',btn(total+'/'+students.length+' present',attendance),
-      ...(multi?[group]:[everyone,picker]),btn(multi?'Cancel':'Choose several',()=>{multi=!multi;picked.clear();board()}),
-      clockButton,logButton))
+      box('frequent',btn('Speaking turns',()=>academic.jump('speak'),'primary'),btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),
+      btn('Nominations',()=>academic.jump('awards'))),
+      box('lesson',picker,clockButton,logButton,...(onPlay?[btn('Word activities',()=>academic.jump('room'))]:[])))
     feedback=box('feedback')
     refreshFeedback()
     const grid=box('students',...students.map(s=>{
-      const card=btn(portrait(safeStudent(s)),()=>{
-        if(!multi)return award([s])
-        if(picked.has(s.studentId))picked.delete(s.studentId)
-        else picked.add(s.studentId)
-        card.setAttribute('aria-pressed',picked.has(s.studentId))
-        group.textContent='Points ('+picked.size+')'
-        group.disabled=!picked.size
-      },'student')
-      if(multi)card.setAttribute('aria-pressed',picked.has(s.studentId))
+      const card=btn(portrait(safeStudent(s)),()=>award([s]),'student')
       if(absent.has(s.studentId))card.disabled=true
       if(selectedCard===s.studentId&&!card.disabled)card.classList.add('tb-called')
       const wishes=(cls.wishes||[]).filter(w=>w.studentId===s.studentId).length
@@ -602,14 +585,12 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       petBtn.setAttribute('aria-label',action+' for '+s.name)
       const avatarBtn=btn('Avatar',()=>style(s,false),'memberlook')
       avatarBtn.setAttribute('aria-label','Edit avatar for '+s.name)
-      if(!multi){
-        const give=btn('+ Give',()=>award([s]),'plus')
-        const take=btn('− Take',()=>award([s],'',true),'minus')
-        give.disabled=take.disabled=card.disabled
-        give.setAttribute('aria-label','Give points to '+s.name)
-        take.setAttribute('aria-label','Take points from '+s.name)
-        tile.append(box('adjust',give,take),box('quick',petBtn,avatarBtn))
-      }
+      const speak=btn('Speak',()=>academic.jump('speak',s.studentId),'plus')
+      const manage=btn('Options',()=>award([s]),'quiet')
+      speak.disabled=manage.disabled=card.disabled
+      speak.setAttribute('aria-label','Speaking turns for '+s.name)
+      manage.setAttribute('aria-label','Manage '+s.name)
+      tile.append(box('adjust',speak,manage),box('quick',petBtn,avatarBtn))
       tile.dataset.pet=s.companion?.state||'none'
       if(card.disabled)tile.classList.add('tb-away')
       return tile
@@ -620,7 +601,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function style(s,petMode=false){
     if(!editLook)return
     close()
-    try{editLook(safeStudent(s),cls.classId,(msg,look)=>{
+    try{editLook(personal(s),cls.classId,(msg,look)=>{
       if(!root.contains(shell))return
       effect('style')
       if(!look)return load(cls.classId,null,msg||'Look updated.')
@@ -635,7 +616,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(!previewPupil)return
     close()
     if(screenState==='live')toggleDisplay()
-    work(()=>previewPupil(safeStudent(s),cls.code),'Opening student view…').then(()=>{if(notice.textContent==='Opening student view…')status()})
+    work(()=>previewPupil(personal(s),cls.code),'Opening student view…').then(()=>{if(notice.textContent==='Opening student view…')status()})
   }
   function browse(mode){
     if(!pupils().length)return addStudents()
@@ -682,214 +663,46 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       notice.textContent=message
     }
   }
-  const units=n=>Math.abs(n)+' point'+(Math.abs(n)===1?'':'s')
-  const directLabel=n=>'Teacher '+signed(n)
-  const direct=b=>b.label===directLabel(b.points)
-  const named=minus=>data.behaviours.filter(b=>active(b)&&!direct(b)&&Number(b.points)!==0&&(b.points<0)===minus)
-  // The school ledger requires a reason ID. Each direct amount is a normal
-  // reusable reason. A new one is saved only after an explicit review.
-  function amounts(minus){
-    return [1,2,3,4,5].map(n=>{
-      const points=minus?-n:n,label=directLabel(points)
-      const found=data.behaviours.find(b=>active(b)&&b.label.toLowerCase()===label.toLowerCase()&&(b.points<0)===minus)
-      return found&&Number(found.points)===points?found:{label,points,icon:minus?'💬':'⭐',blocked:!!found}
-    })
+  function personal(s){
+    const lights=Object.fromEntries(Object.entries(s.lights||{}).map(([l,v])=>[l,Math.max(0,v)]))
+    return {...safeStudent(s),lights,lightPeaks:s.lightPeaks||lights}
   }
-  function showDelta(s,delta){
-    const next=s.points+delta,balance=s.balance+delta
-    const line=box('delta',node('strong','',s.name),node('span','',s.points+' → '+next+' pts'))
-    if(s.points!==s.balance||balance<0)line.append(node('small','',s.balance+' → '+balance+' Sparkles'))
-    return line
+  function award(students,prompt=''){
+    const s=students[0]
+    if(!s||!present(s))return
+    const go=target=>{close();academic.jump(target,s.studentId)}
+    modal(s.name,text(prompt||s.balance+' Sparkles · Private teacher controls'),
+      row(btn('Speaking turns',()=>go('speak'),'primary'),btn('Five Lights',()=>go('progress')),btn('Nominate',()=>go('awards'),'gold')),
+      row(btn(s.companion?'Pet & wishes':'Add pet',()=>pet(s)),btn('Avatar',()=>style(s)),btn('Student view',()=>preview(s)),
+        btn('Edit name',()=>roster(s.studentId)),btn('Show in castle',()=>{close();castle(cls.classId,{studentId:s.studentId})})),
+      text('Wrong answers only affect Speak XP. A separate Sparkle deduction requires your review.'),
+      btn('Private deduction',()=>deduct(s),'minus'))
   }
-  function newReasons(changes){
-    return [...new Map(changes.filter(c=>!c.b.behaviourId).map(c=>[c.b.points,c.b])).values()]
-  }
-  function review(changes,back,send,quick=false){
-    const minus=changes.some(c=>c.b.points<0),missing=newReasons(changes)
-    const first=changes[0],b=first.b
-    const totals=new Map()
-    for(const c of changes)for(const s of c.students)totals.set(s,(totals.get(s)||0)+Number(c.b.points))
-    const buttons=row(btn('Cancel',back))
-    const parts=[box('deltas',...[...totals].map(([s,delta])=>showDelta(s,delta)))]
-    if(!quick)parts.unshift(text((direct(b)?'Teacher adjustment':b.label)+' · '+signed(b.points)+(totals.size>1?' each':'')))
-    else{
-      const details=node('details','review',node('summary','',changes.length+' changes'))
-      for(const c of changes)details.append(text(c.students[0].name+' · '+(direct(c.b)?'':c.b.label+' ')+signed(c.b.points)))
-      parts.push(details)
+  function deduct(s){
+    const choices=data.behaviours.filter(b=>active(b)&&Number(b.points)===-1)
+    const select=node('select','field')
+    select.append(Object.assign(node('option','','Choose a private reason'),{value:''}))
+    for(const b of choices)select.append(Object.assign(node('option','',b.label),{value:b.behaviourId}))
+    const batchId='a'+crypto.randomUUID(),classId=cls.classId
+    const review=()=>{
+      const reason=choices.find(b=>b.behaviourId===select.value)
+      if(!reason)return status('Choose a reason first.',true)
+      const send=()=>work(async()=>{
+        if(!present(s)||cls.classId!==classId||s.balance<1)throw Error()
+        let r
+        try{r=await request('Award',{classId,awards:[{batchId,studentIds:[s.studentId],behaviourId:reason.behaviourId}]})}
+        catch{return modal('Check deduction',text('Could not confirm the change. Retry the same request to prevent a duplicate.'),btn('Retry deduction',send),btn('Refresh',()=>load(classId)))}
+        const message=s.name+' · −1 Sparkle'
+        record(batchId,message,[s],null)
+        update(r,message,null)
+      },'Saving private deduction…')
+      modal('Confirm private deduction',text(s.name+' · '+reason.label),text('Sparkles '+s.balance+' → '+(s.balance-1)+'. Earned levels stay unlocked.'),
+        row(btn('Cancel',close),btn('Take 1 Sparkle',send,'minus')))
     }
-    if([...totals].some(([s,d])=>s.balance+d<0))parts.push(text('This will leave a negative Sparkle balance.'))
-    const blocked=missing.some(r=>r.blocked)||missing.length+data.behaviours.filter(active).length>30
-    if(blocked)parts.push(text('No space for that shortcut or its name is already in use. Choose an existing reason or adjust Edit reasons on the class board.'))
-    else{
-      if(missing.length)parts.push(text('First use will also save '+missing.map(r=>'“'+r.label+'”').join(', ')+' in Edit reasons for all your classes.'))
-      const action=quick?'Save changes':(minus?'Take ':'Give ')+units(b.points)+(totals.size>1?' each':'')
-      buttons.append(btn(action,send,minus?'minus':'primary'))
-    }
-    modal(blocked?'Choose another reason':minus?'Confirm deduction':'Confirm points',...parts,buttons)
-    dismiss=back
-  }
-  // IDs and recipients never change on a retry, including mixed +/- rounds.
-  function commitPoints(changes,{quick=false,overlay=false,back}){
-    const {classId}=cls
-    const batches=changes.map(({students})=>({batchId:'a'+crypto.randomUUID(),studentIds:students.map(s=>s.studentId)}))
-    const negative=changes.some(c=>c.b.points<0)
-    const send=()=>work(async()=>{
-      if(classId!==cls?.classId||changes.some(c=>!c.students.length||c.students.some(s=>!present(s))))throw Error()
-      try{
-        for(const b of newReasons(changes)){
-          const {label,points,icon}=b
-          const r=await request('SaveBehaviour',{label,points,icon})
-          const saved=r.behaviours?.find(v=>active(v)&&v.label===label&&Number(v.points)===points)
-          if(!saved?.behaviourId)throw Error()
-          data.behaviours=r.behaviours
-          for(const c of changes)if(!c.b.behaviourId&&c.b.points===points)c.b=saved
-          Object.assign(b,saved) // Keep the picker in sync if a later shortcut fails.
-        }
-      }catch{
-        if(root.contains(shell))modal('Check point shortcuts',text('No points were sent. Refresh to check which shortcuts were saved, or choose an existing reason.'),
-          row(btn('Go back',back),btn('Refresh',()=>load(classId))))
-        return
-      }
-      let r
-      try{
-        const awards=batches.map((entry,i)=>({...entry,behaviourId:changes[i].b.behaviourId}))
-        r=await request('Award',{classId,awards})
-        if(!awards.every(a=>a.studentIds.every(id=>Number.isFinite(r.totals?.[id]?.points))))throw Error()
-      }catch{
-        if(root.contains(shell))modal('Check your points',text('Could not confirm the change. Retry to check and save it only once.'),
-          row(btn('Retry award',send,'gold'),btn('Refresh',()=>load(classId))))
-        return
-      }
-      let summary,focus
-      const recipients=new Set()
-      changes.forEach(({students,b},i)=>{
-        students.forEach(s=>recipients.add(s))
-        const who=students.length===1?students[0].name:count(students.length)
-        focus=b.points>0?{...(students.length===1?{studentId:students[0].studentId}:{group:who}),delta:b.points,label:direct(b)?'Well done!':b.label}:null
-        summary=who+' · '+(direct(b)?'':b.label+' · ')+signed(b.points)+(students.length>1?' each':'')
-        record(batches[i].batchId,summary,students,focus)
-      })
-      if(changes.length>1){
-        const sum=changes.reduce((n,c)=>n+Number(c.b.points),0)
-        summary='Saved '+changes.length+' changes for '+count(recipients.size)+'.'
-        if(recipients.size===1&&!negative)focus={studentId:[...recipients][0].studentId,delta:sum,label:'Well done!'}
-        else if(!negative&&changes.every(c=>c.b.points===changes[0].b.points))
-          focus={group:changes.length+' rewards',delta:changes[0].b.points,label:'Well done!'}
-        else focus=null
-      }
-      update(r,summary,focus,overlay)
-      if(!negative)effect('award')
-      if(overlay){
-        const last=history[0]
-        modal('Points saved',text(summary),row(btn('Done',close,'primary'),btn('Undo last',()=>undo(last)),btn('More points',()=>quickPoints(true))))
-      }
-    },'Saving points…')
-    if(negative||newReasons(changes).length)review(changes,back,send,quick)
-    else send()
-  }
-  function quickPoints(overlay=false){
-    const members=here(),taps=[],limit=25
-    if(!members.length)return modal('Quick points',text('Mark at least one student present on the class board.'))
-    function selector(minus){
-      const options=[...amounts(minus),...named(minus)]
-      const select=node('select','field',...options.map((b,i)=>Object.assign(node('option','',
-        direct(b)?units(b.points):b.label+' ('+signed(b.points)+')'),{value:String(i)})))
-      select.value='0'
-      select.onchange=paint
-      return {control:field(minus?'− Take':'+ Give',select),value:()=>options[Number(select.value)]}
-    }
-    const plus=selector(false),minus=selector(true)
-    const pickers=box('selectors',plus.control,minus.control)
-    const summary=text(''),grid=box('scores'),footer=box('round-footer')
-    summary.setAttribute('role','status')
-    const remove=btn('Undo tap',()=>{taps.pop();paint()})
-    const save=btn('Save changes',()=>{
-      if(!busy&&taps.length)commitPoints(taps.slice(),{quick:true,overlay,back:open})
-    },'gold')
-    const tiles=members.map(s=>{
-      const score=node('span','preview')
-      const hit=choice=>{
-        if(busy||taps.length>=limit)return
-        taps.push({students:[s],b:choice.value()})
-        paint()
-      }
-      const give=btn('',()=>hit(plus),'plus'),take=btn('',()=>hit(minus),'minus')
-      const tile=box('score',box('who',node('strong','',s.name),score),give,take)
-      grid.append(tile)
-      return {s,tile,score,give,take}
-    })
-    function paint(){
-      const add=plus.value(),sub=minus.value(),n=taps.length
-      const deltas=new Map()
-      for(const t of taps){
-        const s=t.students[0]
-        deltas.set(s,(deltas.get(s)||0)+Number(t.b.points))
-      }
-      for(const {s,tile,score,give,take} of tiles){
-        const delta=deltas.get(s)
-        tile.dataset.changed=delta==null?'no':delta<0?'minus':'plus'
-        give.disabled=take.disabled=n>=limit
-        give.textContent=signed(add.points)
-        take.textContent='−'+Math.abs(sub.points)
-        give.setAttribute('aria-label','Give '+units(add.points)+' to '+s.name)
-        take.setAttribute('aria-label','Take '+units(sub.points)+' from '+s.name)
-        score.textContent=delta==null?s.points+' pts':s.points+' → '+(s.points+delta)+' pts'
-      }
-      remove.disabled=save.disabled=!n
-      save.textContent=taps.some(c=>c.b.points<0)||newReasons(taps).length?'Review changes':'Save changes'
-      const last=taps[n-1]
-      summary.textContent=n===limit?'25 taps · Save to continue.':n?n+' unsaved · '+last.students[0].name+' '+signed(last.b.points)+(direct(last.b)?'':' · '+last.b.label):'Tap + or − beside a name, then save.'
-    }
-    function open(){
-      modal('Quick points',pickers,grid,footer)
-      dialog.classList.add('tb-wide')
-      dismiss=()=>{
-        if(!taps.length)return close()
-        modal('Discard these changes?',text('Your taps have not been saved.'),
-          row(btn('Keep going',open,'primary'),btn('Discard taps',close,'minus')))
-        dismiss=open
-      }
-      paint()
-    }
-    footer.append(summary,remove,save)
-    open()
-  }
-  function award(students,prompt='',minus=false){
-    if(!students.length||students.some(s=>!present(s)))return
-    const who=students.length>1?count(students.length):students[0].name
-    const select=b=>commitPoints([{students,b}],{back:()=>award(students,prompt,minus)})
-    const choices=box('choices',...named(minus).map(b=>btn(
-      row(b.label,node('strong','',signed(b.points))),()=>select(b),minus?'minus':'plus')))
-    const help=prompt||(students.length>1?students.map(s=>s.name).join(', '):students[0].points+' points · '+students[0].balance+' Sparkles available')
-    const give=btn('+ Give points',()=>award(students,prompt),'plus'),take=btn('− Take points',()=>award(students,prompt,true),'minus')
-    give.setAttribute('aria-pressed',!minus);take.setAttribute('aria-pressed',minus)
-    const tabs=box('point-tabs',give,take)
-    const directButtons=box('amounts',...amounts(minus).map(b=>{
-      const button=btn(minus?'−'+Math.abs(b.points):signed(b.points),()=>select(b),minus?'minus':'plus')
-      button.title=(minus?'Take ':'Give ')+units(b.points)+(students.length===1?'':' each')
-      button.setAttribute('aria-keyshortcuts',String(Math.abs(b.points)))
-      return button
-    }))
-    modal(who,text(help),tabs,directButtons,row(node('h3','','Or choose a reason'),btn('Edit reasons',()=>pointEditor(minus),'quiet')),
-      choices.children.length?choices:text('Use Edit reasons to add your own choices.'))
-    dialog.classList.add('tb-wide')
-    dialog.onkeydown=e=>{
-      if(busy||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
-      if(e.key==='+'||e.key==='-'){
-        e.preventDefault()
-        return award(students,prompt,e.key==='-')
-      }
-      if(!e.shiftKey&&/^[1-5]$/.test(e.key)){
-        e.preventDefault()
-        directButtons.children[Number(e.key)-1].click()
-      }
-    }
-    if(students.length===1){
-      const s=students[0],id=cls.classId
-      const actions=box('student-actions',btn(s.companion?'Pet & wishes':'Add pet',()=>pet(s),'gold'),
-        btn('Avatar',()=>style(s)),btn('Student view',()=>preview(s)),btn('Edit name',()=>roster(s.studentId)),btn('Show in castle',()=>{close();castle(id,{studentId:s.studentId})}))
-      dialog.insertBefore(actions,dialog.querySelector('.tb-notice'))
-    }
+    if(s.balance<1)return modal('Private deduction',text('No spendable Sparkles.'))
+    if(screenState==='live')toggleDisplay()
+    modal('Private deduction',text('Only a separate classroom rule violation can cost a Sparkle. Review a single student at a time.'),
+      select,row(btn('Edit reasons',()=>pointEditor(true)),btn('Review',review,'minus')))
   }
   function undo(entry){
     const {classId,batchId}=entry
@@ -897,7 +710,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const r=await request('Undo',{classId,batchId})
       entry.state=r.found?'Undone':'Not found'
       if(r.found)effect('undo')
-      if(r.found&&batchId.startsWith('ls'))academic?.lessonUndoStar(entry.focus?.studentId)
+
       if(batchId.startsWith('g'))await refresh(classId,null,r.found?'Wish restored.':'Refresh complete. Check the wish list.')
       else update(r,r.found?'Award undone.':'Award was not found. Totals refreshed.')
     },'Undoing…')
@@ -936,7 +749,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
           if(!ready)return box('stone',art,name)
           const pick=btn('',()=>give(k,false),'stone');pick.append(art,name);return pick
         })))
-      if(!ready&&present(s))parts.push(btn('Give points',()=>award([s]),'primary'))
+      if(!ready&&present(s))parts.push(btn('Nominations',()=>{close();academic.jump('awards')},'primary'))
     }
     const wishes=(cls.wishes||[]).filter(w=>w.studentId===studentId)
     parts.push(node('h3','','Wishes'),...(wishes.length?[]:[text('No wishes waiting.')]))

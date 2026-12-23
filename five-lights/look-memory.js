@@ -1,5 +1,5 @@
 // A device preference only. Never serialize the student or the school board.
-import {normalizeLook} from './avatar.js?v=15';
+import {normalizeLook} from './avatar.js?v=18';
 export const gearChoices={
  head:[['plain','None'],['bow','Bow'],['crown','Crown'],['flower','Blossom'],['wizard','Wizard']],
  collar:[['plain','None'],['scarf','Scarf'],['cape','Cape'],['charm','Charm'],['bell','Bell']],
@@ -30,6 +30,8 @@ function clean(pet, input) {
     return gear
   }
   if(input.v===2){
+    // v2 portraits predate the independent front, tie and collar choices.
+    input={fringe:'natural',tie:'none',neck:'none',...input};
     const safe=normalizeLook(input);
     return Object.entries(safe).every(([key,v])=>v===input[key])?{v:2,...safe}:null
   }
@@ -83,5 +85,23 @@ export async function createLookMemory(studentId,{demo=false}={}) {
     const petGear=visit.get(true)||saved.get(true);
     return {...s,...(avatarV2?.v===2?{previewLook:normalizeLook(avatarV2)}:avatarV2?{avatarV2,previewLook:null}:{}),...(petGear?{petGear}:{})};
   }
-  return {apply,withLook,remembered:pet=>saved.has(pet)};
+  // Save only a non-identifying trick key on an opted-in personal device.
+  const trickKey=base+':signature'
+  let selected='',reserved=false
+  if(base)try{
+    const stored=localStorage.getItem(trickKey)
+    if(['Speak','Practice','Analyze','Read','Know'].includes(stored)){selected=stored;reserved=true}
+  }catch{}
+  const signature={
+    read:()=>selected, remembered:()=>reserved,
+    choose(name,remember){
+      if(!['Speak','Practice','Analyze','Read','Know'].includes(name))throw Error()
+      if(remember){
+        if(!base)throw Error()
+        localStorage.setItem(trickKey,name)
+      }else if(base&&reserved)localStorage.removeItem(trickKey)
+      selected=name;reserved=remember
+    }
+  }
+  return {apply,withLook,signature,remembered:pet=>saved.has(pet)};
 }

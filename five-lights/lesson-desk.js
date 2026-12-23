@@ -26,54 +26,77 @@ const mark=(s,l=s)=>{const n=el('span','pill',s);n.dataset.light=l;return n}
 const uid=()=>crypto.randomUUID()
 const nStudents=n=>n===1?'1 student':n+' students'
 
-// A rehearsal has an isolated in-memory XP register. No real roster or network write is used.
-function rehearsal(pupils,request){
-  const lessons=new Map(),credits=[],bonuses=new Set()
-  const run=async (method,p)=>{
-    const {classId,date}=p
-    if(!lessons.has(date))lessons.set(date,{status:'scheduled',revision:'practice',items:[
-      {id:'practice-a',kind:'homework',label:'Vocabulary workbook · pages 8–9',rule:'VOC.PAGES'},
-      {id:'practice-b',kind:'homework',label:'Read aloud · Chapter 2',rule:'NOV.READ'},
-      {id:'practice-c',kind:'class',label:'Explain a context clue',rule:'VOC.CLUE'},
-      {id:'practice-d',kind:'class',label:'Retell a chapter',rule:'NOV.TALK'},
-      {id:'practice-e',kind:'class',label:'Recall the new words',rule:'VOC.RECALL'}]})
-    let lesson=lessons.get(date)
-    if(method==='LessonEdit'){lesson={...lesson,items:p.items,revision:uid()};lessons.set(date,lesson)}
-    if(method==='LessonXP')for(const studentId of p.studentIds){
-      if(!credits.some(a=>a.date===date&&a.studentId===studentId&&a.itemId===p.itemId&&!a.undone))
-        credits.push({date,id:uid(),itemId:p.itemId,studentId,light:p.light})
-    }
-    if(method==='LessonUndo')for(const a of credits)if(p.ids.includes(a.id))a.undone=true
-    if(method==='LessonSparkle'){
-      if(bonuses.has(p.studentId))return {ok:true,saved:false,already:true}
-      const r=await request('Award',{classId,awards:[{batchId:p.batchId,studentIds:[p.studentId],behaviourId:p.behaviourId}]})
-      bonuses.add(p.studentId)
-      return {...r,saved:true}
-    }
-    const totals=Object.fromEntries(pupils().map(s=>[s.studentId,Object.fromEntries(lights.map(l=>[l,0]))]))
-    for(const a of credits)if(!a.undone&&totals[a.studentId])totals[a.studentId][a.light]++
-    return {ok:true,lesson,totals,classId,date,awards:credits.filter(a=>!a.undone&&a.date===date)}
-  }
-  run.forget=id=>bonuses.delete(id)
-  return run
-}
-export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWallet,onEditPoints,lock=()=>{}}){
+import {practiceLessons} from './lesson-demo.js?v=18'
+import {lessonFeatures} from './lesson-features.js?v=18'
+import {lessonStage} from './lesson-stage.js?v=18'
+import {openSpeakRoom} from './speak-room.js?v=18'
+export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{}}){
   const root=el('section','desk'),head=box('head'),content=box('content'),msg=box('message')
   root.setAttribute('aria-label','Lesson points')
   msg.setAttribute('role','status')
   root.append(head,msg,content)
-  const {classId}=cls,send=demo?rehearsal(pupils,request):request
+  const {classId}=cls,send=demo?(simulate||practiceLessons(pupils,request)):request
   let date=today(),data=null,open=true,tab='homework',editing=false,itemId='',chosenLight='',mass=false
-  let selected=new Set(),seq=0,saving=false,undoIds=[],star=null,failed=false
+  let selected=new Set(),seq=0,saving=false,undoIds=[],failed=false,speech=false,extra='',room=null
+  const stage=lessonStage()
+  const read=()=>({data,date,today:today(),extra})
+  const features=lessonFeatures({el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say:(...args)=>say(...args),stage,demo,launch,extra:v=>{extra=v}})
+  function apply(r){
+    data=r
+    for(const s of pupils()){
+      s.lights=r.totals[s.studentId]||{}
+      s.lightPeaks=r.peaks?.[s.studentId]||s.lights
+    }
+  }
+  function leaveRoom(){stage(null);room=null}
+  root.dispose=()=>{seq++;room?.close?.();room?.remove?.();leaveRoom()}
+  root.jump=(dest,id)=>{
+    if(blocked())return
+    open=true
+    if(!data){draw();say('Wait for the lesson to load.');return}
+    if(dest==='awards'||dest==='progress')changeTab(dest)
+    else {
+      if(!find())changeTab(data.lesson.items.find(s=>s.kind==='class')?.kind||'homework')
+      if(dest==='room'&&find()&&date<=today())return launch()
+      if(!find()||date>today()){say('Select the lesson date and add an activity to start.',true);draw()}
+      else {speech=dest==='speak'||chosenLight==='Speak';editing=mass=false;selected.clear();say();draw()}
+    }
+    root.scrollIntoView?.({block:'start'})
+    if(id)root.querySelectorAll('.ld-turn').forEach(n=>{if(n.dataset.sid===id)n.scrollIntoView?.({block:'center'})})
+  }
+  function launch(){
+    const item=find(),list=pupils().filter(present)
+    if(room||blocked()||!item||date>today()||data.lesson.status!=='scheduled')return
+    if(!list.length)return say('Mark at least one student present.',true)
+    prepareStage()
+    const key=item.id,day=date
+    const stats=()=>data.stats?.[key]||{turns:[],scores:{}}
+    let retry
+    async function commit(method,fields){
+      if(blocked()||key!==itemId||day!==date||!room?.open)throw Error('Refresh this lesson.')
+      const keyText=JSON.stringify([method,fields])
+      if(retry?.key!==keyText)retry={key:keyText,requestId:uid()}
+      const r=await save(method,{...fields,requestId:retry.requestId},null,true)
+      if(!r)throw Error('Save not confirmed. Try again.')
+      retry=null
+      return stats()
+    }
+    room=openSpeakRoom({
+      demo,activity:{...item,light:labelFor(item)},pupils:list.map(({studentId,name})=>({studentId,name})),
+      stats:stats(),library:structuredClone(data.library||[]),display:stage,close:leaveRoom,
+      save:f=>commit('LessonTurn',{...f,itemId:key}),undo:id=>commit('LessonTurnUndo',{ids:[id]}),
+      saveLibrary:library=>commit('LessonLibrary',{library,libraryRevision:data.libraryRevision||'0'})
+    })
+  }
   const awarded=()=>data.awards.filter(a=>a.itemId===itemId)
   const find=()=>data?.lesson.items.find(i=>i.id===itemId)
   const eligible=()=>pupils().filter(s=>present(s)&&!awarded().some(a=>a.studentId===s.studentId))
   const say=(t='',error=false)=>{msg.textContent=t;msg.dataset.error=error?'yes':'no'}
   const blocked=()=>saving||!live()
-  function reset(){editing=mass=false;selected.clear();star=null;undoIds=[];chosenLight='';itemId=''}
+  function reset(){editing=mass=false;selected.clear();undoIds=[];chosenLight='';itemId=''}
   function choose(i){
     if(blocked())return
-    reset();itemId=i?.id||'';chosenLight=i?labelFor(i):'';say();draw()
+    reset();itemId=i?.id||'';chosenLight=i?labelFor(i):'';speech=chosenLight==='Speak'||tab==='class';extra='';say();draw()
   }
   function changeTab(value){
     if(blocked())return
@@ -87,8 +110,8 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
     try{
       const r=await send('Lesson',{classId,date:d})
       if(!live()||seq!==token)return
-      validate(r);data=r
-      if(tab!=='progress'&&!r.lesson.items.some(i=>i.kind===tab))tab=r.lesson.items[0]?.kind||'homework'
+      validate(r);apply(r)
+      if(tab!=='progress'&&tab!=='awards'&&!r.lesson.items.some(i=>i.kind===tab))tab=r.lesson.items[0]?.kind||'homework'
       choose(r.lesson.items.find(i=>i.kind===tab))
     }catch{
       if(seq===token&&live()){failed=true;draw();say('The lesson could not load. The regular class controls are still available.',true)}
@@ -99,7 +122,7 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
   }
   function refresh(){if(!saving){selected.clear();draw()}}
   root.refreshLesson=refresh
-  root.lessonUndoStar=id=>{if(demo)send.forget?.(id)}
+  root.showLights=()=>changeTab('progress')
   function changeDate(d){if(!blocked()){open=true;load(d)}}
   function draw(){
     const lastList=content.querySelector?.(".ld-list")
@@ -124,35 +147,27 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
     const {lesson,awards}=data,items=lesson.items
     const locked=['closed','review'].includes(lesson.status)
     const nav=box('nav')
-    for(const [id,label] of [['homework','Homework'],['class','Class activities'],['progress','Five Lights']]){
+    for(const [id,label] of [['homework','Homework'],['class','Class activities'],['progress','Five Lights'],['awards','✦ Nominations']]){
       const n=items.filter(i=>i.kind===id).length
-      const t=btn(label+(id==='progress'?'':' · '+n),()=>changeTab(id),'tab')
+      const t=btn(label+(id==='progress'||id==='awards'?'':' · '+n),()=>changeTab(id),'tab')
       t.setAttribute('aria-pressed',String(tab===id));nav.append(t)
     }
     nav.append(btn('Refresh',()=>load(date),'link'))
     content.append(nav)
     if(lesson.note)content.append(note(lesson.note))
-    if(tab==='progress'){
-      const grid=box('progress')
-      for(const s of pupils()){
-        const t=data.totals[s.studentId]||{}
-        const count=awards.filter(a=>a.studentId===s.studentId).length
-        grid.append(box('progressrow',el('strong','name',s.name),...lights.map(l=>mark(l+' '+(t[l]||0),l)),el('span','today','+'+count+' this lesson')))
-      }
-      content.append(note('Class totals across lessons. A verified check earns 1 XP. Sparkles are awarded separately.'),grid)
-      return
-    }
+    if(tab==='progress')return features.progress(content)
+    if(tab==='awards')return features.distinctions(content)
     if(locked){content.append(note(lesson.status==='review'?'Schedule conflict. Awards are paused for this date.':'No class on this date. Choose another day.'));return}
     if(date>today())content.append(note('Preview only. You can edit this plan now and award XP on the lesson date.'))
     if(editing){editor();return}
     const left=box('list'),right=box('right')
     for(const item of items.filter(i=>i.kind===tab)){
-      const n=awards.filter(a=>a.itemId===item.id).length
-      const b=btn(box('line',el('span','itemname',item.label),box('itemfoot',mark(labelFor(item)),el('span','count',n+' checked'))),()=>choose(item),'item')
+      const n=awards.filter(a=>a.itemId===item.id).length,turns=data.stats?.[item.id]?.turns.length||0
+      const b=btn(box('line',el('span','itemname',item.label),box('itemfoot',mark(labelFor(item)),el('span','count',turns?turns+' spoken':n+' checked'))),()=>choose(item),'item')
       b.setAttribute('aria-pressed',String(itemId===item.id))
       left.append(b)
     }
-    const add=()=>{editing='add';star=null;say();draw()}
+    const add=()=>{editing='add';say();draw()}
     if(!left.children.length){
       content.append(box('empty',note(items.length?'No checks in this section.':'No published plan for this class and date. Add a check or choose another day.'),btn(tab==='homework'?'+ Add homework':'+ Add class activity',add,'main')))
       return
@@ -165,9 +180,15 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
     const detail=item.detail||rules[item.rule]?.evidence||'Confirm the student work before awarding.'
     right.append(box('row',el('h3','current',item.label),btn('Edit',()=>{editing='edit';say();draw()},'link')),note(detail))
     if(date>today()){right.append(mark(labelFor(item)));return}
-    if(star){bonusForm(right,item);return}
+    const switchTo=value=>{speech=value;mass=false;selected.clear();say();draw()}
+    const modes=box('modes',features.options('Speaking turns',()=>switchTo(true),speech),
+      features.options('Check work',()=>{if(chosenLight==='Speak')chosenLight='Practice';switchTo(false)},!speech))
+    if(!speech)modes.append(btn('Team activity',launch,'main'))
+    right.append(modes)
+    if(speech)return features.speaking(right,item)
+    
     const leftToCheck=eligible(),done=awarded()
-    const actions=box('row',mark('+1 XP',chosenLight),skill(chosenLight,v=>{chosenLight=v;draw()}))
+    const actions=box('row',mark('+1 XP',chosenLight),skill(chosenLight,v=>{chosenLight=v;speech=v==='Speak';draw()}))
     const buttons=box('actions')
     const group=btn(mass?'Cancel selection':'Choose several',()=>{mass=!mass;selected.clear();say();draw()})
     const everyone=btn('All present',()=>{mass=true;selected=new Set(eligible().map(s=>s.studentId));say();draw()})
@@ -192,10 +213,6 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
         const u=btn('Undo',()=>undo([a.id]),'undo')
         u.setAttribute('aria-label','Undo XP for '+s.name)
         line.append(u)
-        if(date===today()&&!away){
-          const give=btn('✦ Sparkle',()=>{star=s;say();draw()},'spark')
-          give.setAttribute('aria-label','Review Sparkle for '+s.name);line.append(give)
-        }
       }
       people.append(line)
     }
@@ -240,20 +257,7 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
     }
     content.append(f)
   }
-  function bonusForm(right,item){
-    const s=star,reasons=behaviours().filter(b=>b.active!==false&&Number(b.points)===1)
-    right.append(el('h3','current','One Sparkle for '+s.name+'?'),note('This adds 1 spendable Sparkle for exceptional work. The lesson bonus is available only if no positive points have been given today.'))
-    const back=btn('Back',()=>{star=null;say();draw()})
-    if(!reasons.length){right.append(note('Create a +1 reason in Edit points first.'),box('row',back,btn('Edit points',onEditPoints)));return}
-    const list=select('Reason for the Sparkle',[['','Choose a +1 reason'],...reasons.map(r=>[r.behaviourId,r.label])],'',()=>{})
-    const go=btn('Give 1 Sparkle',()=>{
-      if(!list.value)return say('Choose the reason first.',true)
-      if(!present(s)||date!==today())return say('Refresh the lesson and check attendance.',true)
-      save('LessonSparkle',{batchId:'ls'+uid(),studentId:s.studentId,behaviourId:list.value,itemId:item.id})
-    },'sparkconfirm')
-    right.append(list,box('row',back,go))
-  }
-  async function save(method,fields,nextId){
+  async function save(method,fields,nextId,inside=false){
     if(blocked())return
     const previous=data,payload={...fields,classId,date,revision:previous.lesson.revision}
     saving=true;lock(true);root.inert=true;root.setAttribute('aria-busy','true')
@@ -261,28 +265,34 @@ export function lessonDesk({cls,pupils,present,demo,behaviours,request,live,onWa
     try{
       const r=await send(method,payload)
       if(!live())return
-      if(method==='LessonSparkle'){
-        if(demo&&r?.already&&!r.saved){star=null;draw();say('Already awarded today. No extra Sparkle was added.');return}
-        if(!r?.ok||!Number.isFinite(r.totals?.[fields.studentId]?.points))throw Error()
-        const focus=r.saved?{studentId:star.studentId,delta:1,label:behaviours().find(a=>a.behaviourId===fields.behaviourId)?.label||'Excellent work'}:null
-        const message=r.saved?star.name+' earned 1 Sparkle.':'Already awarded today. No extra Sparkle was added.'
-        star=null;draw();say(message)
-        onWallet(r,message,focus,fields.batchId);return
-      }
-      validate(r)
-      data=r;editing=false;mass=false;selected.clear();undoIds=[]
-      if(method==='LessonEdit'){
+      validate(r);apply(r)
+      editing=false;mass=false;selected.clear();undoIds=[]
+      if(method==='LessonTurn'||method==='LessonTurnUndo'){
+        const t=r.stats?.[itemId]
+        const v=t?.scores[fields.studentId]?.Speak||0
+        say(method==='LessonTurn'?'Turn saved · '+(pupils().find(s=>s.studentId===fields.studentId)?.name||'Student')+' · Speak '+(v>0?'+':'')+v+' this activity.':'Turn undone. XP updated.')
+      }else if(method==='LessonLibrary')say('Activity library saved.')
+      else if(method==='LessonNominate')say('Nominated for review. No Sparkles awarded.')
+      else if(method==='LessonReview'){
+        if(r.wallet&&r.wallet.saved!==false){
+         const n=previous.nominations.find(x=>x.id===fields.id)
+         const s=pupils().find(x=>x.studentId===n?.studentId)
+         const message='Approved · '+(s?.name||'Student')+' earned 1 Sparkle.'
+         say(message);onWallet(r.wallet,message,{studentId:n.studentId,delta:1,label:'Special achievement'},r.wallet.batchId)
+        }else say(r.wallet?'This award was already undone.':'Review saved.')
+      }else if(method==='LessonEdit'){
         itemId=nextId||r.lesson.items.find(i=>i.kind===tab)?.id||''
-        chosenLight=find()?labelFor(find()):''
+        chosenLight=find()?labelFor(find()):'';speech=chosenLight==='Speak'||tab==='class';extra=''
         say('Saved for '+shortDay(date)+'. Earlier XP is unchanged.')
       }else if(method==='LessonXP'){
         const entries=awarded().filter(a=>fields.studentIds.includes(a.studentId)&&!previous.awards.some(b=>b.id===a.id))
         undoIds=entries.filter(a=>!a.requestId||a.requestId===fields.requestId).map(a=>a.id)
         say(undoIds.length?'Saved · '+nStudents(undoIds.length)+' earned +1 '+fields.light+' XP.':'Already checked. No duplicate XP was given.')
       }else say('XP updated. Sparkles are unchanged.')
-      draw()
+      draw();return r
     }catch{
       if(!live())return
+      if(inside){say('Refresh this lesson if your changes do not appear.',true);return}
       say('Save not confirmed. Retry the same change or refresh to check the latest lesson.',true)
       msg.append(btn('Retry save',()=>save(method,fields,nextId)),btn('Reload lesson',()=>load(date)))
     }finally{
