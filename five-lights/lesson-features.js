@@ -1,3 +1,4 @@
+import {lookFor} from './show.js?v=181'
 // Optional additional evidence for the same speaking turn.
 export function lessonFeatures(ui){
  const {el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say,stage,demo,launch}=ui
@@ -8,7 +9,19 @@ export function lessonFeatures(ui){
  function progress(content){
   const {data}=read()
   const grid=box('progress')
-  const header=box('row',el('h3','current','Five Lights · class progress'),btn('End celebration',()=>stage(null),'link'))
+  function showGroup(honoree=null,milestone=''){
+   const group=pupils().filter(present)
+   const focus=honoree?group.findIndex(s=>s.studentId===honoree.studentId):-1
+   if(!group.length||honoree&&focus<0)return say('Check who is present first.',true)
+   // Only the normalized artwork crosses into the projection. No names on the group view.
+   const scene={celebrate:true,looks:group.map(lookFor),focus,
+    title:honoree?milestone:'Five Lights',prompt:honoree?'Well done, '+honoree.name.trim().split(/\s+/)[0]+'!':'Our class'}
+   if(!stage(scene,true))say('Allow the classroom window to show the portrait.',true)
+   else say('The portrait is open. Move only the new window to your class screen.')
+  }
+  const groupButton=btn('Class portrait',()=>showGroup(),'main')
+  groupButton.disabled=!pupils().some(present)
+  const header=box('row',el('h3','current','Five Lights · class progress'),groupButton,btn('End celebration',()=>stage(null),'link'))
   for(const s of pupils()){
    const id=s.studentId,t=data.totals[id]||{},peak=data.peaks?.[id]||t
    const total=Object.values(data.stats||{}).reduce((n,g)=>n+g.turns.filter(a=>a.studentId===id).length,0)
@@ -16,15 +29,12 @@ export function lessonFeatures(ui){
    const all=Math.min(...earned)
    const best=lights[earned.indexOf(Math.max(...earned))]
    const title=all?'Five Lights · Level '+all:best+' · Level '+Math.max(...earned)
-   const b=btn('Celebrate',()=>{
-    if(!stage({celebrate:true,title:'Five Lights',prompt:title+'\nWell done, '+s.name.split(' ')[0]+'!'},true))say('Allow the classroom window to show this celebration.',true)
-    else say('Celebration open. Move only the new window to the class screen.')
-   },'celebrate')
+   const b=btn('Celebrate',()=>showGroup(s,title),'celebrate')
    b.disabled=!earned.some(Boolean)||!present(s)
    grid.append(box('progressrow',box('student',el('strong','name',s.name),el('span','today',total+' turn'+(total===1?'':'s')+' this lesson')),
     ...lights.map((l,i)=>box('meter',mark(l+' '+(t[l]||0),l),el('small','today','Level '+earned[i]))),b))
   }
-  content.append(header,note('Private XP totals across lessons. Permanent levels unlock at 1, 5, 10, 25 and 50 XP. Celebrate opens a separate window with the student’s first name and milestone.'),grid)
+  content.append(header,note('Class portrait shows the students marked present in their class outfits. Celebrate adds a first name and milestone. XP stays private. Levels unlock at 1, 5, 10, 25 and 50 XP.'),grid)
  }
  function distinctions(content){
   const {data,date,today}=read()

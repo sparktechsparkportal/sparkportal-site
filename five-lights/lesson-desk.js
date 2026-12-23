@@ -27,8 +27,8 @@ const uid=()=>crypto.randomUUID()
 const nStudents=n=>n===1?'1 student':n+' students'
 
 import {practiceLessons} from './lesson-demo.js?v=18'
-import {lessonFeatures} from './lesson-features.js?v=18'
-import {lessonStage} from './lesson-stage.js?v=18'
+import {lessonFeatures} from './lesson-features.js?v=182'
+import {lessonStage} from './lesson-stage.js?v=182'
 import {openSpeakRoom} from './speak-room.js?v=181'
 export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{}}){
   const root=el('section','desk'),head=box('head'),content=box('content'),msg=box('message')
@@ -140,7 +140,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   function validate(r){
     if(!r?.ok||r.classId!==classId||r.date!==date||!Array.isArray(r.lesson?.items)||!Array.isArray(r.awards)||!r.totals)throw Error()
   }
-  function refresh(){if(!saving){selected.clear();draw()}}
+  function refresh(){if(!saving){if(!room)stage(null);selected.clear();draw()}}
   root.refreshLesson=refresh
   root.showLights=()=>changeTab('progress')
   function changeDate(d){if(!blocked()){open=true;load(d)}}

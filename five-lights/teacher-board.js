@@ -1,5 +1,5 @@
 import {practiceLessons} from './lesson-demo.js?v=18';
-import {lessonDesk} from './lesson-desk.js?v=181';
+import {lessonDesk} from './lesson-desk.js?v=182';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
