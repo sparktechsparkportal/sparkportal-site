@@ -1,6 +1,6 @@
 import {mountStudent} from './student-visit.js?v=16';
 import {signInTeacher} from './school-access.js?v=14';
-import {mountBoard} from './teacher-board.js?v=16';
+import {mountBoard} from './teacher-board.js?v=17';
 import {openStudio} from './studio.js?v=16';
 import {showCastle,lookFor,sample} from './show.js?v=16';
 import {decorateCastle} from './castle-life.js?v=5';

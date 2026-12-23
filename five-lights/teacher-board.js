@@ -1,7 +1,8 @@
+import {lessonDesk} from './lesson-desk.js?v=17';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=15';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=16';
+import {dashboard,syncShortcuts,classCode} from './entry.js?v=17';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -42,7 +43,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   notice.setAttribute('role','status')
   let data,cls,busy=false,multi=false,lessonId,selectedCard
   const cards=new Map()
-  let feedback,logButton,loadedAt=0
+  let feedback,logButton,loadedAt=0,academic=null,academicOwner=null
   const picked=new Set(), absent=new Set(), called=new Set(), history=[]
   const present=s=>active(s)&&!absent.has(s.studentId)
   const here=()=>cls.students.filter(present)
@@ -57,6 +58,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   if(onDisplay?.watch)onDisplay.watch(reflectScreen)
   let clock=0,deadline=0,tick,clockButton
   function resetLesson(){
+    academic=academicOwner=null
     clearInterval(tick)
     screenButton=null;sharing=false;reflectScreen("off")
     clock=deadline=0
@@ -283,6 +285,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const tools={
       logout:leave,addClass,adding,onPlay,
       refresh:()=>load(),
+      lessons:c=>load(c.classId,'lessons'),
       open:c=>load(c.classId,adding?'add-students':null),
       castle:c=>castle(c.classId),pets:c=>load(c.classId,'pets'),preview:c=>load(c.classId,'preview'),roster:c=>load(c.classId,'roster'),
       addStudents:()=>classes(adding?'classes':'add-students')
@@ -537,6 +540,22 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       main.append(box('empty',node('h2','','Your first students'),text('Add a display name or restore a student from the archive.'),actions))
       return
     }
+    if(!academic||academicOwner!==cls){
+      const owner=academicOwner=cls
+      academic=lessonDesk({cls:owner,pupils,present,demo,behaviours:()=>data.behaviours,request,
+        live:()=>cls===owner&&lessonId===classId&&root.contains(shell),
+        lock:saving=>{busy=saving;main.inert=top.inert=saving},
+        onEditPoints:()=>pointEditor(),
+        onWallet:(result,description,focus,batchId)=>{
+          if(focus){
+            const recipient=pupils().find(s=>s.studentId===focus.studentId)
+            if(recipient)record(batchId,description,[recipient],focus)
+            effect('award')
+          }
+          update(result,description,focus)
+        }})
+    }else academic.refreshLesson()
+    main.append(academic)
     if(!demo){
       const missing=missingPins().length,flags=[]
       if(passwordState()!==true)flags.push(passwordState()===false?'Set a class password':'Check the class password')
@@ -878,6 +897,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const r=await request('Undo',{classId,batchId})
       entry.state=r.found?'Undone':'Not found'
       if(r.found)effect('undo')
+      if(r.found&&batchId.startsWith('ls'))academic?.lessonUndoStar(entry.focus?.studentId)
       if(batchId.startsWith('g'))await refresh(classId,null,r.found?'Wish restored.':'Refresh complete. Check the wish list.')
       else update(r,r.found?'Award undone.':'Award was not found. Totals refreshed.')
     },'Undoing…')

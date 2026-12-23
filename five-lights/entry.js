@@ -122,7 +122,13 @@ function tile(c,actions,day){
    const b=control(key,text,()=>actions[key](c),symbol);
    b.setAttribute('aria-label',text+' · '+code);routes.append(b)
   }
-  area.append(edit);tile.append(routes)
+  area.append(edit);
+  if(actions.lessons){
+    const daily=control('daily','Lesson points',()=>actions.lessons(c),'teacher')
+    daily.setAttribute('aria-label','Lesson points · '+code)
+    tile.append(daily)
+  }
+  tile.append(routes)
  }
  return tile
 }
