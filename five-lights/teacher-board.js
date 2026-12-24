@@ -1,11 +1,11 @@
 import {practiceLessons} from './lesson-demo.js?v=18';
-import {lessonDesk} from './lesson-desk.js?v=19';
+import {lessonDesk} from './lesson-desk.js?v=200';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
 import {kidCell} from './avatar.js?v=18';
-import {lookFor} from './show.js?v=181';
+import {lookFor} from './show.js?v=200';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode} from './entry.js?v=19';
+import {dashboard,syncShortcuts,classCode,homeClass,rememberClass} from './entry.js?v=200';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -156,12 +156,18 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     modal(title,f)
   }
   async function request(method,payload){
-    const result=await run('portalPoints'+method,payload)
-    if(result?.ok===false&&method==='Grant'){
-      const hints={off:'This item is no longer available.',owned:'This student already owns this item.',sparkles:'The student needs more Sparkles for this item.'}
-      throw Object.assign(Error(),{hint:hints[result.reason]})
+    let result
+    try{result=await run('portalPoints'+method,payload)}
+    catch(error){
+      if(error?.outcomeUnknown===false||['owner','session','signin','busy','paused','setup','unavailable'].includes(error?.code))
+        throw Object.assign(Error(),{declined:true})
+      throw error
     }
-    if(!root.contains(shell)||!result||result.ok===false||result.ready===false)throw Error()
+    if(result?.ok===false||result?.ready===false){
+      const hints={off:'This item is no longer available.',owned:'This student already owns this item.',sparkles:'The student needs more Sparkles for this item.'}
+      throw Object.assign(Error(),{declined:true,hint:method==='Grant'?hints[result.reason]:undefined})
+    }
+    if(!root.contains(shell)||!result)throw Error()
     return result
   }
   async function work(task,msg='Saving…'){
@@ -218,6 +224,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const reuse=!success&&!code&&recentClass(id)
       let response=reuse?data:await fetchData(id)
       if(!reuse)loadedAt=Date.now()
+      if(!id&&!code&&mode==='castle'&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
       if(code){
         const matches=response.classes.filter(c=>classCode(c.code)===code)
         if(matches.length===1){
@@ -316,17 +323,92 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   }
   // Only a mounted teacher class can supply this action. The student
   // preview, QR poster and separate projector never get a points handler.
-  function lessonPoints(){
-    const owner=cls
-    return ()=>{
-      if(busy||!owner||owner!==cls||!root.contains(shell)||dialog.open)return
-      if(academic)return academic.jump('room')
+  function courtControls(view){
+    const owner=cls,{classId}=owner,desk=academic
+    const current=()=>owner===cls&&classId===lessonId&&desk===academic&&root.contains(shell)
+    const ready=()=>current()&&!busy&&!dialog.open
+    const available=()=>data.behaviours?.filter(b=>active(b)&&Number(b.points)===1&&b.behaviourId&&b.label)||[]
+    const reasons=available().map(b=>({key:b.behaviourId,label:b.label}))
+    const pending=new Map()
+    const failure=(message,retry=false)=>({ok:false,message,retry})
+    const check=()=>failure('Refresh the class to check the latest Sparkles.')
+    function sync(r,message,focus){
+      update(r,message,focus)
+      view.goal=owner.goal
+      for(const s of view.students){
+        const source=owner.students.find(p=>p.studentId===s.studentId)
+        if(source)Object.assign(s,safeStudent(source),{name:s.name})
+      }
     }
+    // Use the existing wallet endpoints, class lock and lesson log. No local arithmetic writes.
+    async function wallet(method,payload,studentId,apply){
+      let outcome=check()
+      await work(async()=>{
+        let r
+        try{r=await request(method,payload)}
+        catch(error){
+          if(current()&&!error?.declined)outcome=failure('Change not confirmed. Retry the same request.',true)
+          return
+        }
+        const total=r.totals?.[studentId]
+        if(!current()||r.ok!==true||(r.classId!=null&&r.classId!==classId)||!Number.isFinite(total?.points))return
+        outcome=apply(r,total.points)
+      })
+      if(current()&&!outcome.ok)status(outcome.message,true)
+      return outcome
+    }
+    async function give(studentId,requestId,choice){
+      if(!ready())return failure('Reopen the class before giving points.')
+      const s=here().find(p=>p.studentId===studentId)
+      if(!s||!view.students.some(p=>p.studentId===studentId))return failure('Choose a student who is present.')
+      if(choice?.kind==='xp'&&desk)return desk.courtAward(studentId,requestId,choice.activity)
+      const reason=available().find(b=>b.behaviourId===choice?.key)
+      if(choice?.kind!=='sparkle'||!reason||!reasons.some(r=>r.key===reason.behaviourId&&r.label===reason.label))
+        return failure('Choose an available +1 Sparkle reason.')
+      if(typeof requestId!=='string'||!requestId.trim())return failure('Choose this student again.')
+      const batchId='a'+requestId,behaviourId=reason.behaviourId,prior=pending.get(studentId)
+      if(history.some(e=>e.batchId===batchId))return check()
+      if(prior&&(prior.batchId!==batchId||prior.behaviourId!==behaviourId))return check()
+      if(!prior&&[...pending.values()].some(p=>p.batchId===batchId))return check()
+      // A later response for a different pupil can also refresh this pupil's total.
+      const before=prior?.before??s.points
+      const award={batchId,studentIds:[studentId],behaviourId}
+      const result=await wallet('Award',{classId,awards:[award]},studentId,(r,points)=>{
+        const saved=Array.isArray(r.saved)&&r.saved.includes(batchId)
+        const repeated=prior&&Array.isArray(r.skipped)&&r.skipped.includes(batchId)
+        if((r.saved!=null||r.skipped!=null)&&!saved&&!repeated)return check()
+        if(points!==before+1)return check()
+        const message=s.name+' · +1 Sparkle',focus={studentId,delta:1,label:reason.label}
+        record(batchId,message,[s],focus)
+        const entry=history[0]
+        sync(r,message,focus)
+        effect('award')
+        const undo=async()=>{
+          if(!ready()||entry.state||!history.includes(entry))return check()
+          return wallet('Undo',{classId,batchId},studentId,(reply,next)=>{
+            const confirmed=reply.found===true&&next===s.points-1
+            entry.state=confirmed?'Undone':'Check total'
+            sync(reply,confirmed?'Award undone.':'Check the latest Sparkle total.')
+            if(!confirmed)return check()
+            effect('undo')
+            return {ok:true}
+          })
+        }
+        return {ok:true,label:'1 Sparkle',undo}
+      })
+      if(result.retry)pending.set(studentId,{batchId,behaviourId,before})
+      else pending.delete(studentId)
+      return result
+    }
+    return {reasons,activity:id=>current()?desk?.courtActivity(id):undefined,award:give,
+      classes:myClasses,logout:leave,lesson:()=>{if(ready())desk?.jump('room')}}
   }
   async function showClassCastle(focus){
     try{
       status()
-      await openCastle(publicClass(cls,focus),pupils().length?lessonPoints():undefined)
+      if(!demo)rememberClass(cls.code)
+      const view=publicClass(cls,focus)
+      await openCastle(view,courtControls(view))
     }catch{status('Could not open the castle. Try refreshing your classes.',true)}
   }
   function castle(id,focus){
@@ -344,7 +426,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       },
       refresh:()=>load(),
       lessons:c=>load(c.classId,'lessons'),
-      open:c=>load(c.classId,adding?'add-students':null),
+      open:c=>load(c.classId,adding?'add-students':'castle'),
       castle:c=>castle(c.classId),pets:c=>load(c.classId,'pets'),preview:c=>load(c.classId,'preview'),roster:c=>load(c.classId,'roster'),
       addStudents:()=>classes(adding?'classes':'add-students')
     }

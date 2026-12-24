@@ -37,7 +37,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   root.append(head,msg,content)
   const {classId}=cls,send=demo?(simulate||practiceLessons(pupils,request)):request
   let date=today(),data=null,open=true,tab='homework',editing=false,itemId='',chosenLight='',mass=false
-  let selected=new Set(),seq=0,saving=false,undoIds=[],failed=false,speech=false,extra='',room=null
+  let selected=new Set(),seq=0,saving=false,undoIds=[],failed=false,speech=false,extra='',room=null,disposed=false
   const stage=lessonStage()
   const read=()=>({data,date,today:today(),extra})
   const more=s=>{
@@ -56,7 +56,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     }
   }
   function leaveRoom(){stage(null);room=null}
-  root.dispose=()=>{seq++;room?.close?.();room?.remove?.();leaveRoom()}
+  root.dispose=()=>{disposed=true;seq++;room?.close?.();room?.remove?.();leaveRoom()}
   root.jump=(dest,id)=>{
     if(blocked())return
     open=true
@@ -119,7 +119,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   const find=()=>data?.lesson.items.find(i=>i.id===itemId)
   const eligible=()=>pupils().filter(s=>present(s)&&!awarded().some(a=>a.studentId===s.studentId))
   const say=(t='',error=false)=>{msg.textContent=t;msg.dataset.error=error?'yes':'no'}
-  const blocked=()=>saving||!live()
+  const blocked=()=>disposed||saving||!live()
   function reset(){editing=mass=false;selected.clear();undoIds=[];chosenLight='';itemId=''}
   function choose(i){
     if(blocked())return
@@ -267,6 +267,63 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     save('LessonXP',{requestId:uid(),studentIds:ids,itemId,light:chosenLight})
   }
   function undo(ids){save('LessonUndo',{ids})}
+
+  // The courtyard shares this lesson's selected check, attendance, lock and server revision.
+  const attempts=new Map()
+  const failure=(message,retry=false)=>({ok:false,message,retry})
+  const score=(r,a)=>Number(r.stats?.[a.itemId]?.scores?.[a.studentId]?.[a.light]??0)
+  const rows=(r,a)=>a.light==='Speak'?r.stats?.[a.itemId]?.turns||[]:r.awards
+  root.courtActivity=studentId=>{
+    const item=find(),light=chosenLight,day=today(),busy=blocked()||room||editing
+    const student=!busy&&pupils().find(s=>s.studentId===studentId)
+    const title=item?[light==='Speak'?'Full sentence':'',item.label,date!==day?shortDay(date):''].filter(Boolean).join(' · '):''
+    const a={classId,studentId,date,day,itemId,light,title,revision:data?.lesson.revision,session:seq,disabled:null}
+    if(busy)a.disabled='Finish the current lesson action first.'
+    else if(!student||!present(student))a.disabled='Choose a student who is present.'
+    else if(!data)a.disabled=failed?'Refresh the lesson to give XP.':'Loading the lesson…'
+    else if(data.lesson.status!=='scheduled'||date>day)a.disabled='Choose a scheduled lesson for today or an earlier day.'
+    else if(!item?.id||typeof item.label!=='string'||!item.label.trim()||!lights.includes(light)||a.revision==null||a.revision==='')a.disabled='Choose a lesson activity first.'
+    else if(score(data,a)>=1||awarded().some(x=>x.studentId===studentId))a.disabled='Already checked for this activity.'
+    else if(light==='Speak'){
+      const turns=rows(data,a),count=id=>turns.filter(t=>t.studentId===id).length
+      const done=count(studentId)
+      if(pupils().some(s=>present(s)&&count(s.studentId)<done))a.disabled='Let everyone finish this speaking round first.'
+    }
+    return a
+  }
+  root.courtAward=async(studentId,requestId,activity)=>{
+    const a=root.courtActivity(studentId)
+    if(a.disabled)return failure(a.disabled)
+    if(!activity||Object.keys(a).some(k=>activity[k]!==a[k]))return failure('The activity changed. Choose it again.')
+    const key=JSON.stringify([a.session,a.date,a.revision,studentId,itemId,a.light])
+    if(typeof requestId!=='string'||!requestId.trim()||attempts.has(requestId)&&attempts.get(requestId)!==key)
+      return failure('Choose the student again to start a new check.')
+    if(!attempts.has(requestId)&&[...attempts.values()].includes(key))return failure('Retry the original check or refresh the lesson.')
+    const speak=a.light==='Speak',before=data,priorScore=score(data,a)
+    const fields=speak?{requestId,itemId,studentId,result:'correct',light:null}:{requestId,itemId,studentIds:[studentId],light:a.light}
+    attempts.set(requestId,key)
+    const r=await save(speak?'LessonTurn':'LessonXP',fields,null,'court')
+    if(!r?.retry)attempts.set(requestId,null)
+    if(!r?.ok)return r||failure('Reopen this lesson to check the result.')
+    const entries=rows(r,a).filter(x=>x.id&&x.studentId===studentId&&(!x.requestId||x.requestId===requestId)&&
+      (speak?x.result==='correct'&&(!x.itemId||x.itemId===a.itemId):x.itemId===a.itemId&&x.light===a.light)&&
+      !rows(before,a).some(old=>old.id===x.id))
+    if(entries.length!==1||score(r,a)!==priorScore+1)return failure('No new XP confirmed. Check the lesson before trying again.')
+    const entry=entries[0]
+    effect('award')
+    const undo=async()=>{
+      if(blocked()||room||!data||date!==a.date||seq!==a.session||data.lesson.revision!==a.revision||
+        !rows(data,a).some(x=>x.id===entry.id&&x.studentId===studentId))
+        return failure('Open the original lesson to check this award.')
+      const result=await save(speak?'LessonTurnUndo':'LessonUndo',{ids:[entry.id]},null,'court')
+      if(!result?.ok)return result||failure('Reopen this lesson to check the result.')
+      if(rows(result,a).some(x=>x.id===entry.id)||score(result,a)!==priorScore)return failure('Undo was not confirmed. Check the lesson.')
+      effect('undo')
+      return {ok:true}
+    }
+    return {ok:true,label:'1 '+a.light+' XP',undo}
+  }
+
   function editor(){
     const item=editing==='edit'?find():null
     const f=el('form','editor'),label=Object.assign(el('input','input'),{type:'text',required:true,maxLength:160,value:item?.label||'',placeholder:'e.g. Vocabulary · pages 8–9'})
@@ -297,13 +354,17 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   async function save(method,fields,nextId,inside=false){
     if(blocked())return
     const previous=data,payload={...fields,classId,date,revision:previous.lesson.revision}
+    let received=false
     saving=true;lock(true);root.inert=true;root.setAttribute('aria-busy','true')
     say(method==='LessonXP'?'Saving XP…':'Saving…')
     try{
       const r=await send(method,payload)
-      if(!live())return
+      received=true
+      if(disposed||!live())return
       validate(r);apply(r)
       editing=false;mass=false;selected.clear();undoIds=[]
+      // Courtyard feedback waits for the new entry and score to agree.
+      if(inside==='court'){say();draw();return r}
       if(method==='LessonTurn'||method==='LessonTurnUndo'){
         const t=r.stats?.[itemId]
         const v=t?.scores[fields.studentId]?.Speak||0
@@ -330,8 +391,14 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
         say(undoIds.length?'Saved · '+nStudents(undoIds.length)+' earned +1 '+fields.light+' XP.':'Already checked. No duplicate XP was given.')
       }else {if(method==='LessonUndo')effect('undo');say('XP updated. Sparkles are unchanged.')}
       draw();return r
-    }catch{
-      if(!live())return
+    }catch(error){
+      if(disposed||!live())return
+      if(inside==='court'){
+        const retry=!received&&!error?.declined
+        const reason=retry?'Save not confirmed. Retry the same change.':'Refresh the lesson to check the result.'
+        say(reason,true)
+        return failure(reason,retry)
+      }
       if(inside){say('Refresh this lesson if your changes do not appear.',true);return}
       say('Save not confirmed. Retry the same change or refresh to check the latest lesson.',true)
       msg.append(btn('Retry save',()=>save(method,fields,nextId)),btn('Reload lesson',()=>load(date)))

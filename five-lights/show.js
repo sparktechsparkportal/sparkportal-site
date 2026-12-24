@@ -68,7 +68,12 @@ export function stage(canvas,initial,options={}){
   const reacting=!slow?.matches&&ms<until;
   actors.update({...look,crest:opt.crest,closeUp:opt.closeUp,x:.5-(both?size/w*(pet.stage>1?.30:opt.closeUp?.296:.255):0),y:opt.floor||.892,size:size/h,
    moving:false,night:!!opt.night,action:reacting?action:'idle',reaction,pet:pet?.species||'dragon',stage:pet?.stage??0,petGear:s.petGear,showPet:!!pet&&opt.showPet!==false,showChild:child,crowd:opt.crowd,scene:'wardrobe'});
-  const delay=actors.frame(slow?.matches?2:ms*.001+(opt.phase||0),w,h);
+  // Classroom projectors frequently run at reduced browser zoom. The actors
+  // already account for pixel ratio, so boost only small, low-density lineups.
+  // Keep the extra backing pixels inside the existing crowd budget.
+  const density=globalThis.devicePixelRatio||1;
+  const boost=opt.crowd&&density<1.25?Math.max(1,Math.min(1.25,Math.sqrt(180000/(w*h)))/Math.max(.5,density)):1;
+  const delay=actors.frame(slow?.matches?2:ms*.001+(opt.phase||0),Math.round(w*boost),Math.round(h*boost));
   return ms+Math.max(opt.crowd&&!reacting?70:40,delay);
  }
  function destroy(){
@@ -130,12 +135,12 @@ const css=`
 .sc-nav .sc-all{padding:.56em 1em}
 .sc-msg{padding:.44em 1.05em;max-width:88vw;text-align:center}
 .sc-reward{font:700 clamp(18px,2vw,36px)/1.2 var(--heading)}
-.sc-lineup{position:absolute;inset:35% 2% max(1.9dvh,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-content:stretch;justify-content:center;margin:auto;max-width:208dvh}
+.sc-lineup{position:absolute;inset:35% 2% max(1.9dvh,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-content:stretch;justify-content:center;margin:auto;max-width:208dvh;--columns:var(--wide-columns);--rows:var(--wide-rows)}
 .sc-lineup.sc-few{inset:31% 3% 8%}
 .sc-lineup.sc-single{inset:24% 2% 14%}
-.sc-show .sc-person{position:relative;margin:0;padding:0;border:0;border-radius:22px;flex:0 0 var(--slot);height:calc(100% / var(--rows));min-width:0;display:flex;align-items:flex-end;justify-content:center;font-size:clamp(17px,min(2vw,3.3dvh),34px)}
+.sc-show .sc-person{position:relative;margin:0;padding:0;border:0;border-radius:22px;flex:0 0 calc((100% - 1px) / var(--columns));height:calc((100% - 1px) / var(--rows));min-width:0;min-height:0;display:flex;align-items:flex-end;justify-content:center;font-size:clamp(17px,min(2vw,3.3dvh),34px)}
 .sc-person canvas{display:block;position:absolute;left:0;top:0;width:100%;height:calc(100% - .9em);filter:drop-shadow(0 1px 2px #24112b44)}
-.sc-night .sc-person canvas{filter:brightness(.95) drop-shadow(0 0 .2em #98c4ff77)}
+.sc-night .sc-person canvas{filter:drop-shadow(0 2px 2px #160f3080)}
 .sc-tag{position:relative;max-width:95%;padding:.17em .78em;box-shadow:var(--shadow),inset 0 1px 1px #fff3}
 .sc-person:is(:hover,:focus-visible) .sc-tag{background:#fff1be;color:#482311;border-color:white}
 .sc-single .sc-person{flex-basis:100%;max-width:108dvh;font-size:clamp(25px,min(3.6vw,6dvh),56px)}
@@ -156,12 +161,27 @@ const css=`
  .sc-lineup{left:.5%;right:.5%}.sc-tag{padding:.2em .45em}.sc-details{flex-wrap:wrap}.sc-details .sc-msg{max-width:96vw}
  .sc-lineup.sc-single{top:29%;bottom:19%}.sc-lineup.sc-few{bottom:16%}
 }
+/* Wrap in the same order as the roster, including when the display returns
+   from spotlight mode. Narrow rows always fill their width before wrapping. */
+@media(max-aspect-ratio:11/10){
+ .sc-many:not([data-seats="6"]){--columns:3;--rows:3}
+ .sc-lineup[data-seats="7"] .sc-person:is(:nth-child(-n+2),:nth-last-child(-n+2)),
+ .sc-lineup[data-seats="8"] .sc-person:is(:nth-child(4),:nth-child(5)){--columns:2}
+ .sc-lineup[data-seats="10"] .sc-person:nth-child(n+4):nth-child(-n+7){--columns:4}
+}
 @media(max-aspect-ratio:4/5){
- .sc-show .sc-lineup.sc-many .sc-person{flex-basis:33.3333%;height:33.3333%}
- .sc-show .sc-lineup.sc-many .sc-person:nth-child(-n+2),.sc-show .sc-lineup.sc-many .sc-person:nth-last-child(-n+2){flex-basis:40%}
  .sc-show .sc-person{font-size:clamp(15px,3.75vw,26px)}
  .sc-show .sc-single .sc-person{font-size:clamp(24px,5vw,35px)}
- .sc-lineup.sc-many{top:45%}
+ .sc-lineup.sc-many{top:36%}
+ .sc-lineup[data-seats="6"]{--columns:2;--rows:3}
+ .sc-lineup[data-seats="10"]{--rows:4}
+ .sc-lineup[data-seats="10"] .sc-person:nth-child(n+4):nth-child(-n+7){--columns:3}
+ .sc-lineup[data-seats="10"] .sc-person:is(:nth-child(-n+2),:nth-last-child(-n+2)){--columns:2}
+}
+@media(max-aspect-ratio:3/5){
+ .sc-lineup[data-seats="8"]{--columns:2;--rows:4}
+ .sc-lineup[data-seats="10"]{--columns:2;--rows:5;top:31%}
+ .sc-lineup[data-seats="10"] .sc-person:nth-child(n+4):nth-child(-n+7){--columns:2}
 }
 @media(max-height:520px){
  .sc-show{--size:13px}.sc-bar{padding:5px 1.5vw 0}.sc-logo{display:none}
@@ -195,7 +215,7 @@ const symbols={
  prev:icon('M15 5l-7 7 7 7'),next:icon('M9 5l7 7-7 7')
 };
 let courtAtNight=true;
-const pageSize=7;
+const pageSize=10;
 
 export function showCastle(root,cls=null,back=null,extensions={}){
  const demo=!cls,projector=!!extensions.projector;
@@ -237,12 +257,16 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   node.setAttribute('aria-label',name);node.title=name;
   node.innerHTML=svg+'<span>'+name+'</span>';
  };
- if(back&&!projector)$('.sc-return').onclick=()=>back();
+ const locked=()=>!!extensions.locked?.();
+ if(!projector)$('.sc-return').onclick=()=>{
+  if(locked())return false;
+  back?.();
+ };
  if(back&&!projector&&typeof extensions.onPoints==='function'){
   const points=document.createElement('button');
   points.type='button';points.className='sc-btn sc-gold sc-points';
   points.textContent='Points';
-  points.onclick=()=>extensions.onPoints();
+  points.onclick=()=>{if(!locked())extensions.onPoints()};
   $('.sc-tools').prepend(points);
  }
  const badge=demo?'Sample class':(cls.demo?'Practice · ':'')+(cls.code||cls.name||'Class castle');
@@ -277,8 +301,9 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   const solo=index>=0,from=solo?index:offset,visible=solo?1:Math.min(pageSize,count-offset);
   const rows=visible<=3?1:2,columns=Math.max(1,Math.ceil(visible/rows));
   lineup.className='sc-lineup'+(solo?' sc-single':rows===1?' sc-few':visible>=6?' sc-many':'');
-  lineup.style.setProperty('--rows',rows);
-  lineup.style.setProperty('--slot',100/columns+'%');
+  lineup.dataset.seats=visible;
+  lineup.style.setProperty('--wide-rows',rows);
+  lineup.style.setProperty('--wide-columns',columns);
   $('.sc-nav').hidden=!count;
   all.hidden=!solo;
   prev.hidden=next.hidden=solo?count<2:count<=pageSize;
@@ -293,7 +318,6 @@ export function showCastle(root,cls=null,back=null,extensions={}){
     count>pageSize?range+' · Choose a student':'Choose a student');
   $('.sc-details').hidden=!solo;
   $('.sc-empty').hidden=!!count;
-  if(!count)return;
   const start=projector?offset:from,end=projector?Math.min(count,offset+pageSize):from+visible;
   for(let i=start;i<end;i++){
    const source=students[i];
@@ -327,14 +351,17 @@ export function showCastle(root,cls=null,back=null,extensions={}){
    }
    if(award)art.react('cheer');
   }
+  extensions.onSelect?.(solo?students[index]:null);
  }
  function select(i,keyboard=true){
+  if(locked())return;
   clearTimeout(timer);award=null;shown=1;index=i;
   if(i>=0)offset=Math.floor(i/pageSize)*pageSize;
   render();
   if(keyboard)(i<0?lineup.querySelector('button'):all)?.focus({preventScroll:true});
  }
  function move(dir){
+  if(locked())return;
   if(index>=0)select((index+dir+count)%count,false);
   else if(offset+dir*pageSize>=0&&offset+dir*pageSize<count){
    offset+=dir*pageSize;select(-1,false);
@@ -348,10 +375,11 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   for(const {art,student} of arts)art.update(student,{night});
  };
  $('.sc-next').onclick=()=>{
-  if(!demo||index<0)return;
+  if(locked()||!demo||index<0)return;
   shown=shown%5+1;render();arts[0].art.react('pet');
  };
  const key=e=>{
+  if(locked()||(e.key!=='Escape'&&e.target?.closest?.('.cr-bar')))return;
   if(document.querySelector('.tb-modal[open]')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!count)return;
   if(e.key==='Escape'&&index>=0)select(-1);
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight')move(e.key==='ArrowLeft'?-1:1);
@@ -360,13 +388,13 @@ export function showCastle(root,cls=null,back=null,extensions={}){
  };
  const full=()=>namedButton($('.sc-full'),document.fullscreenElement?'Exit full screen':'Full screen',symbols.full);
  $('.sc-full').hidden=!document.fullscreenEnabled;
- $('.sc-full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():root.requestFullscreen()).catch(()=>$('.sc-full').hidden=true)};
+ $('.sc-full').onclick=()=>{if(!locked())(document.fullscreenElement?document.exitFullscreen():root.requestFullscreen()).catch(()=>$('.sc-full').hidden=true)};
  document.addEventListener('fullscreenchange',full);document.addEventListener('keydown',key);full();
  if(!count){
   $('.sc-empty p').textContent=projector?'Waiting for the class to join.':'Add students to bring your class to the courtyard.';
   if(!projector&&extensions.add){
    const add=document.createElement('button');add.className='sc-btn sc-gold';add.textContent='Add students';
-   add.onclick=()=>extensions.add();$('.sc-empty').append(add);
+   add.onclick=()=>{if(!locked())extensions.add()};$('.sc-empty').append(add);
   }
  }
  render();
@@ -377,7 +405,10 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   if(!projector&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
   wrap.remove();
  };
+ stop.everyone=()=>{if(index>=0&&arts.length)select(-1)};
+ stop.celebrate=()=>{if(index>=0)arts[projector?index-offset:0]?.art.react('cheer')};
  if(projector)stop.reward=focus=>{
+  if(locked())return;
   const target=focus?.delta>0&&focus.studentId!=null?students.findIndex(s=>s.studentId===focus.studentId):-1;
   const next=focus?.delta>0&&(target>=0||focus.group)?focus:null;
   if(!next&&!award)return;

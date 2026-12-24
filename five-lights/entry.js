@@ -136,13 +136,13 @@ function practicePanel(){
  const panel=make('section','practice'),label=make('div','practice-title');
  panel.setAttribute('aria-label','Practice with sample students');
  label.append(make('strong','practice-heading','Practice'),make('small','sample','Sample students only'));
- panel.append(label,control('trial','Teacher board','#practice','teacher'),control('trial','Pets & eggs','#pets','pet'),control('trial','Student preview','#preview','eye'));
+ panel.append(label,control('trial','Class courtyard','#practice','teacher'),control('trial','Pets & eggs','#pets','pet'),control('trial','Student preview','#preview','eye'));
  return panel
 }
 function roles(){
  const area=make('div','roles');
  for(const [slug,title,subtitle,pet] of [
-  ['teacher','Teacher sign-in','Manage classes, points and pets.',2],
+  ['teacher','Open courtyard','Give points and see your class.',2],
   ['student','Student sign-in','Meet my pet',0]
  ]){
   const choice=control('role','', '#'+slug),copy=make('span','copy');
@@ -273,4 +273,15 @@ export function classHome(hash){
   }
  }
  return dashboard((visit.length?visit:pinned).map(code=>({code})))
+}
+
+// Consider only the currently authorized list. An explicit portal selection wins.
+export function homeClass(rows){
+ let last=''
+ try{last=sessionStorage.getItem('sparkade-last-room')}catch{}
+ const active=rows.filter(c=>c.students!==0),list=active.length?active:rows
+ return list.find(c=>classCode(c.code)===last)||list.find(c=>times(c.code).includes(today()))||list[0]
+}
+export function rememberClass(code){
+ try{sessionStorage.setItem('sparkade-last-room',classCode(code))}catch{}
 }

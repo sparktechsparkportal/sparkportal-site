@@ -110,6 +110,26 @@ function shortOptions(roster){
 // The portal owns its tab session. A role is a hint only, never proof of access.
 const gatewayKey = 'cp-gateway-v1', roleKey = 'cp-signin-v1';
 const classHintKey = 'sparkade-courtyard-v1';
+const passKey='sparkade-private-device-v1', roomKey='sparkade-last-room';
+function personalDoor(){
+  if(location.origin!==school||window.self!==window.top)return null;
+  try{
+    const session=JSON.parse(sessionStorage.getItem(gatewayKey));
+    const role=sessionStorage.getItem(roleKey);
+    if((session&&!(Date.parse(session.expires)<=Date.now()))||(role&&role!=='teacher'))return null;
+    const d=JSON.parse(localStorage.getItem(passKey));
+    return d&&/^[a-f0-9-]{72}$/.test(d.device)&&Date.parse(d.expires)>Date.now()?d:null;
+  }catch{return null}
+}
+function forgetDoor(){
+  try{
+    sessionStorage.removeItem(roomKey);
+    const record=localStorage.getItem(passKey);
+    localStorage.removeItem(passKey);
+    const d=JSON.parse(record);
+    if(d?.device)request('portalCourtDoor',{action:'forget',device:d.device},'',true).catch(()=>{});
+  }catch{}
+}
 function readPortalTeacher() {
   if (location.origin !== school || window.self !== window.top) return null;
   try {
@@ -126,7 +146,7 @@ function readPortalTeacher() {
 }
 // For an unqualified visit only. All explicit pupil, QR and sample routes win.
 export function teacherLanding(hash) {
-  return hash || (readPortalTeacher() ? 'teacher' : '');
+  return hash || (readPortalTeacher() || personalDoor() ? 'teacher' : '');
 }
 function currentTeacher(original) {
   const t = readPortalTeacher();
@@ -210,6 +230,7 @@ function gate(root, teacher, selected='') {
   }
   function logout() {
     if (!active) return;
+    if(teacher)forgetDoor();
     if (borrowed) {
       clearMatchingPortalSession(ownerSession);
       revoke(ownerSession);
@@ -321,6 +342,14 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
   const {show, stage, call, attempt, logout} = ui;
   let verified = false, expiryTimer, staffCleanup;
   const hint = window.self === window.top ? consumeClassHint() : '';
+  async function remember(){
+    const d=await call('portalCourtDoor',{action:'remember'});
+    if(!d?.ok||!/^[a-f0-9-]{72}$/.test(d.device)||!(Date.parse(d.expires)>Date.now()))return false;
+    try{
+      localStorage.setItem(passKey,JSON.stringify({device:d.device,expires:d.expires}));
+      return JSON.parse(localStorage.getItem(passKey)).device===d.device;
+    }catch{request('portalCourtDoor',{action:'forget',device:d.device},'',true).catch(()=>{});return false}
+  }
   async function openTeacher(token, portal = null) {
     ui.check();
     verified = true;
@@ -329,25 +358,51 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
       return call(name, payload);
     };
-    await onReady({run, logout, portalClass: portal ? hint : ''});
+    await onReady({run, logout, remember, portalClass: portal ? hint : ''});
   }
   // No owner board or general RPC handle is available in the staff view.
-  // Both reads are authorized independently by the school server.
-  async function openStaff(t, portal) {
-    if (!showStaff || !t.session || t.owner !== false || !(Date.parse(t.expires) > Date.now())) {
+  // The server rechecks the class and pupil for every reward.
+  async function openStaff(t, portal, device=null) {
+    if (!showStaff || (!device&&(!t.session||t.owner!==false)) || !(Date.parse(t.expires) > Date.now())) {
       if (!portal) ui.revoke(t.session);
       return backToPortal();
     }
     const card = root.querySelector('.schoolGate');
     const exit = card.querySelector('.back');
     const role = portal ? t : null;
-    ui.setOwner(t.session, role);
+    if(!device)ui.setOwner(t.session, role);
     verified = true;
     let serial = 0, leave, visibleClass;
     const current = () => {
       ui.check();
+      if(device&&personalDoor()?.device!==device)throw failure('session');
       if (Date.parse(t.expires) <= Date.now() || (role && !currentTeacher(t))) throw failure('session');
     };
+    async function door(payload){
+      current();
+      const r=await call('portalCourtDoor',device?{...payload,device}:payload);
+      current();
+      return r;
+    }
+    function rewardControls(c,seq){
+      const reasons=['Complete Sentence','Working Hard'].map(label=>({key:label,label}));
+      let saving=false;
+      async function save(payload){
+        if(saving||seq!==serial||visibleClass!==c)return {ok:false};
+        saving=true;
+        try{
+          const r=await door({action:'reward',reward:payload});
+          if(seq!==serial||r?.ok!==true||r.undone!==payload.undo)
+            return {ok:false,retry:['busy','unavailable'].includes(r?.reason),message:'Check this class and reward before trying again.'};
+          document.dispatchEvent(new CustomEvent('sparkade:effect',{detail:payload.undo?'undo':'award'}));
+          return payload.undo?{ok:true}:{ok:true,label:'1 Sparkle',undo:()=>save({...payload,undo:true})};
+        }catch(e){return {ok:false,retry:e.code!=='session'}}
+        finally{saving=false}
+      }
+      return {remember:device?undefined:remember,reasons,award:(studentId,requestId,choice)=>
+        choice.kind==='sparkle'&&reasons.some(r=>r.key===choice.key)?
+        save({classId:c.classId,studentId,requestId,reason:choice.key,undo:false}):{ok:false}};
+    }
     function clear() {
       leave?.(); leave = null;
       visibleClass = null;
@@ -378,7 +433,8 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       show(c.code, 'Opening your courtyard…', '');
       try {
         current();
-        const r = await call('portalSparkadeTeacherCourt', {classId:c.classId});
+        let r=await door({action:'room',classId:c.classId});
+        if(!device&&r?.ok!==true)r=await call('portalSparkadeTeacherCourt',{classId:c.classId});
         if (seq !== serial) return;
         current();
         if (r?.ok !== true || r.cls?.classId !== c.classId || r.cls.code !== c.code ||
@@ -386,7 +442,8 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
               typeof s.name !== 'string' || !s.name.trim())) throw failure('owner');
         card.style.display = 'none';
         visibleClass = c;
-        leave = showStaff(r.cls, () => list(false), signOut);
+        try{sessionStorage.setItem(roomKey,c.code)}catch{}
+        leave = showStaff(r.cls, () => list(false), signOut, r.canAward?rewardControls(c,seq):null);
       } catch (error) { failed(seq, error); }
     }
     async function list(first) {
@@ -395,7 +452,8 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       show('Opening SPARKADE', 'Checking your classes…', '');
       try {
         current();
-        const r = await call('portalSparkadeTeacherClasses', {});
+        const r=device?await door({action:'list'}):await call('portalSparkadeTeacherClasses',{});
+        if(device&&r?.reason==='access'){signOut();return}
         if (seq !== serial) return;
         current();
         const rows = r?.classes;
@@ -406,7 +464,9 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
             new Set(rows.map(c => publicClass(c.code))).size !== rows.length) throw failure('owner');
         if (first) {
           const code = publicClass(selected || (role && hint));
-          const match = code ? rows.find(c => publicClass(c.code) === code) : rows.length === 1 && rows[0];
+          let last;
+          try{last=sessionStorage.getItem(roomKey)}catch{}
+          const match=code?rows.find(c=>publicClass(c.code)===code):rows.find(c=>c.code===last)||rows[0];
           if (match) return enter(match);
         }
         show('My courtyards', 'Choose your class.', '');
@@ -427,19 +487,23 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       }
     }
     staffCleanup = () => { stop(); root.style.visibility = ''; };
-    expiryTimer = setTimeout(signOut, Math.min(2147483647, Date.parse(t.expires) - Date.now()));
+    function expire(){
+      const ms=Date.parse(t.expires)-Date.now();
+      if(ms<=0){stop();location.reload()}else expiryTimer=setTimeout(expire,Math.min(2147483647,ms));
+    }
+    expire();
     document.addEventListener('visibilitychange', visibility);
     return list(true);
   }
   function manualSignIn() {
-    show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, run speaking activities and review achievements.',
-      '<div data-google>Loading Google sign-in…</div>');
+    show(selected||'Your courtyard','Sign in once, then choose Menu → Quick entry on your private device.',
+      '<div data-google>Loading school sign-in…</div>');
     const gateCard=root.querySelector('.schoolGate')
     gateCard.classList.add('teacherGate')
     const back=gateCard.querySelector('.back');back.textContent='My classes';back.href='#classes'
     const routes=document.createElement('div')
     routes.className='teacherPath'
-    routes.innerHTML='<a href="#pets">Explore pets &amp; eggs</a><a href="#practice">Practice class</a><a href="#preview">Student preview</a><a href="#student">Student sign-in</a>'
+    routes.innerHTML='<a href="#practice">Practice class</a><a href="#student">Student sign-in</a>'
     back.before(routes)
     function googleResponse(response) {
       if (verified) return;
@@ -473,7 +537,11 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
   }
   async function resume() {
     const t = readPortalTeacher();
-    if (!t) return manualSignIn();
+    if(!t){
+      const grant=personalDoor();
+      if(grant)return openStaff({owner:false,expires:grant.expires},false,grant.device);
+      return manualSignIn();
+    }
     show('Opening SPARKADE', 'Checking your SPARK Portal session…', '');
     let identity;
     try {
@@ -483,7 +551,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       if (error.code === 'session') {
         if (!currentTeacher(t)) return backToPortal();
         clearMatchingPortalSession(t.session);
-        return manualSignIn();
+        return resume();
       }
       // A temporary connection failure should never create a second login.
       show('Could not reach SPARK Portal', 'Check your connection and try again.',
@@ -502,7 +570,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
 }
 
 // This anonymous device identifier is shared with the portal for failed-attempt limits.
-// Credentials, class keys, names, PINs and sessions never go into web storage.
+// This pupil identifier contains no credentials, class keys, names or PINs.
 let device = '';
 function deviceId() {
   if (device) return device;

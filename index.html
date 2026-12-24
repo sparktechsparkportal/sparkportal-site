@@ -970,6 +970,7 @@ body[data-cp-page="entry"] .cp-side,body[data-cp-page="entry"] .cp-scrim,body[da
       <ul class="cp-side-list" aria-labelledby="cp-sub-teacher-teach">
         <li><button type="button" class="cp-side-item" data-cp-go="teacher:cl-today"><span class="cp-side-text">Today</span><span class="cp-side-tail" id="cp-count-teacher" hidden><span class="cp-side-num"></span><span class="cp-side-sr"> to do</span></span></button></li>
         <li><button type="button" class="cp-side-item" data-cp-go="teacher:cl-grades"><span class="cp-side-text">Grades</span></button></li>
+        <li><button type="button" class="cp-side-item" data-cp-go="teacher:cl-sparkade"><span class="cp-side-text">SPARKADE</span></button></li>
         <li><button type="button" class="cp-side-item" data-cp-go="teacher:cl-points"><span class="cp-side-text">Points</span></button></li>
       </ul>
       <p class="cp-side-sub" id="cp-sub-teacher-week">Each week</p>
@@ -4412,6 +4413,17 @@ function cpMenuClose(returnFocus=true){
   CPM.returnFocus=null;
 }
 async function cpMenuGo(route){
+  if(route==='teacher:cl-sparkade'){
+    if(CP.user?.role!=='teacher'||window.CP_PORTAL_MODE!=='live'){
+      if(window.CP_PORTAL_MODE==='live')return cpVerifiedTeacher('cl-sparkade');
+      return location.assign('/five-lights/#practice');
+    }
+    if(window.CpPoints?.pending?.())return window.alert('Finish saving Points before opening SPARKADE.');
+    if(CPM.drawer)cpMenuClose(false);
+    await cpNavigate('cl-points','teacher');
+    if(CP.page==='cl-points'&&CP.user?.role==='teacher')location.assign('/five-lights/#teacher');
+    return;
+  }
   const to=cpMenuParse(route),drawer=CPM.drawer;
   if(drawer)cpMenuClose(false);
   await cpNavigate(to.page,to.role,to.rnd);
@@ -4516,8 +4528,11 @@ async function cpVerifiedTeacher(page) {
         !after.signedIn || !after.owner || after.email !== check.email ||
         after.expires !== before.expires || !(Date.parse(after.expires) > Date.now())) throw Error();
     if (CP.page !== 'entry' && CP.user?.role !== 'teacher') return;
+    const courtyard=page==='cl-sparkade';
+    if(courtyard)page='cl-points';
     if (!CP.user) await cpEnter('teacher',page);
     else if (page && CP.page !== page) await cpNavigate(page,'teacher');
+    if(courtyard&&CP.page===page&&CP.user?.role==='teacher')return location.assign('/five-lights/#teacher');
     // A deep link can resolve before the portal has mounted its Points panel.
     if (page === 'cl-points' && CP.page === page && CP.user?.role === 'teacher') {
       const section = document.getElementById('cp-cl-points');
@@ -4927,7 +4942,14 @@ async function cpSignOut(){
   }
   await cpNavigate('entry');if(CP.page!=='entry')return;
   if (window.CP_PORTAL_MODE === 'live' && window.cpGateway?.signOut) {
-    try { sessionStorage.removeItem('sparkade-courtyard-v1'); } catch (_) {}
+    try {
+      sessionStorage.removeItem('sparkade-courtyard-v1');
+      sessionStorage.removeItem('sparkade-last-room');
+      const stored=localStorage.getItem('sparkade-private-device-v1');
+      localStorage.removeItem('sparkade-private-device-v1');
+      const device=JSON.parse(stored)?.device;
+      if(device)void fetch('https://script.google.com/macros/s/AKfycbz_yisUT04XOY23wQSd2Yzps9EfkE6C_W73QTh2XydzSyRlLQTlm4tEeS9GW5IVWOuK/exec',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({v:1,name:'portalCourtDoor',payload:{action:'forget',device}})}).catch(()=>{});
+    } catch (_) {}
     // The portal gateway clears in-memory and tab credentials synchronously.
     void window.cpGateway.signOut();
   }

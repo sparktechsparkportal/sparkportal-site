@@ -1,8 +1,8 @@
-import {teacherLanding} from './school-access.js?v=194';
+import {teacherLanding} from './school-access.js?v=200';
 import {createActors,drawFaces} from './cast.js?v=18';
 import {normalizeLook,renderPortrait} from './avatar.js?v=18';
 import {fittingRoom} from './fitting.js?v=18';
-import {classHome,readCode} from './entry.js?v=19';
+import {classHome,readCode} from './entry.js?v=200';
 import {openStudio} from './studio.js?v=181';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
@@ -36,7 +36,7 @@ const portrait=i=>'<div class="portrait">'+artwork(i)+'</div>';
 const stamp=()=>new Date().toISOString(),clamp=(x,min,max)=>Math.max(min,Math.min(max,x)),KEY='five-lights-v1';
 const rooms=['Lantern Garden','Moon Library','Waterfall Bridge','Observatory','Crown Hall'];
 const tasks=['Word meanings','Grammar','Sentence building','Reading clues','Royal riddles'];
-import {sample} from './show.js?v=181';
+import {sample} from './show.js?v=200';
 const names=sample.map(s=>s.name);
 const newPupil=(id)=>({id,pet:null,hatchedAt:null,awards:[{points:18,at:stamp(),label:'Starting Sparkles'}],purchases:[],look:{...sample[id].previewLook},care:{},level:'starter',clear:[],runs:{},stats:{},journal:[],last:0});
 let db={active:0,night:false,audio:false,players:names.map((n,i)=>newPupil(i)),ledger:[],version:1},saved=true;
@@ -465,7 +465,7 @@ function route(){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=194').then(({mountSchool})=>{
+   import('./school.js?v=200').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;
