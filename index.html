@@ -4438,7 +4438,7 @@ function cpMenuWire(){
   cpEl('cp-scrim').addEventListener('click',()=>cpMenuClose());
   side.addEventListener('click',event=>{const drop=event.target.closest('[data-cp-drop]');if(drop){const open=drop.getAttribute('aria-expanded')!=='true';cpMenuDropSet(drop,open);cpMenuDropRemember(drop.getAttribute('aria-controls'),open);return;}const button=event.target.closest('[data-cp-go]');if(button)cpMenuGo(button.dataset.cpGo);});
   // 4 November 2026: a route in the address hash (for example #teacher:cl-points from SPARKADE's Manage button) opens that page once the menu is wired, then leaves the address clean.
-  const hashRoute=(location.hash||'').slice(1);if(/^[a-z]+:[a-z0-9-]+$/.test(hashRoute)&&side.querySelector('[data-cp-go="'+hashRoute+'"]')){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}setTimeout(()=>{cpMenuGo(hashRoute);},0);}
+  const hashRoute=(location.hash||'').slice(1);if(/^[a-z]+:[a-z0-9-]+$/.test(hashRoute)&&side.querySelector('[data-cp-go="'+hashRoute+'"]')){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}setTimeout(()=>{if(hashRoute==='teacher:cl-points' && window.CP_PORTAL_MODE === 'live' && location.origin === 'https://sparkportal.kr' && window.self === window.top && window.cpGateway)return cpVerifiedTeacher('cl-points');cpMenuGo(hashRoute);},0);}
   cpEl('cp-side-home').addEventListener('click',async()=>{const drawer=CPM.drawer;if(drawer)cpMenuClose(false);await cpGoHome();if(drawer)cpFocusPage(CP.page,true);});
   cpEl('cp-sign-out').addEventListener('click',()=>{if(CPM.drawer)cpMenuClose(false);});
   document.addEventListener('keydown',cpMenuKeys);
@@ -4493,9 +4493,50 @@ function cpMenuWire(){
 
 'use strict';
 // The welcome surface uses existing portal routes and prepared data. It does not add a data service.
+async function cpVerifiedTeacher(page) {
+  if (window.CP_PORTAL_MODE !== 'live' || location.origin !== 'https://sparkportal.kr' ||
+      window.self !== window.top || !window.cpGateway || window.cpTeacherChecking) return;
+  const button = document.querySelector('[data-welcome-role="teacher"]');
+  const controls = [...document.querySelectorAll('[data-welcome-role]')];
+  const caption = button?.getAttribute('aria-label');
+  window.cpTeacherChecking = true;
+  try {
+    controls.forEach(b => { b.disabled = true; });
+    button?.setAttribute('aria-busy','true');
+    button?.setAttribute('aria-label','Opening your teacher workspace');
+    const gate = window.cpGateway;
+    const current = gate.identity();
+    if (current.signedIn && current.owner !== true) return;
+    await gate.signIn();
+    const before = gate.identity();
+    if (!before.signedIn || before.owner !== true || !before.email) return;
+    const check = await gate.call('portalGatewayWhoAmI', {});
+    const after = gate.identity();
+    if (check?.ok !== true || check.owner !== true || check.email !== before.email ||
+        !after.signedIn || !after.owner || after.email !== check.email ||
+        after.expires !== before.expires || !(Date.parse(after.expires) > Date.now())) throw Error();
+    if (CP.page !== 'entry' && CP.user?.role !== 'teacher') return;
+    if (!CP.user) await cpEnter('teacher',page);
+    else if (page && CP.page !== page) await cpNavigate(page,'teacher');
+    // A deep link can resolve before the portal has mounted its Points panel.
+    if (page === 'cl-points' && CP.page === page && CP.user?.role === 'teacher') {
+      const section = document.getElementById('cp-cl-points');
+      if (section && !section.childElementCount) window.CpPoints?.mount(section);
+    }
+  } catch (error) {
+    if (error?.gatewayCode !== 'owner' && !document.documentElement.classList.contains('cp-gateway-open')) {
+      window.alert('Could not confirm your teacher account. Choose Teacher to try again.');
+    }
+  } finally {
+    window.cpTeacherChecking = false;
+    controls.forEach(b => { b.disabled = false; });
+    button?.removeAttribute('aria-busy');
+    if (caption) button.setAttribute('aria-label',caption);
+  }
+}
 function cpWelcomeWire(){
   document.querySelectorAll('[data-welcome-role]').forEach(button=>button.addEventListener('click',()=>{
-    const role=button.dataset.welcomeRole;cpLoginRole(role);
+    const role=button.dataset.welcomeRole; if(role==='teacher' && window.CP_PORTAL_MODE === 'live' && location.origin === 'https://sparkportal.kr' && window.self === window.top && window.cpGateway) return cpVerifiedTeacher(); cpLoginRole(role);
     cpEl('cp-login-title').textContent='Welcome!';
     cpEl('cp-login-error').textContent='';cpEl('cp-login-pw').value='';
     cpEl('cp-entry').dataset.selectedRole=role;
@@ -4845,7 +4886,7 @@ async function cpBack(){
   try{const previous=CP_HISTORY[CP_HISTORY.length-1];if(!previous)return await cpGoHome();return await cpNavigate(previous.page,previous.role,{school:previous.school,grade:previous.grade},true);}
   finally{CP_BACK_PENDING=false;}
 }
-function cpEnter(role){CP_HISTORY.length=0;const account=cpAccountIsEntry()?cpAccountRead():null;CP.user=account?{name:account.displayName||account.signInId,role,account:true,accountRole:account.role}:{name:role==='teacher'?CP_SIGN_IN.teacher.name:CP_SIGN_IN.name,role};try{sessionStorage.setItem(CP_SIGN_IN.key,role);}catch(_){}return cpNavigate(cpHomePage(role),role,{school:null,grade:null});}
+function cpEnter(role,requestedPage){CP_HISTORY.length=0;const account=cpAccountIsEntry()?cpAccountRead():null;CP.user=account?{name:account.displayName||account.signInId,role,account:true,accountRole:account.role}:{name:role==='teacher'?CP_SIGN_IN.teacher.name:CP_SIGN_IN.name,role};try{sessionStorage.setItem(CP_SIGN_IN.key,role);}catch(_){}return cpNavigate(role==='teacher' && requestedPage==='cl-points' ? requestedPage : cpHomePage(role),role,{school:null,grade:null});}
 function cpRestoreSignIn(){let saved=null;try{saved=sessionStorage.getItem(CP_SIGN_IN.key);}catch(_){}const account=cpAccountIsEntry()?cpAccountRead():null;if(account)return cpEnter(cpAccountPageRole(account.role));if(CP_ROLE_LABELS[saved])return cpEnter(saved);}
 function cpGoHome(){if(CP.user)return cpNavigate(cpHomePage(CP.user.role),CP.user.role,{school:null,grade:null});}
 function cpLoginRole(role){
