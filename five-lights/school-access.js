@@ -116,7 +116,7 @@ function shortOptions(roster){
 // The portal owns its tab session. A role is a hint only, never proof of access.
 const gatewayKey = 'cp-gateway-v1', roleKey = 'cp-signin-v1';
 const classHintKey = 'sparkade-courtyard-v1';
-const passKey='sparkade-private-device-v1', roomKey='sparkade-last-room';
+const passKey='sparkade-private-device-v1', roomKey='sparkade-last-room', roomHintKey='sparkade-room-hint-v1';
 function personalDoor(){
   if(location.origin!==school||window.self!==window.top)return null;
   try{
@@ -131,6 +131,7 @@ function personalDoor(){
 function forgetDoor(){
   try{
     sessionStorage.removeItem(roomKey);
+    sessionStorage.removeItem(roomHintKey);
     const record=localStorage.getItem(passKey);
     localStorage.removeItem(passKey);
     const d=JSON.parse(record);
@@ -347,7 +348,7 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false, privateEggs=false) {
+export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false, privateEggs=false, prepare) {
   const eggTarget=privateEggs&&location.hash==='#eggs'&&eggIntent?.until>Date.now()?eggIntent:undefined;
   eggIntent=undefined;
   const ui = gate(root, true, selected);
@@ -468,10 +469,29 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     }
     const stamp=r=>JSON.stringify([r?.canAward,r?.cls?.classId,r?.cls?.code,
       r?.cls?.students?.map(s=>[s.studentId,s.name,s.active])]);
-    async function enter(c) {
+    // A room hint only skips the list request. The server still validates the
+    // current grant and roster on every visit, including a tab that was restored.
+    function roomHint(c){
+      const {classId,code}=c||{};
+      if(typeof code!=='string'||!code||code!==publicClass(code)||typeof classId!=='string')return;
+      if(classId!==code&&!/^c[abcdefghijkmnpqrstuvwxyz0-9]{10}$/.test(classId))return;
+      return {classId,code};
+    }
+    function previousRoom(){
+      try{
+        const last=sessionStorage.getItem(roomKey);
+        const saved=JSON.parse(sessionStorage.getItem(roomHintKey));
+        const c=roomHint(saved);
+        if(!c||Object.keys(saved).length!==2||c.code!==last)return;
+        const wanted=selected||(role&&hint);
+        if(wanted&&publicClass(wanted)!==c.code)return;
+        return c;
+      }catch{}
+    }
+    async function enter(c,fromHint=false) {
       const seq = ++serial;
       clear();
-      show(c.code, 'Opening your courtyard…', '');
+      show(fromHint?'Opening SPARKADE':c.code, 'Opening your courtyard…', '');
       try {
         current();
         const r=await readRoom(c);
@@ -479,7 +499,11 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
         current();
         if (r?.ok !== true || r.cls?.classId !== c.classId || r.cls.code !== c.code ||
             !Array.isArray(r.cls.students) || r.cls.students.some(s => s?.active !== true ||
-              typeof s.name !== 'string' || !s.name.trim())) throw failure('owner');
+              typeof s.name !== 'string' || !s.name.trim())) {
+          if(!fromHint)throw failure('owner');
+          try{sessionStorage.removeItem(roomHintKey)}catch{}
+          return list(true);
+        }
         card.style.display = 'none';
         // Daily Update's order is visible to the teacher. A numbered name assigned
         // by a stable ID alone is not sufficient for teachers to distinguish a pair.
@@ -493,7 +517,12 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
           }
         });
         visibleClass = c;
-        try{sessionStorage.setItem(roomKey,c.code)}catch{}
+        try{
+          sessionStorage.setItem(roomKey,c.code);
+          const next=roomHint(c);
+          if(next)sessionStorage.setItem(roomHintKey,JSON.stringify(next));
+          else sessionStorage.removeItem(roomHintKey);
+        }catch{}
         leave = showStaff(r.cls, () => list(false), signOut, r.canAward?rewardControls(c,seq,kids):null);
       } catch (error) { failed(seq, error); }
     }
@@ -552,7 +581,8 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     }
     expire();
     document.addEventListener('visibilitychange', visibility);
-    return list(true);
+    const room=(device||role)&&previousRoom();
+    return room?enter(room,true):list(true);
   }
   function manualSignIn() {
     show(privateEggs?'Pets & eggs':privateCards?'Student QR cards':selected||'Your courtyard',
@@ -600,9 +630,14 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     const t = readPortalTeacher();
     if(!t){
       const grant=privateCards||privateEggs?null:personalDoor();
-      if(grant)return openStaff({owner:false,expires:grant.expires},false,grant.device);
+      if(grant){
+        prepare?.(false);
+        return openStaff({owner:false,expires:grant.expires},false,grant.device);
+      }
       return manualSignIn();
     }
+    // Only warm public modules and artwork. No class data is requested here.
+    prepare?.(t.owner);
     show('Opening SPARKADE', 'Checking your SPARK Portal session…', '');
     let identity;
     try {

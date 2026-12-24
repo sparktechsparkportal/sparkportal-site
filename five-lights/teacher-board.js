@@ -211,6 +211,29 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function recentClass(id){
     return id&&!cls&&data?.cls?.classId===id&&Date.now()-loadedAt<30000
   }
+  // The API returns the active class list and one complete class together.
+  // Request the likely room on that first read, then select from the live list.
+  function preferredRoom(code,mode){
+    if(demo||!['castle','cards','eggs'].includes(mode))return
+    const valid=id=>typeof id==='string'&&/^c[abcdefghijkmnpqrstuvwxyz0-9]{10}$/.test(id)
+    if(mode==='eggs'&&code&&valid(initialEggClassId))return initialEggClassId
+    try{
+      const last=sessionStorage.getItem('sparkade-last-room')
+      const hint=JSON.parse(sessionStorage.getItem('sparkade-room-hint-v1'))
+      if(last&&hint?.code===last&&(!code||code===last)&&valid(hint.classId))return hint.classId
+    }catch{}
+    if(code&&globalThis.location?.hash==='#courtyard')try{
+      const id=JSON.parse(localStorage.getItem('cp-points-prefs-v1'))?.classId
+      if(valid(id))return id
+    }catch{}
+  }
+  function rememberRoom(room){
+    const code=classCode(room.code),classId=room.classId
+    rememberClass(code)
+    if(code&&/^c[abcdefghijkmnpqrstuvwxyz0-9]{10}$/.test(classId))try{
+      sessionStorage.setItem('sparkade-room-hint-v1',JSON.stringify({classId,code}))
+    }catch{}
+  }
   function load(id,mode,success='',code=''){
     return work(()=>refresh(id,mode,success,code),'Opening your classes…')
   }
@@ -223,7 +246,17 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     status('Opening your classes…')
     try{
       const reuse=!success&&!code&&recentClass(id)
-      let response=reuse?data:await fetchData(id)
+      const preferred=!id&&preferredRoom(code,mode)
+      let response
+      if(reuse)response=data
+      else if(preferred){
+        try{response=await fetchData(preferred)}
+        catch(error){
+          if(error?.declined||!root.contains(shell))throw error
+          // A removed or renamed room must not strand a returning teacher.
+          response=await fetchData()
+        }
+      }else response=await fetchData(id)
       if(!reuse)loadedAt=Date.now()
       if(!id&&!code&&['castle','cards','eggs'].includes(mode)&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
       if(code){
@@ -443,7 +476,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   async function showClassCastle(focus,openEggs=false){
     try{
       status()
-      if(!demo)rememberClass(cls.code)
+      if(!demo)rememberRoom(cls)
       const view=publicClass(cls,focus)
       const controls=courtControls(view)
       if(openEggs){
@@ -802,7 +835,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function style(s,petMode=false){
     if(!editLook)return
     close()
-    try{editLook(personal(s),cls.classId,(msg,look)=>{
+    work(async()=>{await editLook(personal(s),cls.classId,(msg,look)=>{
       if(!root.contains(shell))return
       effect('style')
       if(!look)return load(cls.classId,null,msg||'Look updated.')
@@ -813,8 +846,9 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       academic?.refreshLesson()
       display()
       status(msg||'Look updated.')
-    },petMode)}
-    catch{status('Could not open the studio. Try again.',true)}
+    },petMode)
+    status()
+    },'Opening the studio…')
   }
   function preview(s){
     if(!previewPupil)return

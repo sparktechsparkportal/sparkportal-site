@@ -1,8 +1,8 @@
-import {teacherLanding} from './school-access.js?v=211';
+import './quests.js';
 import {createActors,drawFaces} from './cast.js?v=18';
 import {normalizeLook,renderPortrait} from './avatar.js?v=18';
 import {fittingRoom} from './fitting.js?v=18';
-import {classHome,readCode} from './entry.js?v=200';
+import {classHome} from './entry.js?v=200';
 import {openStudio} from './studio.js?v=181';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
@@ -454,27 +454,11 @@ function frame(ms){
 function landing(){
  if(!p.created && p.pet===null)dress('wardrobe');else home()
 }
-let schoolOff,studioOff,routeId=0;
-function route(){
- const stamp=++routeId;
- schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
- const hash=teacherLanding(location.hash.slice(1));
- if(hash==='castle'){location.replace('./castle.html?v=19');return}
- const selected=hash.startsWith('open/')?readCode(hash.slice(5)):'';
- if(selected||['courtyard','teacher','cards','eggs','student','add-class','add-students','practice','pets','preview','practice-student'].includes(hash)){
-   change('school');ui.scrollTop=0;
-   document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
-   ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=211').then(({mountSchool})=>{
-    if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
-   }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
-   return;
- }
- if(location.hash==='#avatar'||location.hash==='#demo'){
-
+let studioOff;
+export function mountGame(hash){
+ if(hash==='avatar'||hash==='demo'){
    document.title='SPARKADE · Avatar demo';
-   if(location.hash==='#avatar')dress('wardrobe');else landing();
- } else welcome(hash);
+   if(hash==='avatar')dress('wardrobe');else landing();
+ }else welcome(hash);
+ return ()=>{studioOff?.();studioOff=null;change('school')};
 }
-window.addEventListener('hashchange',route);
-route();
