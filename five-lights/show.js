@@ -405,6 +405,10 @@ export function showCastle(root,cls=null,back=null,extensions={}){
   if(!projector&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
   wrap.remove();
  };
+ if(extensions.onSelect&&!projector)stop.focusStudent=id=>{
+  const i=students.findIndex(s=>s.studentId===id);
+  if(i>=0)select(i,false);
+ };
  stop.everyone=()=>{if(index>=0&&arts.length)select(-1)};
  stop.celebrate=()=>{if(index>=0)arts[projector?index-offset:0]?.art.react('cheer')};
  if(projector)stop.reward=focus=>{

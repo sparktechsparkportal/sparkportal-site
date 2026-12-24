@@ -19,6 +19,8 @@ const style = `
 .sc-show.cr-teacher .sc-logo{width:clamp(94px,12vw,184px)}
 .sc-show.cr-teacher .sc-return{color:#ffe3a2}
 .cr-teacher .sc-prompt{white-space:normal}
+.sc-show.cr-teacher .sc-btn.cr-pets{padding-inline:1em;min-height:44px;background:linear-gradient(#ffeeff,#d9c3ff);border-color:#ffe8ab;color:#352259;box-shadow:var(--shadow),inset 0 0 0 1px #ae8cd4;flex-direction:column;gap:2px}
+.cr-pets small{font-size:.8em;font-weight:600}
 .sc-show.cr-teacher .cr-menu{position:absolute;z-index:5;top:max(2dvh,8px);right:2vw;display:grid;gap:9px;padding:15px;border-radius:22px;border:var(--edge);box-shadow:var(--shadow);background:#101c39;color:#fff1c8;max-height:90dvh;overflow:auto;max-width:min(96vw,355px)}
 .sc-show.cr-teacher .cr-menu p{margin:0;padding:.5em;line-height:1.4;font-size:16px}
 .sc-show.cr-teacher .cr-menu[hidden]{display:none}
@@ -59,6 +61,21 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
  back.onclick=()=>{if(!locked())actions.demo?options.leave():actions.classes()}
  const more=click('Menu',()=>{if(!locked())openMenu()})
  q('.sc-tools').append(more)
+ const canOpenPets=!!(actions.pets||actions.verifyEgg)
+ const directory=canOpenPets?click('Pets & eggs',()=>openPets(),'cr-pets'):null
+ if(directory)q('.sc-nav').append(directory)
+ function openPets(id){
+  if(!live||locked())return
+  if(actions.pets)actions.pets(id,studentId=>{if(live)stop.focusStudent(studentId)})
+  else actions.verifyEgg?.(id)
+ }
+ function petButton(s){
+  const label=!s.companion?'Give egg':s.companion.state==='egg'||s.companion.stage===0?'Hatch egg':'View pet'
+  const button=click(label,()=>openPets(s.studentId),'cr-pets')
+  const needed=globalThis.PointsCore.SPARKADE.EGG_MARK-s.balance
+  if(!s.companion&&needed>0)button.append(el('small','',needed+' more ✦ needed'))
+  return button
+ }
  function closeMenu(){menu.hidden=true;more.focus()}
  function openMenu(){
   menu.hidden=false
@@ -68,6 +85,7 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
    closeCards=actions.pupilCards(()=>{closeCards=null;if(live)more.focus()})
   }))
   if(actions.verifyCards)menu.append(click('Student QR cards',actions.verifyCards))
+  if(!canOpenPets)menu.append(el('p','','Only the class owner can give and hatch eggs.'))
   if(actions.lesson)menu.append(click('Class tools',options.leave))
   if(actions.remember)menu.append(click('Quick entry',()=>{
    menu.replaceChildren(note('Remember this device?'),el('p','','Anyone using this browser can open your courtyards and award Sparkles for up to 30 days. Use only on your private device. Signing out forgets it.'),
@@ -94,12 +112,13 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
  function render(){
   if(!live||pending||busy)return
   clearTimeout(wait)
+  if(directory)directory.hidden=!!pupil
   if(!pupil){
    bar.hidden=true
    const h=q('.sc-prompt')
    if(!h.classList.contains('sc-reward')){
     const title=cls.students.length>10?h.textContent.split(' · ')[0]+' · ':''
-    h.textContent=h.title=(actions.demo?'Practice · ':'')+title+'Choose a student to give points'
+    h.textContent=h.title=(actions.demo?'Practice · ':'')+title+(directory?'Choose a student':'Choose a student to give points')
    }
    return
   }
@@ -116,6 +135,7 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
   }
   if(actions.reasons.length)parts.push(gold('✦ Give 1 Sparkle',reasons))
   else parts.push(note('No one-Sparkle reasons available'))
+  if(canOpenPets)parts.push(petButton(pupil))
   if(last&&last.id===id)parts.push(click('Undo last',()=>undo(last)))
   draw(...parts)
  }
@@ -152,8 +172,13 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
   }
   const message=note(task.undo?'Undone':pupil.name+'  +'+String(r.label||'1 Sparkle').replace(/^\+/,''),actions.demo?'Practice only':'')
   message.classList.add('cr-saved')
-  draw(message,...(last?[click('Undo',()=>undo(last))]:[]),gold('Done',()=>stop.everyone()))
+  const ready=canOpenPets&&!pupil.companion&&pupil.balance>=globalThis.PointsCore.SPARKADE.EGG_MARK
+  draw(message,...(ready?[petButton(pupil)]:[]),...(last?[click('Undo',()=>undo(last))]:[]),gold('Done',()=>stop.everyone()))
  }
  render()
+ if(actions.openEggs&&actions.pets){
+  if(actions.eggPupilId)stop.focusStudent(actions.eggPupilId)
+  openPets(actions.eggPupilId)
+ }
  return ()=>{live=false;closeCards?.();clearTimeout(wait);size.disconnect();stop()}
 }

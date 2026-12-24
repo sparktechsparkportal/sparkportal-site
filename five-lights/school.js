@@ -1,9 +1,9 @@
-import {teacherCourt} from './court-rewards.js?v=210';
+import {teacherCourt} from './court-rewards.js?v=211';
 import {mountStudent} from './student-visit.js?v=210';
-import {signInTeacher} from './school-access.js?v=210';
-import {mountBoard} from './teacher-board.js?v=210';
+import {signInTeacher} from './school-access.js?v=211';
+import {mountBoard} from './teacher-board.js?v=211';
 import {openStudio} from './studio.js?v=181';
-import {showCastle,lookFor,sample} from './show.js?v=200';
+import {showCastle,lookFor,sample} from './show.js?v=211';
 import {decorateCastle} from './castle-life.js?v=5';
 import {renderPortrait} from './avatar.js?v=18';
 import {drawPetPortrait} from './cast.js?v=18';
@@ -55,7 +55,7 @@ export function mountSchool(root,mode,selected=''){
   dispose()
  }
  window.addEventListener('pagehide',pageHide);
- function teacher({run:request,logout,remember,demo=false,portalClass=''}){
+ function teacher({run:request,logout,remember,demo=false,portalClass='',eggTarget}){
   // Dress-up choices outside the school avatar schema stay inside this teacher visit.
   const wardrobe=new Map();
   const slot=(classId,id)=>JSON.stringify([classId,id]);
@@ -68,7 +68,9 @@ export function mountSchool(root,mode,selected=''){
   function back(initialClassId,initial='classes',initialCode){
    if(away)return;
    clearScene();
-   return mountBoard(root,{run,logout,openCastle,demo,onPlay:openPlay,onDisplay:projector.update,initial,initialClassId,initialCode,portrait,editLook,previewPupil});
+   return mountBoard(root,{run,logout,openCastle,demo,onPlay:openPlay,onDisplay:projector.update,initial,initialClassId,initialCode,
+    initialPupilId:initial==='eggs'?eggTarget?.studentId:undefined,initialEggClassId:initial==='eggs'?eggTarget?.classId:undefined,
+    portrait,editLook,previewPupil});
   }
   function editLook(s,classId,reload,pet=false){
    if(away||pet&&!s.companion?.stage)return;
@@ -112,8 +114,8 @@ export function mountSchool(root,mode,selected=''){
    board?.classList.add('tb-behind');
    sceneOff=()=>{stop();screen.remove()};
   }
-  const initial=mode==='cards'?'cards':selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
-  return back(demo?'sample':undefined,initial,selected||portalClass);
+  const initial=['cards','eggs'].includes(mode)?mode:selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
+  return back(demo?'sample':undefined,initial,eggTarget?.code||selected||portalClass);
  }
  function staffCastle(cls,leave,signOut,controls){
   if(away)return;
@@ -136,6 +138,6 @@ export function mountSchool(root,mode,selected=''){
  }
  if(['practice','pets','preview'].includes(mode))teacher(practiceSession(sample).teacher);
  else if(mode==='practice-student'||mode==='student')gateOff=mountStudent(root,{demo:mode==='practice-student',failed:()=>{root.innerHTML='<div class="school-loading">Practice could not load. <a href="./">Try again</a></div>'}});
- else gateOff=signInTeacher(root,teacher,selected,staffCastle,mode==='cards');
+ else gateOff=signInTeacher(root,teacher,selected,staffCastle,mode==='cards',mode==='eggs');
  return dispose
 }

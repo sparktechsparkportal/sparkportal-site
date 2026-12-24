@@ -3,7 +3,7 @@ import {lessonDesk} from './lesson-desk.js?v=200';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
 import {kidCell} from './avatar.js?v=18';
-import {lookFor} from './show.js?v=200';
+import {lookFor} from './show.js?v=211';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
 import {dashboard,syncShortcuts,classCode,homeClass,rememberClass} from './entry.js?v=200';
 import {openPupilCards} from './pupil-cards.js?v=210';
@@ -30,7 +30,7 @@ const safeStudent=s=>{
   return {studentId,name,creature,active,points,peak,balance,island,look,previewLook,avatarV2,wear,pet,petGear,companion,market:gear,mood,care,order}
 }
 
-export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,portrait,editLook,previewPupil,demo=false,onDisplay,onPlay}){
+export async function mountBoard(root,{run,logout,openCastle,initial='classes',initialClassId,initialCode,initialPupilId,initialEggClassId,portrait,editLook,previewPupil,demo=false,onDisplay,onPlay}){
   const main=box('main'),dialog=node('dialog','modal'),notice=box('notice')
   const logo=Object.assign(node('img','logo'),{src:'assets/wordmark.webp',alt:'SPARKADE'})
   const {pointEditor,editClass,roster}=lessonTools({node,box,btn,row,text,input,field,modal,form,work,status,request,fetchData,refresh,load,active,signed,close,board,demo,read:()=>({data,cls})})
@@ -225,7 +225,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const reuse=!success&&!code&&recentClass(id)
       let response=reuse?data:await fetchData(id)
       if(!reuse)loadedAt=Date.now()
-      if(!id&&!code&&['castle','cards'].includes(mode)&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
+      if(!id&&!code&&['castle','cards','eggs'].includes(mode)&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
       if(code){
         const matches=response.classes.filter(c=>classCode(c.code)===code)
         if(matches.length===1){
@@ -254,8 +254,8 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     shell.classList.toggle('tb-list',!cls)
     if(cls)board()
     else {onDisplay?.(null,false);classes(mode)}
-    if(cls&&['castle','cards'].includes(mode)){
-      await showClassCastle()
+    if(cls&&['castle','cards','eggs'].includes(mode)){
+      await showClassCastle(undefined,mode==='eggs')
       if(mode==='cards')queueMicrotask(()=>{if(root.contains(shell)&&cls)pupilCards()})
       return
     }
@@ -419,15 +419,39 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       else pending.delete(studentId)
       return result
     }
-    return {reasons,pupilCards,activity:id=>current()?desk?.courtActivity(id):undefined,award:give,
+    function pets(id,focus){
+      if(!current()||dialog.open)return
+      // Keep the class display's short names. Only the verified register can
+      // supply the child and balance for a permanent choice.
+      const seat=s=>view.students.find(p=>p.studentId===s.studentId)
+      const court={
+        members:()=>current()?here().filter(seat):[],
+        valid:s=>court.members().includes(s),
+        name:s=>seat(s).name,
+        changed:s=>{
+          seat(s).companion=s.companion
+          focus?.(s.studentId)
+        }
+      }
+      const student=court.members().find(s=>s.studentId===id)
+      if(student)pet(student,court)
+      else if(court.members().length)browse('pets',court)
+    }
+    return {reasons,pupilCards,pets,activity:id=>current()?desk?.courtActivity(id):undefined,award:give,
       classes:myClasses,logout:leave,lesson:()=>{if(ready())desk?.jump('room')}}
   }
-  async function showClassCastle(focus){
+  async function showClassCastle(focus,openEggs=false){
     try{
       status()
       if(!demo)rememberClass(cls.code)
       const view=publicClass(cls,focus)
-      await openCastle(view,courtControls(view))
+      const controls=courtControls(view)
+      if(openEggs){
+        controls.openEggs=true
+        if(initialEggClassId===cls.classId&&view.students.some(s=>s.studentId===initialPupilId))
+          controls.eggPupilId=initialPupilId
+      }
+      await openCastle(view,controls)
     }catch{status('Could not open the castle. Try refreshing your classes.',true)}
   }
   function castle(id,focus){
@@ -756,7 +780,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       paintScore(card,s)
       if(wishes&&!card.disabled)card.append(node('span','wish',wishes+(wishes===1?' wish':' wishes')))
       const tile=box('member',card)
-      const action=!s.companion?'Add pet':s.companion.state==='egg'?'Hatch egg':'Style pet'
+      const action=!s.companion?'Give egg':s.companion.state==='egg'?'Hatch egg':'Style pet'
       const petBtn=btn(action,()=>s.companion?.state==='pet'?style(s,true):pet(s),'memberpet')
       petBtn.setAttribute('aria-label',action+' for '+s.name)
       const avatarBtn=btn('Avatar',()=>style(s,false),'memberlook')
@@ -798,21 +822,22 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(screenState==='live')toggleDisplay()
     work(()=>previewPupil(personal(s),cls.code),'Opening student view…').then(()=>{if(notice.textContent==='Opening student view…')status()})
   }
-  function browse(mode){
-    if(!pupils().length)return addStudents()
+  function browse(mode,court){
+    const members=court?court.members():pupils()
+    if(!members.length)return court?close():addStudents()
     const isPet=mode==='pets'
     const group=box('directory')
     const rank=s=>s.companion?.state==='egg'?1:s.companion?3:s.balance>=PointsCore.SPARKADE.EGG_MARK?0:2
-    const members=pupils()
     if(isPet)members.sort((a,b)=>rank(a)-rank(b))
     for(const s of members){
-      const tag=!isPet?'Preview':!s.companion?'Add pet':s.companion.state==='egg'?'Hatch egg':'Manage pet'
-      const copy=box('mini',node('strong','',s.name),node('small','',milestone(s)),node('span','tag',tag))
-      const choice=btn(row(portrait(safeStudent(s)),copy),()=>isPet?pet(s):preview(s),'browse')
-      choice.setAttribute('aria-label',tag+' for '+s.name)
+      const name=court?court.name(s):s.name
+      const tag=!isPet?'Preview':!s.companion?(rank(s)===0?'Give egg':'See pets'):s.companion.state==='egg'?'Hatch egg':court?'View pet':'Manage pet'
+      const copy=box('mini',node('strong','',name),node('small','',milestone(s)),node('span','tag',tag))
+      const choice=btn(row(portrait({...safeStudent(s),name}),copy),()=>isPet?pet(s,court):preview(s),'browse')
+      choice.setAttribute('aria-label',tag+' for '+name+' · '+milestone(s))
       group.append(choice)
     }
-    modal(isPet?'Pets & eggs':'Student view',text(isPet?'A first egg is free at 10 Sparkles. Give an egg, hatch it, then choose accessories together.':'Choose a student to preview their castle. Practice changes stay in this preview.'),group)
+    modal(isPet?'Pets & eggs':'Student view',text(isPet?'Choose a student. The first egg unlocks at '+PointsCore.SPARKADE.EGG_MARK+' available Sparkles. They keep all their Sparkles.':'Choose a student to preview their castle. Practice changes stay in this preview.'),group)
     dialog.classList.add('tb-wide')
   }
   function update(r,message,focus,keepOpen=false){
@@ -853,7 +878,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const go=target=>{close();academic.jump(target,s.studentId)}
     modal(s.name,text(prompt||s.balance+' Sparkles · Private teacher controls'),
       row(btn('Speaking turns',()=>go('speak'),'primary'),btn('Five Lights',()=>go('progress')),btn('Nominate',()=>go('awards'),'gold')),
-      row(btn(s.companion?'Pet & wishes':'Add pet',()=>pet(s)),btn('Avatar',()=>style(s)),btn('Student view',()=>preview(s)),
+      row(btn(s.companion?'Pet & wishes':'Give egg',()=>pet(s)),btn('Avatar',()=>style(s)),btn('Student view',()=>preview(s)),
         btn('Edit name',()=>roster(s.studentId)),btn('Show in castle',()=>{close();castle(cls.classId,{studentId:s.studentId})})),
       text('Wrong answers only affect Speak XP. A separate Sparkle deduction requires your review.'),
       btn('Private deduction',()=>deduct(s),'minus'))
@@ -895,41 +920,63 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       else update(r,r.found?'Award undone.':'Award was not found. Totals refreshed.')
     },'Undoing…')
   }
-  function pet(s){
+  function pet(s,court){
+    if(court&&!court.valid(s))return close()
     const {classId}=cls,{studentId,companion:c,balance}=s
     const {COMPANIONS,EGG_MARK}=globalThis.PointsCore.SPARKADE
     const kind=COMPANIONS.find(k=>k.id===c?.species)
-    const parts=[text(s.name+' · '+balance+' Sparkles available · '+milestone(s))]
+    const name=court?court.name(s):s.name
+    const parts=[text(balance+' Sparkle'+(balance===1?'':'s')+' available'+(c?.state==='pet'?' · '+milestone(s):''))]
     const illustration=(k,level=1)=>{
       const canvas=node('canvas','petart');canvas.width=canvas.height=220
       canvas.setAttribute('aria-hidden','true');drawPetPortrait(canvas,k.id,level,s.petGear)
       return canvas
     }
-    function give(k,hatch){
-      const action=hatch?'Hatch egg':'Give egg'
-      modal(action,illustration(k),text(s.name+' · '+k.name),text(hatch?'This egg will hatch now.':'This companion is permanent. The egg is free.'),
-        btn(action,()=>work(async()=>{
-          const result=await request(hatch?'Hatch':'GiveEgg',{classId,studentId,species:k.id})
-          s.companion=result.companion
-          close()
-          board(s.name+' · '+k.name+(hatch?' hatched!':' egg received.'))
-          effect(hatch?'hatch':'egg')
-          pet(s)
-        }),'gold'))
+    function save(k,hatch){
+      return work(async()=>{
+        const valid=()=>cls?.classId===classId&&s.companion===c&&(court?court.valid(s):pupils().includes(s))
+        if(!valid()||(!hatch&&!(s.balance>=EGG_MARK)))throw Error()
+        const result=await request(hatch?'Hatch':'GiveEgg',{classId,studentId,species:k.id})
+        const next=result.companion,hatched=next?.state==='pet'&&Number.isInteger(next.stage)&&next.stage>=1
+        const egg=next?.state==='egg'&&next.stage===0
+        if(!valid()||result.ok!==true||(result.classId!=null&&result.classId!==classId)||
+          ((!demo||result.studentId!=null)&&result.studentId!==studentId)||next?.species!==k.id||
+          !(hatch?hatched:egg||(hatched&&result.unchanged===true)))throw Error()
+        s.companion=next
+        close()
+        board(name+' · '+k.name+(hatched?' hatched!':' egg received.'))
+        court?.changed(s)
+        effect(hatched?'hatch':'egg')
+        if(!court||!hatched)pet(s,court)
+      },hatch?'Hatching…':'Giving egg…')
+    }
+    function choose(k){
+      modal('Give '+name+' an egg?',illustration(k),text(k.name+' will be '+name+'’s permanent pet. This egg is free.'),
+        btn('Give egg',()=>save(k,false),'gold'),btn('Choose another pet',()=>pet(s,court),'quiet'))
     }
     if(kind){
-      parts.push(illustration(kind,c.stage||1))
-      if(c.state==='egg')parts.push(text('Preview · '+kind.name),btn('Hatch '+kind.name,()=>give(kind,true),'gold'))
-      else parts.push(text(kind.name+' · Stage '+c.stage),row(btn('Style pet',()=>style(s,true),'gold'),btn('Student view',()=>preview(s))))
+      parts.push(illustration(kind,c.stage??1))
+      if(c.state==='egg')parts.push(text(name+'’s '+kind.name+' egg is ready. Hatch it now or come back later.'),btn('Hatch egg',()=>save(kind,true),'gold'))
+      else{
+        parts.push(text(kind.name+' · Stage '+c.stage))
+        if(!court)parts.push(row(btn('Style pet',()=>style(s,true),'gold'),btn('Student view',()=>preview(s))))
+      }
     }else{
-      const ready=balance>=EGG_MARK
-      parts.push(text(ready?'Choose an egg together. The choice is permanent and costs 0 Sparkles.':'Meet the five pets. '+(EGG_MARK-balance)+' more Sparkles to unlock a free egg.'),
+      const ready=balance>=EGG_MARK,needed=EGG_MARK-balance
+      parts.push(text(ready?'Choose a pet together. The egg is free and the choice is permanent.':name+' needs '+needed+' more Sparkle'+(needed===1?'':'s')+' to unlock a free egg at '+EGG_MARK+'.'),
         box('petgallery',...COMPANIONS.map(k=>{
           const art=illustration(k),name=node('span','',k.name)
           if(!ready)return box('stone',art,name)
-          const pick=btn('',()=>give(k,false),'stone');pick.append(art,name);return pick
+          const pick=btn('',()=>choose(k),'stone');pick.append(art,name);return pick
         })))
-      if(!ready&&present(s))parts.push(btn('Nominations',()=>{close();academic.jump('awards')},'primary'))
+      if(!court&&!ready&&present(s))parts.push(btn('Nominations',()=>{close();academic.jump('awards')},'primary'))
+    }
+    if(court){
+      const title=c?.state==='egg'?'Hatch egg':c?'View pet':balance>=EGG_MARK?'Give egg':'Pets & eggs'
+      parts.push(row(btn(c?.state==='egg'?'Hatch later':'Back to courtyard',close),btn('All pets & eggs',()=>browse('pets',court),'quiet')))
+      modal(name+' · '+title,...parts)
+      if(!c)dialog.classList.add('tb-wide')
+      return
     }
     const wishes=(cls.wishes||[]).filter(w=>w.studentId===studentId)
     parts.push(node('h3','','Wishes'),...(wishes.length?[]:[text('No wishes waiting.')]))
@@ -948,7 +995,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       }))
     }
     parts.push(btn('All pets & eggs',()=>browse('pets'),'quiet'))
-    modal(s.name+(c?' · Pet & wishes':' · Add pet'),...parts)
+    modal(s.name+(c?' · Pet & wishes':' · Give egg'),...parts)
     dialog.classList.add('tb-wide')
   }
   await load(initialClassId,initial,'',initialCode)

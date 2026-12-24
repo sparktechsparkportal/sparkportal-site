@@ -14,6 +14,7 @@ const messages = {
   setup: 'School sign-in needs to be set up by the portal administrator.',
   unavailable: 'The school server is unavailable. Please try again later.',
   owner: 'No classroom could be confirmed for this account. Check your school account or contact your portal administrator.',
+  eggOwner: 'Only the class owner can give or hatch an egg. Choose the owner’s school account.',
   google: 'Google sign-in could not load. Check your connection and reload this page.',
   empty: 'There are no students here yet. Ask your teacher to add you.',
   unknown: 'Could not confirm the request. Check the latest class information before trying again.'
@@ -150,8 +151,12 @@ function readPortalTeacher() {
     return t;
   } catch (_) { return null; }
 }
+// Carry one selection across the hash change in this tab only. Never store a
+// pupil ID in a URL or browser storage. The verified board checks both IDs.
+let eggIntent;
 // For an unqualified visit only. All explicit pupil, QR and sample routes win.
 export function teacherLanding(hash) {
+  if(hash!=='eggs')eggIntent=undefined;
   return hash || (readPortalTeacher() || personalDoor() ? 'teacher' : '');
 }
 function currentTeacher(original) {
@@ -307,7 +312,7 @@ function gate(root, teacher, selected='') {
       stage.querySelector('a').href=joinAddress(scan);
       return {dispose};
     }
-    const hash = selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students'].includes(location.hash) ? location.hash : '#teacher';
+    const hash = selected ? '#open/'+encodeURIComponent(selected) : ['#add-class', '#add-students','#eggs'].includes(location.hash) ? location.hash : '#teacher';
     show(teacher ? selected||'My classes' : 'Student sign-in', 'Sign in on sparkportal.kr to open your school account.',
       '<a class="enter" href="' + school + '/five-lights/?v=14' + hash + '">Continue to SPARKADE</a>');
     return {dispose};
@@ -342,7 +347,9 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false) {
+export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false, privateEggs=false) {
+  const eggTarget=privateEggs&&location.hash==='#eggs'&&eggIntent?.until>Date.now()?eggIntent:undefined;
+  eggIntent=undefined;
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, attempt, logout} = ui;
@@ -365,7 +372,7 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
       if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
       return call(name, payload);
     };
-    await onReady({run, logout, remember, portalClass: portal ? hint : ''});
+    await onReady({run, logout, remember, portalClass: portal ? hint : '', eggTarget});
   }
   // No owner board or general RPC handle is available in the staff view.
   // The server rechecks the class and pupil for every reward.
@@ -373,6 +380,13 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     if (!showStaff || (!device&&(!t.session||t.owner!==false)) || !(Date.parse(t.expires) > Date.now())) {
       if (!portal) ui.revoke(t.session);
       return backToPortal();
+    }
+    if(privateEggs){
+      if(!portal){ui.revoke(t.session);throw failure('eggOwner')}
+      show('Pets & eggs','Only the class owner can give or hatch an egg.','');
+      const back=root.querySelector('.schoolGate').querySelector('.back');
+      back.textContent='Back to courtyard';back.href='#teacher';
+      return;
     }
     const card = root.querySelector('.schoolGate');
     const exit = card.querySelector('.back');
@@ -392,7 +406,7 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
       current();
       return r;
     }
-    function rewardControls(c,seq){
+    function rewardControls(c,seq,kids){
       const reasons=['Complete Sentence','Working Hard'].map(label=>({key:label,label}));
       let saving=false;
       async function save(payload){
@@ -407,7 +421,16 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
         }catch(e){return {ok:false,retry:e.code!=='session'}}
         finally{saving=false}
       }
-      return {verifyCards:device&&c.classId!==c.code?()=>location.hash='cards':null,remember:device?undefined:remember,reasons,award:(studentId,requestId,choice)=>
+      function verifyEgg(studentId){
+        if(saving||seq!==serial||visibleClass!==c||document.hidden)return;
+        try{current()}catch{return}
+        if(studentId!==undefined&&(typeof studentId!=='string'||!studentId||
+           kids.filter(s=>s.active===true&&s.studentId===studentId).length!==1))return;
+        eggIntent={code:c.code,classId:c.classId,studentId,until:Date.now()+60000};
+        location.hash='eggs';
+      }
+      const quickOwner=device&&c.classId!==c.code;
+      return {verifyEgg:quickOwner?verifyEgg:null,verifyCards:quickOwner?()=>location.hash='cards':null,remember:device?undefined:remember,reasons,award:(studentId,requestId,choice)=>
         choice.kind==='sparkle'&&reasons.some(r=>r.key===choice.key)?
         save({classId:c.classId,studentId,requestId,reason:choice.key,undo:false}):{ok:false}};
     }
@@ -471,7 +494,7 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
         });
         visibleClass = c;
         try{sessionStorage.setItem(roomKey,c.code)}catch{}
-        leave = showStaff(r.cls, () => list(false), signOut, r.canAward?rewardControls(c,seq):null);
+        leave = showStaff(r.cls, () => list(false), signOut, r.canAward?rewardControls(c,seq,kids):null);
       } catch (error) { failed(seq, error); }
     }
     async function list(first) {
@@ -532,11 +555,13 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     return list(true);
   }
   function manualSignIn() {
-    show(privateCards?'Student QR cards':selected||'Your courtyard',privateCards?'Verify your school account to manage private student cards.':'Sign in once, then choose Menu → Quick entry on your private device.',
+    show(privateEggs?'Pets & eggs':privateCards?'Student QR cards':selected||'Your courtyard',
+      privateEggs?'Verify your school account to give or hatch an egg. Quick entry will still work for Sparkles.':
+      privateCards?'Verify your school account to manage private student cards.':'Sign in once, then choose Menu → Quick entry on your private device.',
       '<div data-google>Loading school sign-in…</div>');
     const gateCard=root.querySelector('.schoolGate')
     gateCard.classList.add('teacherGate')
-    const back=gateCard.querySelector('.back');back.textContent='My classes';back.href='#classes'
+    const back=gateCard.querySelector('.back');back.textContent=privateEggs?'Back to courtyard':'My classes';back.href=privateEggs?'#teacher':'#classes'
     const routes=document.createElement('div')
     routes.className='teacherPath'
     routes.innerHTML='<a href="#practice">Practice class</a><a href="#student">Student sign-in</a>'
@@ -574,7 +599,7 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
   async function resume() {
     const t = readPortalTeacher();
     if(!t){
-      const grant=privateCards?null:personalDoor();
+      const grant=privateCards||privateEggs?null:personalDoor();
       if(grant)return openStaff({owner:false,expires:grant.expires},false,grant.device);
       return manualSignIn();
     }
