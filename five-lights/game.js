@@ -1,3 +1,4 @@
+import {teacherLanding} from './school-access.js?v=194';
 import {createActors,drawFaces} from './cast.js?v=18';
 import {normalizeLook,renderPortrait} from './avatar.js?v=18';
 import {fittingRoom} from './fitting.js?v=18';
@@ -457,14 +458,14 @@ let schoolOff,studioOff,routeId=0;
 function route(){
  const stamp=++routeId;
  schoolOff?.();schoolOff=null;studioOff?.();studioOff=null;
- const hash=location.hash.slice(1);
+ const hash=teacherLanding(location.hash.slice(1));
  if(hash==='castle'){location.replace('./castle.html?v=19');return}
  const selected=hash.startsWith('open/')?readCode(hash.slice(5)):'';
- if(selected||['teacher','student','add-class','add-students','practice','pets','preview','practice-student'].includes(hash)){
+ if(selected||['courtyard','teacher','student','add-class','add-students','practice','pets','preview','practice-student'].includes(hash)){
    change('school');ui.scrollTop=0;
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
-   import('./school.js?v=19').then(({mountSchool})=>{
+   import('./school.js?v=194').then(({mountSchool})=>{
     if(stamp===routeId)schoolOff=mountSchool(ui,selected?'classes':hash,selected);
    }).catch(()=>{if(stamp===routeId)ui.innerHTML='<div class="school-loading">Could not open the school. Please reload. <a href="./">Home</a></div>'});
    return;

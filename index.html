@@ -26,7 +26,7 @@ window.SP_MARKET_ART = {"mk-cape":"/sparkade/wear/mk-cape-stand.webp","mk-star-b
   // Old workbook saves have taken over two minutes. Reads get 90 s; writes get four minutes, not a short universal
   // timeout. A browser timeout stops waiting, never cancels an Apps Script write that may already be running.
   var LIMITS = {read: 90000, write: 240000, auth: 60000, gis: 30000};
-  var READS = {portalPointsData: true, portalPointsStudentClass: true, portalPointsStudentBoard: true,
+  var READS = {portalSparkadeTeacherClasses: true, portalPointsData: true, portalPointsStudentClass: true, portalPointsStudentBoard: true,
     portalGetState: true, portalWorkflowGetState: true, portalGradingData: true, portalGradeHistoryData: true,
     portalCalendarAgenda: true, portalCircleToday: true, portalCircleSpecial: true, portalCircleGrammarScope: true,
     portalClassDecks: true, portalToolsHomeworkCatalog: true, portalToolsHomeworkRows: true, portalToolsLinks: true,
@@ -169,8 +169,38 @@ window.SP_MARKET_ART = {"mk-cape":"/sparkade/wear/mk-cape-stand.webp","mk-star-b
 
   function overlay(show) { var box = el('cp-gateway'); if (!box) return; box.hidden = !show; document.documentElement.classList.toggle('cp-gateway-open', !!show); }
   function text(id, value) { var node = el(id); if (node) node.textContent = value; }
+  function assignedClasses(email) {
+    if (!config.live || !state.session || state.owner || !state.refused ||
+        location.origin !== 'https://sparkportal.kr' || window.self !== window.top) return;
+    const token = state.session;
+    function same() {
+      if (!state.refused || state.session !== token || state.email !== email || state.owner) return false;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(KEY));
+        return saved?.session === token && saved.email === email && saved.owner === false &&
+          Date.parse(saved.expires) > Date.now();
+      } catch (_) { return false; }
+    }
+    if (!same()) return;
+    text('cp-gateway-title', 'Opening SPARKADE');
+    text('cp-gateway-text', 'Checking your classes…');
+    function unavailable() {
+      if (!same()) return;
+      text('cp-gateway-title', 'Class access unavailable');
+      text('cp-gateway-text', 'No active classroom could be confirmed for this school account. Check with your portal administrator or try again later.');
+    }
+    call('portalSparkadeTeacherClasses', {}, token).then(result => {
+      if (!same()) return;
+      if (result?.ok !== true || !Array.isArray(result.classes) || !result.classes.length) return unavailable();
+      sessionStorage.removeItem('sparkade-courtyard-v1');
+      // A staff member does not inherit a previous user's saved portal role.
+      sessionStorage.removeItem('cp-signin-v1');
+      location.replace('/five-lights/#courtyard');
+    }).catch(unavailable);
+  }
   function refuse(email) {
     state.refused = true;
+    Promise.resolve().then(() => assignedClasses(email));
     text('cp-gateway-title', REFUSAL.title);
     text('cp-gateway-text', REFUSAL.text + (email ? ' You are signed in as ' + email + '.' : ''));
     text('cp-gateway-error', '');
@@ -231,6 +261,13 @@ window.SP_MARKET_ART = {"mk-cape":"/sparkade/wear/mk-cape-stand.webp","mk-star-b
   };
 
   load();
+  if (config.live && window.addEventListener) {
+    window.addEventListener('pagehide', function (event) {
+      if (!event.persisted) return;
+      document.documentElement.style.visibility = 'hidden';
+      window.addEventListener('pageshow', function () { location.reload(); }, {once:true});
+    });
+  }
   document.addEventListener('DOMContentLoaded', function () {
     recordTiming('page-startup', pageStart, 'ok');
     var other = el('cp-gateway-switch'); if (other) other.addEventListener('click', function (event) { event.preventDefault(); switchAccount(); });
@@ -4843,7 +4880,16 @@ function cpSignIn(){
   cpSignInEnter(role);return true;
 }
 async function cpSignOut(){
+  if (window.CP_PORTAL_MODE === 'live' && window.CpPoints?.pending?.()) {
+    window.alert('Finish saving Points before signing out.');
+    return;
+  }
   await cpNavigate('entry');if(CP.page!=='entry')return;
+  if (window.CP_PORTAL_MODE === 'live' && window.cpGateway?.signOut) {
+    try { sessionStorage.removeItem('sparkade-courtyard-v1'); } catch (_) {}
+    // The portal gateway clears in-memory and tab credentials synchronously.
+    void window.cpGateway.signOut();
+  }
   CP.user=null;CP.school=null;CP.grade=null;cpAccountClear();if(window.cpReportCards&&typeof window.cpReportCards.reset==='function')window.cpReportCards.reset();try{sessionStorage.removeItem(CP_SIGN_IN.key);sessionStorage.removeItem('cp-todo-v1');}catch(_){}
   cpEl('cp-login-error').textContent='';cpEl('cp-login-id').value='';cpEl('cp-login-pw').value='';cpMenuSync();if(typeof cpWelcomeReset==='function')cpWelcomeReset();else cpEl('cp-login-id').focus();
 }
@@ -9830,8 +9876,43 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SparkadeMa
     ui.recentList = h('ul', { class: 'pts-recent-list' });
     ui.recent = h('section', { class: 'pts-recent', 'aria-label': 'Latest points' }, h('h2', { text: 'Latest' }), ui.recentList);
     ui.sparkade = h('section', { class: 'pts-sparkade', 'aria-label': 'SPARKADE companions' });
-    // Next look A2 (4 November 2026): the class's courtyard in teacher mode, in a new tab (the pupils' page reads teacher=1).
-    const yard = c.link ? h('button', { type: 'button', class: 'pts-small pts-courtyard-btn', onclick: () => { try { window.open(c.link + (c.link.indexOf('?') >= 0 ? '&' : '?') + 'teacher=1', '_blank', 'noopener'); } catch (_) { /* blocked */ } } }, 'Open the courtyard') : null;
+    // Keep the connected teacher in this tab. The previous path remains available to other modes.
+    const connectedTeacher = !DEMO && window.location?.origin === 'https://sparkportal.kr' &&
+      typeof CP !== 'undefined' && CP.role === 'teacher' && window.cpGateway?.identity?.()?.owner === true;
+    function portalCourtyard(c, ui) {
+      const code = String(c.code || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      const open = () => {
+        if (S.ui !== ui || cls()?.classId !== c.classId || CP.role !== 'teacher') return;
+        if (S.q.length || S.flight || S.failed) {
+          status();
+          return;
+        }
+        const identity = window.cpGateway.identity();
+        if (!identity.signedIn || !identity.owner || !(Date.parse(identity.expires) > Date.now())) {
+          ui.status.textContent = 'Reopen SPARK Portal to refresh your teacher sign-in.';
+          return;
+        }
+        try {
+          if (sessionStorage.getItem('cp-signin-v1') !== 'teacher') {
+            ui.status.textContent = 'Open your teacher profile in SPARK Portal first.';
+            return;
+          }
+          sessionStorage.removeItem('sparkade-courtyard-v1');
+          if (!/^[A-Z0-9][A-Z0-9 -]{0,15}$/.test(code)) {
+            window.location.assign('/five-lights/#teacher');
+            return;
+          }
+          sessionStorage.setItem('sparkade-courtyard-v1',
+            JSON.stringify({code, expires: Date.now() + 60000}));
+          window.location.assign('/five-lights/#courtyard');
+        } catch (_) {
+          ui.status.textContent = 'This tab cannot carry your sign-in. Check the browser’s site storage settings.';
+        }
+      };
+      return h('button', {type: 'button', class: 'pts-small pts-courtyard-btn', onclick: open}, 'Open the courtyard');
+    }
+    const yard = connectedTeacher ? portalCourtyard(c, ui)
+      : c.link ? h('button', { type: 'button', class: 'pts-small pts-courtyard-btn', onclick: () => { try { window.open(c.link + (c.link.indexOf('?') >= 0 ? '&' : '?') + 'teacher=1', '_blank', 'noopener'); } catch (_) { /* blocked */ } } }, 'Open the courtyard') : null;
     ui.body.append(h('div', { class: 'pts-bar-top' }, h('div', { class: 'pts-bar-classes' }, ui.tabs, yard), tools), ui.selectBar, ...[pauseNotice(c)].filter(Boolean),
       h('div', { class: 'pts-layout' }, h('div', { class: 'pts-side' }, ui.jarCard, ui.sparkade, ui.recent), ui.grid));
     renderJar(); renderSparkade(); renderRecent(); renderSelectBar(); status();

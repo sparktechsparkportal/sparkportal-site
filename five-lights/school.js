@@ -1,5 +1,5 @@
 import {mountStudent} from './student-visit.js?v=181';
-import {signInTeacher} from './school-access.js?v=18';
+import {signInTeacher} from './school-access.js?v=194';
 import {mountBoard} from './teacher-board.js?v=19';
 import {openStudio} from './studio.js?v=181';
 import {showCastle,lookFor,sample} from './show.js?v=181';
@@ -42,10 +42,19 @@ export function mountSchool(root,mode,selected=''){
  function dispose(){
   if(away)return;
   away=true;projector.close();clearScene();gateOff?.();root.replaceChildren();
-  window.removeEventListener('pagehide',dispose)
+  window.removeEventListener('pagehide',pageHide)
  }
- window.addEventListener('pagehide',dispose);
- function teacher({run:request,logout,demo=false}){
+ function pageHide(event){
+  // Disposing the school also detaches the gate's history listener. Arrange
+  // a fresh access check here before clearing the classroom for Back/Forward.
+  if(event.persisted){
+   document.documentElement.style.visibility='hidden';
+   window.addEventListener('pageshow',()=>location.reload(),{once:true});
+  }
+  dispose()
+ }
+ window.addEventListener('pagehide',pageHide);
+ function teacher({run:request,logout,demo=false,portalClass=''}){
   // Dress-up choices outside the school avatar schema stay inside this teacher visit.
   const wardrobe=new Map();
   const slot=(classId,id)=>JSON.stringify([classId,id]);
@@ -101,10 +110,29 @@ export function mountSchool(root,mode,selected=''){
    board?.classList.add('tb-behind');
    sceneOff=()=>{stop();screen.remove()};
   }
-  return back(demo?'sample':undefined,demo?(mode==='practice'?'classes':mode):mode,selected);
+  // Only the verified handoff may request the existing teacher castle route.
+  // The board resolves the code against its server-returned classes first.
+  const initial = mode === 'courtyard' ? (portalClass ? 'castle' : 'classes') : mode;
+  return back(demo?'sample':undefined,demo?(mode==='practice'?'classes':mode):initial,selected||portalClass);
+ }
+ function staffCastle(cls,leave,signOut){
+  if(away)return;
+  const screen=document.createElement('div');
+  screen.className='school-screen';root.append(screen);
+  let stop;
+  try{
+   stop=showCastle(screen,cls,leave,{decorateCastle});
+   screen.querySelector('.sc-return').textContent='My classes';
+   const exit=document.createElement('button');
+   exit.type='button';exit.className='sc-btn';exit.textContent='Sign out';
+   exit.onclick=signOut;
+   screen.querySelector('.sc-tools').append(exit);
+   if(!cls.students.length)screen.querySelector('.sc-empty p').textContent='There are no students in this class yet.';
+   return ()=>{stop();screen.remove()};
+  }catch(error){stop?.();screen.remove();throw error}
  }
  if(['practice','pets','preview'].includes(mode))teacher(practiceSession(sample).teacher);
  else if(mode==='practice-student'||mode==='student')gateOff=mountStudent(root,{demo:mode==='practice-student',failed:()=>{root.innerHTML='<div class="school-loading">Practice could not load. <a href="./">Try again</a></div>'}});
- else gateOff=signInTeacher(root,teacher,selected);
+ else gateOff=signInTeacher(root,teacher,selected,staffCastle);
  return dispose
 }

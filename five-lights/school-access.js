@@ -13,7 +13,7 @@ const messages = {
   signin: 'Please sign in again.',
   setup: 'School sign-in needs to be set up by the portal administrator.',
   unavailable: 'The school server is unavailable. Please try again later.',
-  owner: 'This Google account cannot manage classes. Choose the school owner account.',
+  owner: 'No classroom could be confirmed for this account. Check your school account or contact your portal administrator.',
   google: 'Google sign-in could not load. Check your connection and reload this page.',
   empty: 'There are no students here yet. Ask your teacher to add you.',
   unknown: 'Could not confirm the request. Check the latest class information before trying again.'
@@ -107,6 +107,56 @@ function shortOptions(roster){
   });
 }
 
+// The portal owns its tab session. A role is a hint only, never proof of access.
+const gatewayKey = 'cp-gateway-v1', roleKey = 'cp-signin-v1';
+const classHintKey = 'sparkade-courtyard-v1';
+function readPortalTeacher() {
+  if (location.origin !== school || window.self !== window.top) return null;
+  try {
+    const t = JSON.parse(sessionStorage.getItem(gatewayKey));
+    const role = sessionStorage.getItem(roleKey);
+    // Staff are routed at the live Google gate, before the owner-only role menu.
+    if (!t || (t.owner === true ? role !== 'teacher' : t.owner !== false || role !== null) ||
+        typeof t.session !== 'string' ||
+        !/^[a-zA-Z0-9-]{32,128}$/.test(t.session) ||
+        typeof t.email !== 'string' || !t.email.trim() ||
+        typeof t.expires !== 'string' || !(Date.parse(t.expires) > Date.now())) return null;
+    return t;
+  } catch (_) { return null; }
+}
+// For an unqualified visit only. All explicit pupil, QR and sample routes win.
+export function teacherLanding(hash) {
+  return hash || (readPortalTeacher() ? 'teacher' : '');
+}
+function currentTeacher(original) {
+  const t = readPortalTeacher();
+  return !!t && t.session === original.session && t.email === original.email && t.owner === original.owner;
+}
+function clearMatchingPortalSession(token) {
+  try {
+    if (JSON.parse(sessionStorage.getItem(gatewayKey))?.session !== token) return;
+    sessionStorage.removeItem(gatewayKey);
+    sessionStorage.removeItem(classHintKey);
+    if (sessionStorage.getItem(roleKey) === 'teacher') {
+      sessionStorage.removeItem(roleKey);
+      sessionStorage.removeItem('cp-todo-v1');
+    }
+  } catch (_) { /* Server revocation does not depend on storage. */ }
+}
+// A short-lived display code selects a class only within the server's roster.
+// Never copy the session, a roster, or a class access key into a launch hint.
+function consumeClassHint() {
+  if (location.hash !== '#courtyard') return '';
+  try {
+    const raw = sessionStorage.getItem(classHintKey);
+    sessionStorage.removeItem(classHintKey);
+    const h = JSON.parse(raw);
+    const remaining = h?.expires - Date.now();
+    return remaining > 0 && remaining <= 60000 && typeof h.code === 'string' &&
+      /^[A-Z0-9][A-Z0-9 -]{0,15}$/.test(h.code) ? h.code : '';
+  } catch (_) { return ''; }
+}
+
 function gate(root, teacher, selected='') {
   root.innerHTML = '<div class="schoolGate">' + css +
     '<article aria-labelledby="gateTitle"><img src="assets/wordmark.webp" alt="SPARKADE">' +
@@ -123,7 +173,7 @@ function gate(root, teacher, selected='') {
     if(joined)card.querySelector('.back').remove();
     else card.querySelector('.back').textContent='My classes';
   }
-  let active = true, pending = false, ownerSession = '', pupilSession = '';
+  let active = true, pending = false, ownerSession = '', pupilSession = '', borrowed = null;
   function show(title, note, html) {
     card.querySelector('h1').textContent = title;
     card.querySelector('[data-note]').textContent = note;
@@ -142,7 +192,8 @@ function gate(root, teacher, selected='') {
   function dispose() {
     if (!active) return;
     active = false;
-    revoke(ownerSession);
+    if (!borrowed) revoke(ownerSession);
+    borrowed = null;
     ownerSession = pupilSession = '';
     stage.querySelectorAll('input').forEach(field=>{field.value=''});
     stage.replaceChildren();
@@ -152,13 +203,17 @@ function gate(root, teacher, selected='') {
   function pageHide(event) {
     dispose();
     if (event.persisted) {
-      // A browser restoring a classroom computer's previous page must sign in again.
+      // A restored page must check live access again before showing a roster.
       document.documentElement.style.visibility = 'hidden';
       window.addEventListener('pageshow', () => location.reload(), {once: true});
     }
   }
   function logout() {
     if (!active) return;
+    if (borrowed) {
+      clearMatchingPortalSession(ownerSession);
+      revoke(ownerSession);
+    }
     dispose();
     root.replaceChildren();
     if(joined){
@@ -172,9 +227,11 @@ function gate(root, teacher, selected='') {
   async function call(name, payload) {
     check();
     try {
+      if (borrowed && !currentTeacher(borrowed)) throw failure('session');
       const result = await request(name, payload, ownerSession);
       if (!active && name === 'portalGatewaySignIn') revoke(result?.session);
       check();
+      if (borrowed && !currentTeacher(borrowed)) throw failure('session');
       if (result?.reason === 'signin' && pupilSession) throw failure('session');
       return result;
     } catch (error) {
@@ -233,7 +290,7 @@ function gate(root, teacher, selected='') {
       scan = publicClass(code);
       if(joined)history.replaceState(null,'',location.pathname+(scan?'#'+encodeURIComponent(scan):''));
     },
-    setOwner: token => { ownerSession = token; },
+    setOwner: (token, portal = null) => { ownerSession = token; borrowed = portal; },
     setPupil: token => { pupilSession = token; },
     pupil: () => pupilSession};
 }
@@ -258,50 +315,190 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady, selected='') {
+export function signInTeacher(root, onReady, selected='', showStaff) {
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, attempt, logout} = ui;
-  show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, run speaking activities and review achievements.',
-    '<div data-google>Loading Google sign-in…</div>');
-  const gateCard=root.querySelector('.schoolGate')
-  gateCard.classList.add('teacherGate')
-  const back=gateCard.querySelector('.back');back.textContent='My classes';back.href='#classes'
-  const routes=document.createElement('div')
-  routes.className='teacherPath'
-  routes.innerHTML='<a href="#pets">Explore pets &amp; eggs</a><a href="#practice">Practice class</a><a href="#preview">Student preview</a><a href="#student">Student sign-in</a>'
-  back.before(routes)
-  let verified = false;
-  function googleResponse(response) {
-    if (verified) return;
-    attempt(async () => {
-      if (!response?.credential) throw failure('signin');
-      const result = await call('portalGatewaySignIn', {idToken: response.credential});
-      if (!result?.ok || !result.session || result.owner !== true) {
-        ui.revoke(result?.session);
-        throw failure('owner');
+  let verified = false, expiryTimer, staffCleanup;
+  const hint = window.self === window.top ? consumeClassHint() : '';
+  async function openTeacher(token, portal = null) {
+    ui.check();
+    verified = true;
+    ui.setOwner(token, portal);
+    const run = async (name, payload = {}) => {
+      if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
+      return call(name, payload);
+    };
+    await onReady({run, logout, portalClass: portal ? hint : ''});
+  }
+  // No owner board or general RPC handle is available in the staff view.
+  // Both reads are authorized independently by the school server.
+  async function openStaff(t, portal) {
+    if (!showStaff || !t.session || t.owner !== false || !(Date.parse(t.expires) > Date.now())) {
+      if (!portal) ui.revoke(t.session);
+      return backToPortal();
+    }
+    const card = root.querySelector('.schoolGate');
+    const exit = card.querySelector('.back');
+    const role = portal ? t : null;
+    ui.setOwner(t.session, role);
+    verified = true;
+    let serial = 0, leave, visibleClass;
+    const current = () => {
+      ui.check();
+      if (Date.parse(t.expires) <= Date.now() || (role && !currentTeacher(t))) throw failure('session');
+    };
+    function clear() {
+      leave?.(); leave = null;
+      visibleClass = null;
+      card.style.display = '';
+    }
+    function stop() {
+      ++serial;
+      clearTimeout(expiryTimer);
+      document.removeEventListener('visibilitychange', visibility);
+      clear();
+    }
+    function signOut() { stop(); logout(); }
+    exit.textContent = 'Sign out';
+    exit.href = '#';
+    exit.onclick = event => { event.preventDefault(); signOut(); };
+    function failed(seq, error) {
+      if (serial !== seq) return;
+      try { ui.check(); } catch (_) { return; }
+      if (error?.code === 'session') return signOut();
+      clear();
+      show('Class access unavailable', 'Check your school account and class assignment, then try again.',
+        '<button class="enter" type="button">Check my classes</button>');
+      stage.querySelector('button').onclick = () => list(false);
+    }
+    async function enter(c) {
+      const seq = ++serial;
+      clear();
+      show(c.code, 'Opening your courtyard…', '');
+      try {
+        current();
+        const r = await call('portalSparkadeTeacherCourt', {classId:c.classId});
+        if (seq !== serial) return;
+        current();
+        if (r?.ok !== true || r.cls?.classId !== c.classId || r.cls.code !== c.code ||
+            !Array.isArray(r.cls.students) || r.cls.students.some(s => s?.active !== true ||
+              typeof s.name !== 'string' || !s.name.trim())) throw failure('owner');
+        card.style.display = 'none';
+        visibleClass = c;
+        leave = showStaff(r.cls, () => list(false), signOut);
+      } catch (error) { failed(seq, error); }
+    }
+    async function list(first) {
+      const seq = ++serial;
+      clear();
+      show('Opening SPARKADE', 'Checking your classes…', '');
+      try {
+        current();
+        const r = await call('portalSparkadeTeacherClasses', {});
+        if (seq !== serial) return;
+        current();
+        const rows = r?.classes;
+        if (r?.ok !== true || !Array.isArray(rows) || !rows.length ||
+            rows.some(c => typeof c?.classId !== 'string' || !c.classId ||
+              typeof c.code !== 'string' || !publicClass(c.code)) ||
+            new Set(rows.map(c => c.classId)).size !== rows.length ||
+            new Set(rows.map(c => publicClass(c.code))).size !== rows.length) throw failure('owner');
+        if (first) {
+          const code = publicClass(selected || (role && hint));
+          const match = code ? rows.find(c => publicClass(c.code) === code) : rows.length === 1 && rows[0];
+          if (match) return enter(match);
+        }
+        show('My courtyards', 'Choose your class.', '');
+        for (const c of rows) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'enter'; button.style.width = '100%';
+          button.textContent = c.code; button.onclick = () => enter(c); stage.append(button);
+        }
+      } catch (error) { failed(seq, error); }
+    }
+    function visibility() {
+      if (!visibleClass) return;
+      if (document.hidden) root.style.visibility = 'hidden';
+      else {
+        const c = visibleClass;
+        enter(c);
+        root.style.visibility = '';
       }
-      verified = true;
-      ui.setOwner(result.session);
-      // The gateway verified the owner. Keep class access limited to the Points service.
-      const run = async (name, payload = {}) => {
-        if (!/^portalPoints(?!Student|Teacher)[A-Z][A-Za-z0-9]*$/.test(name)) throw failure('unknown');
-        return call(name, payload);
-      };
-      await onReady({run, logout});
+    }
+    staffCleanup = () => { stop(); root.style.visibility = ''; };
+    expiryTimer = setTimeout(signOut, Math.min(2147483647, Date.parse(t.expires) - Date.now()));
+    document.addEventListener('visibilitychange', visibility);
+    return list(true);
+  }
+  function manualSignIn() {
+    show(selected||'Teacher sign-in',selected?'Sign in with your school Google account to open this roster.':'Use your school Google account to open your classes, run speaking activities and review achievements.',
+      '<div data-google>Loading Google sign-in…</div>');
+    const gateCard=root.querySelector('.schoolGate')
+    gateCard.classList.add('teacherGate')
+    const back=gateCard.querySelector('.back');back.textContent='My classes';back.href='#classes'
+    const routes=document.createElement('div')
+    routes.className='teacherPath'
+    routes.innerHTML='<a href="#pets">Explore pets &amp; eggs</a><a href="#practice">Practice class</a><a href="#preview">Student preview</a><a href="#student">Student sign-in</a>'
+    back.before(routes)
+    function googleResponse(response) {
+      if (verified) return;
+      attempt(async () => {
+        if (!response?.credential) throw failure('signin');
+        const result = await call('portalGatewaySignIn', {idToken: response.credential});
+        if (result?.ok === true && result.session && result.owner === false && showStaff) {
+          return openStaff(result, false);
+        }
+        if (!result?.ok || !result.session || result.owner !== true) {
+          ui.revoke(result?.session);
+          throw failure('owner');
+        }
+        await openTeacher(result.session);
+      });
+    }
+    const holder = stage.querySelector('[data-google]');
+    loadGoogle().then(id => {
+      ui.check();
+      id.initialize({client_id: clientId, ux_mode: 'popup', auto_select: false, callback: googleResponse});
+      holder.replaceChildren();
+      id.renderButton(holder, {locale: 'en', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 240});
+    }).catch(() => {
+      googleLoaded=null;holder.textContent=messages.google;
+      const again=document.createElement('button');again.className='enter';again.textContent='Retry sign-in';again.onclick=()=>location.reload();holder.append(again)
     });
   }
-  const holder = stage.querySelector('[data-google]');
-  loadGoogle().then(id => {
-    ui.check();
-    id.initialize({client_id: clientId, ux_mode: 'popup', auto_select: false, callback: googleResponse});
-    holder.replaceChildren();
-    id.renderButton(holder, {locale: 'en', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 240});
-  }).catch(() => {
-    googleLoaded=null;holder.textContent=messages.google;
-    const again=document.createElement('button');again.className='enter';again.textContent='Retry sign-in';again.onclick=()=>location.reload();holder.append(again)
-  });
-  return ui.dispose;
+  function backToPortal() {
+    show('Class access unavailable', 'Return to SPARK Portal to check your teacher access.',
+      '<a class="enter" href="/?live=1#teacher:cl-today">Back to SPARK Portal</a>');
+  }
+  async function resume() {
+    const t = readPortalTeacher();
+    if (!t) return manualSignIn();
+    show('Opening SPARKADE', 'Checking your SPARK Portal session…', '');
+    let identity;
+    try {
+      identity = await request('portalGatewayWhoAmI', {}, t.session);
+    } catch (error) {
+      try { ui.check(); } catch (_) { return; }
+      if (error.code === 'session') {
+        if (!currentTeacher(t)) return backToPortal();
+        clearMatchingPortalSession(t.session);
+        return manualSignIn();
+      }
+      // A temporary connection failure should never create a second login.
+      show('Could not reach SPARK Portal', 'Check your connection and try again.',
+        '<button class="enter" type="button">Try again</button>');
+      stage.querySelector('button').onclick = () => { if (currentTeacher(t)) resume(); else backToPortal(); };
+      return;
+    }
+    try { ui.check(); } catch (_) { return; }
+    if (!currentTeacher(t) || identity?.ok !== true || identity.owner !== t.owner ||
+        identity.email !== t.email) return backToPortal();
+    if (!t.owner) return openStaff(t, true);
+    return openTeacher(t.session, t);
+  }
+  resume().catch(() => { if (root.querySelector('.schoolGate')?.isConnected) backToPortal(); });
+  return () => { staffCleanup?.(); ui.dispose(); };
 }
 
 // This anonymous device identifier is shared with the portal for failed-attempt limits.
