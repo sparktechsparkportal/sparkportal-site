@@ -31,12 +31,12 @@ function el(tag,cls,txt=''){
  const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n
 }
 export function teacherCourt(screen,cls,showCastle,options,actions){
- let pupil=null,stop,live=true,busy=false,pending=null,last=null,wait
+ let closeCards,pupil=null,stop,live=true,busy=false,pending=null,last=null,wait
  const bar=el('div','cr-bar'),menu=el('div','cr-menu')
  menu.hidden=bar.hidden=true
  bar.setAttribute('role','group');bar.setAttribute('aria-label','Class rewards')
  menu.setAttribute('role','group');menu.setAttribute('aria-label','Teacher menu')
- const locked=()=>busy||!!pending||!menu.hidden
+ const locked=()=>busy||!!pending||!menu.hidden||!!closeCards||!!document.querySelector('.pqc-dialog')
  const click=(label,run,extra='')=>{
   const b=el('button','sc-btn '+extra,label);b.type='button'
   b.onclick=()=>{if(live&&!busy&&b.isConnected)run()}
@@ -63,7 +63,12 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
  function openMenu(){
   menu.hidden=false
   menu.replaceChildren(click('Back to courtyard',closeMenu))
-  if(actions.lesson)menu.append(gold('Class tools',options.leave))
+  if(actions.pupilCards)menu.append(gold('Student QR cards',()=>{
+   closeMenu()
+   closeCards=actions.pupilCards(()=>{closeCards=null;if(live)more.focus()})
+  }))
+  if(actions.verifyCards)menu.append(click('Student QR cards',actions.verifyCards))
+  if(actions.lesson)menu.append(click('Class tools',options.leave))
   if(actions.remember)menu.append(click('Quick entry',()=>{
    menu.replaceChildren(note('Remember this device?'),el('p','','Anyone using this browser can open your courtyards and award Sparkles for up to 30 days. Use only on your private device. Signing out forgets it.'),
     gold('Remember this device',async()=>{
@@ -150,5 +155,5 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
   draw(message,...(last?[click('Undo',()=>undo(last))]:[]),gold('Done',()=>stop.everyone()))
  }
  render()
- return ()=>{live=false;clearTimeout(wait);size.disconnect();stop()}
+ return ()=>{live=false;closeCards?.();clearTimeout(wait);size.disconnect();stop()}
 }

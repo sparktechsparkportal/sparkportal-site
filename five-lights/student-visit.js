@@ -1,4 +1,4 @@
-import {signInStudent} from './school-access.js?v=18';
+import {signInStudent} from './school-access.js?v=210';
 import {visitGuard} from './visit-guard.js?v=14';
 
 let rules;
@@ -12,7 +12,7 @@ function prepare(){
  }).catch(e=>{rules=null;throw e});
  return rules
 }
-export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='classes',failed=()=>{}}={}){
+export function mountStudent(root,{code='',demo=false,card=null,leave=()=>location.hash='classes',failed=()=>{}}={}){
  let away=false,gateOff,sceneOff,dialogOff,guard;
  function dispose(){
   if(away)return;
@@ -21,6 +21,7 @@ export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='c
   root.replaceChildren();window.removeEventListener('pagehide',dispose);
  }
  function reset(){
+  if(card){leave();return}
   dispose();
   location.reload()
  }
@@ -34,7 +35,7 @@ export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='c
   const {mountPet}=await import('./pet-session.js?v=181');
   if(away)return;
   const shared=!demo&&!auth.personal;
-  const quit=()=>{if(away)return;guard?.stop();dialogOff?.();auth.logout()};
+  const quit=()=>{if(away)return;guard?.stop();dialogOff?.();dialogOff=null;auth.logout()};
   const opened=await mountPet({...auth,logout:quit},root,{shared,active:()=>!away,dialog:fn=>dialogOff=fn});
   if(away){opened?.();return}
   sceneOff=opened;guard?.signedIn()
@@ -45,6 +46,7 @@ export function mountStudent(root,{code='',demo=false,leave=()=>location.hash='c
    const [{practiceSession},{sample}]=await Promise.all([import('./practice.js?v=16'),import('./show.js?v=181')]);
    if(!away)await open({...practiceSession(sample).pupil,logout:leave})
   }).catch(()=>{if(!away)failed()})
- }else gateOff=signInStudent(root,open,code);
+ }else if(card)open(card).catch(()=>{if(!away)failed()});
+ else gateOff=signInStudent(root,open,code);
  return dispose
 }

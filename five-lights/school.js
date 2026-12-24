@@ -1,7 +1,7 @@
-import {teacherCourt} from './court-rewards.js?v=200';
-import {mountStudent} from './student-visit.js?v=181';
-import {signInTeacher} from './school-access.js?v=200';
-import {mountBoard} from './teacher-board.js?v=200';
+import {teacherCourt} from './court-rewards.js?v=210';
+import {mountStudent} from './student-visit.js?v=210';
+import {signInTeacher} from './school-access.js?v=210';
+import {mountBoard} from './teacher-board.js?v=210';
 import {openStudio} from './studio.js?v=181';
 import {showCastle,lookFor,sample} from './show.js?v=200';
 import {decorateCastle} from './castle-life.js?v=5';
@@ -112,7 +112,7 @@ export function mountSchool(root,mode,selected=''){
    board?.classList.add('tb-behind');
    sceneOff=()=>{stop();screen.remove()};
   }
-  const initial=selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
+  const initial=mode==='cards'?'cards':selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
   return back(demo?'sample':undefined,initial,selected||portalClass);
  }
  function staffCastle(cls,leave,signOut,controls){
@@ -136,6 +136,6 @@ export function mountSchool(root,mode,selected=''){
  }
  if(['practice','pets','preview'].includes(mode))teacher(practiceSession(sample).teacher);
  else if(mode==='practice-student'||mode==='student')gateOff=mountStudent(root,{demo:mode==='practice-student',failed:()=>{root.innerHTML='<div class="school-loading">Practice could not load. <a href="./">Try again</a></div>'}});
- else gateOff=signInTeacher(root,teacher,selected,staffCastle);
+ else gateOff=signInTeacher(root,teacher,selected,staffCastle,mode==='cards');
  return dispose
 }

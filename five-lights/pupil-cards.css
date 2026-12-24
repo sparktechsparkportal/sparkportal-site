@@ -1,0 +1,91 @@
+/* Private teacher dialog. These styles never attach to the student display. */
+.pqc-dialog{
+ --pqc-print-ready:1;
+ --pqc-blue:#17355e;
+ width:min(94vw,600px);max-width:100%;max-height:90dvh;overflow:auto;
+ padding:0;margin:auto;overscroll-behavior:contain;pointer-events:auto;
+ color-scheme:light;color:var(--pqc-blue);background:#fffaf0;
+ border:2px solid #ffd88d;border-radius:22px;
+ box-shadow:0 0 0 2px #573513,0 16px 65px #060d24b3;
+ font:700 16px/1.4 var(--body);
+}
+.pqc-dialog::backdrop{background:#05112cd9}
+.pqc-dialog button{
+ padding:8px 15px;min-height:44px;font:inherit;border:1px solid #b0c3db;
+ border-radius:13px;background:#fff;color:var(--pqc-blue)
+}
+.pqc-dialog button:focus-visible{outline:3px solid #2183bf;outline-offset:3px}
+.pqc-dialog button:hover:not(:disabled){filter:brightness(.96)}
+.pqc-dialog .pqc-primary,.pqc-dialog .pqc-close{
+ border-color:#ffdb8b;color:#422107;background:linear-gradient(#fff0b5,#ffce6f);
+ box-shadow:inset 0 0 0 1px #f1ae4f,0 2px 0 #995922
+}
+.pqc-dialog .pqc-link{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+.pqc-dialog .pqc-danger{color:#932a36;background:#fff1f3;border-color:#dca5ad}
+.pqc-top{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:18px clamp(14px,4vw,25px);border-bottom:1px solid #c29c5c;
+ background:linear-gradient(130deg,#203d6b,#101e40)
+}
+.pqc-top .pqc-code{color:#ffe5a9;font-size:15px;letter-spacing:.05em}
+.pqc-top .pqc-title{font:700 clamp(21px,4.7vw,28px)/1.25 var(--heading);color:#fff8e3}
+.pqc-top .pqc-heading{overflow-wrap:anywhere}
+.pqc-top button:focus-visible{outline-color:#fff}
+.pqc-dialog .pqc-privacy{color:#6c451c;background:#fff0c9;font-size:15px;line-height:1.36;padding:12px clamp(14px,4vw,25px)}
+.pqc-dialog .pqc-hint,.pqc-dialog .pqc-status{color:#40536e;font-size:16px}
+.pqc-status:not(:empty){padding:16px 20px 0}
+.pqc-body{padding:16px clamp(12px,4vw,25px) 21px;display:grid;gap:14px}
+.pqc-actions,.pqc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pqc-actions{justify-content:center}
+.pqc-list{margin:0;padding:0;list-style:none}
+.pqc-row{padding:10px 0;border-top:1px solid #dbcdb3}
+.pqc-row:last-child{padding-bottom:0}
+.pqc-row .pqc-student{margin-right:auto;display:grid;gap:1px;flex:1;min-width:110px}
+.pqc-row .pqc-label{font-size:19px;overflow-wrap:anywhere}
+.pqc-row .pqc-meta{font-size:14px;color:#596882}
+.pqc-row .pqc-link{padding-inline:6px}
+.pqc-dialog .pqc-headline{outline:none;font-size:21px;color:var(--pqc-blue);text-align:center;overflow-wrap:anywhere}
+.pqc-dialog .pqc-headline+.pqc-hint{text-align:center}
+.pqc-card{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ background:#fff;border:1px solid #d9bc84;border-radius:15px;
+ padding:11px;min-width:0;color:#122a50;text-align:center;break-inside:avoid
+}
+.pqc-copy{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0}
+.pqc-mark{font-size:14px;letter-spacing:.09em;color:#81531d}
+.pqc-name{font:700 clamp(21px,4vw,30px)/1.2 var(--heading);overflow-wrap:anywhere;max-width:100%}
+.pqc-class{font-size:16px}
+.pqc-instruction,.pqc-expires{color:#384e6a;font-size:14px;text-wrap:balance}
+.pqc-qr{display:block;width:min(52%,275px);height:auto;image-rendering:pixelated}
+.pqc-sheet{display:none}
+@media(max-width:520px){
+ .pqc-card{flex-direction:column;padding:12px 6px 6px}
+ .pqc-copy{gap:3px;flex:none;width:100%}
+ .pqc-mark{display:none}
+ .pqc-qr{width:min(100%,245px)}
+ .pqc-row{gap:5px}
+ .pqc-dialog .pqc-row button{font-size:15px;padding-inline:8px}
+}
+@media(max-width:365px){
+ .pqc-row .pqc-student{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:6px}
+ .pqc-row .pqc-meta{flex:none}
+}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ /* A browser print shortcut never prints the classroom, roster or visible code. */
+ body.pqc-private>:not(.pqc-sheet),body.pqc-private .pqc-dialog::backdrop{display:none!important}
+ body.pqc-private{background:#fff!important;height:auto!important;overflow:visible!important;margin:0!important}
+ body.pqc-print>.pqc-sheet{display:block!important;width:100%;font-size:0;line-height:0}
+ .pqc-sheet .pqc-card{
+  display:inline-flex;flex-direction:row;vertical-align:top;page-break-inside:avoid;break-inside:avoid;
+  border:1px dashed #738299;border-radius:2mm;width:48%;height:61mm;padding:2mm;
+  margin:1% 1%;gap:1mm;box-shadow:none;color:#14294c;line-height:1.2;
+  print-color-adjust:exact;-webkit-print-color-adjust:exact
+ }
+ .pqc-sheet .pqc-copy{flex:1;gap:1.3mm;min-width:0}
+ .pqc-sheet .pqc-mark{display:block;font-size:8pt;letter-spacing:.03em}
+ .pqc-sheet .pqc-name{font-size:14pt;line-height:1.1}
+ .pqc-sheet .pqc-class{font-size:10pt}
+ .pqc-sheet .pqc-instruction,.pqc-sheet .pqc-expires{font-size:8pt}
+ .pqc-sheet .pqc-qr{width:47%;max-width:44mm;height:auto}
+}

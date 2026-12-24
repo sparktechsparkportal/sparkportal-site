@@ -6,6 +6,7 @@ import {kidCell} from './avatar.js?v=18';
 import {lookFor} from './show.js?v=200';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
 import {dashboard,syncShortcuts,classCode,homeClass,rememberClass} from './entry.js?v=200';
+import {openPupilCards} from './pupil-cards.js?v=210';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
 const node=(tag,cls,...children)=>{
@@ -224,7 +225,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       const reuse=!success&&!code&&recentClass(id)
       let response=reuse?data:await fetchData(id)
       if(!reuse)loadedAt=Date.now()
-      if(!id&&!code&&mode==='castle'&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
+      if(!id&&!code&&['castle','cards'].includes(mode)&&response.classes?.length)code=classCode(homeClass(response.classes)?.code)
       if(code){
         const matches=response.classes.filter(c=>classCode(c.code)===code)
         if(matches.length===1){
@@ -253,7 +254,11 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     shell.classList.toggle('tb-list',!cls)
     if(cls)board()
     else {onDisplay?.(null,false);classes(mode)}
-    if(cls&&mode==='castle')return showClassCastle()
+    if(cls&&['castle','cards'].includes(mode)){
+      await showClassCastle()
+      if(mode==='cards')queueMicrotask(()=>{if(root.contains(shell)&&cls)pupilCards()})
+      return
+    }
     if(!demo&&(mode==='add-class'||(!data.classes.length&&mode==='add-students')))addClass()
     else if(cls&&mode==='add-students')addStudents()
     else if(cls&&mode==='activities'&&academic){
@@ -302,6 +307,20 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   }
   const passwordState=()=>Object.hasOwn(cls,'password')?!!cls.password:null
   const missingPins=()=>pupils().filter(s=>!/^\d{4}$/.test(String(s.pin??'')))
+  function pupilCards(onClose){
+    if(!cls||!root.contains(shell)||dialog.open)return
+    const owner=cls,{classId,code}=owner
+    const students=owner.students.filter(active).map(s=>({studentId:s.studentId,name:s.name}))
+    const allowed=new Set(students.map(s=>s.studentId))
+    const manage=async(action,studentId)=>{
+      if(demo||cls!==owner||lessonId!==classId||!root.contains(shell)||
+         (studentId!==undefined&&!allowed.has(studentId)))throw Error()
+      const result=await request('PupilCards',{action,classId,...studentId?{studentId}:{}})
+      if(cls!==owner||lessonId!==classId||!root.contains(shell))throw Error()
+      return result
+    }
+    return openPupilCards({code,students,manage,demo,onClose})
+  }
   function share(){
     const {code,classId}=cls,wasPaused=screenState==='paused'
     const current=()=>root.contains(shell)&&classId===lessonId
@@ -400,7 +419,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       else pending.delete(studentId)
       return result
     }
-    return {reasons,activity:id=>current()?desk?.courtActivity(id):undefined,award:give,
+    return {reasons,pupilCards,activity:id=>current()?desk?.courtActivity(id):undefined,award:give,
       classes:myClasses,logout:leave,lesson:()=>{if(ready())desk?.jump('room')}}
   }
   async function showClassCastle(focus){
@@ -672,7 +691,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     const title=header.firstElementChild
     const subtitle=cls.name&&cls.name!==code?cls.name+'  ·  ':''
     title.append(node('small','sub',subtitle+count(students.length)))
-    header.append(btn('Student QR',share,'qr'))
+    header.append(btn('Student QR cards',()=>pupilCards(),'qr'),btn('Class sign-in QR',share,'quiet'))
     if(students.length){
       header.append(btn('Speaking room',()=>academic?.jump('room'),'primary'))
       header.append(btn(total+'/'+students.length+' present',attendance))

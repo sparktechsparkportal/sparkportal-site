@@ -48,6 +48,11 @@ async function request(name, payload, session, leaving = false) {
   }
 }
 
+// Student card requests never borrow the portal identity or a remembered device.
+export function pupilCardRequest(payload){
+  return request('portalCardVisit',payload,'');
+}
+
 const css = '<style>' +
   '.schoolGate{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;pointer-events:auto;color-scheme:light;padding:20px 14px;background:linear-gradient(#0b214545,#03132dbf),url(assets/court-day-v2.webp) center/cover}' +
   '.schoolGate article{margin:auto;width:min(100%,422px);padding:22px clamp(16px,5vw,34px);background:linear-gradient(#fffdf0,#ffedc6);color:#112b52;text-align:center;border:3px solid #f6cc77;border-radius:28px;box-shadow:0 0 0 2px #844819,0 12px 35px #020f2b87,inset 0 0 0 3px #fff8df}' +
@@ -337,7 +342,7 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady, selected='', showStaff) {
+export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false) {
   const ui = gate(root, true, selected);
   if (!ui.show) return ui.dispose;
   const {show, stage, call, attempt, logout} = ui;
@@ -402,7 +407,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
         }catch(e){return {ok:false,retry:e.code!=='session'}}
         finally{saving=false}
       }
-      return {remember:device?undefined:remember,reasons,award:(studentId,requestId,choice)=>
+      return {verifyCards:device&&c.classId!==c.code?()=>location.hash='cards':null,remember:device?undefined:remember,reasons,award:(studentId,requestId,choice)=>
         choice.kind==='sparkle'&&reasons.some(r=>r.key===choice.key)?
         save({classId:c.classId,studentId,requestId,reason:choice.key,undo:false}):{ok:false}};
     }
@@ -527,7 +532,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
     return list(true);
   }
   function manualSignIn() {
-    show(selected||'Your courtyard','Sign in once, then choose Menu → Quick entry on your private device.',
+    show(privateCards?'Student QR cards':selected||'Your courtyard',privateCards?'Verify your school account to manage private student cards.':'Sign in once, then choose Menu → Quick entry on your private device.',
       '<div data-google>Loading school sign-in…</div>');
     const gateCard=root.querySelector('.schoolGate')
     gateCard.classList.add('teacherGate')
@@ -569,7 +574,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
   async function resume() {
     const t = readPortalTeacher();
     if(!t){
-      const grant=personalDoor();
+      const grant=privateCards?null:personalDoor();
       if(grant)return openStaff({owner:false,expires:grant.expires},false,grant.device);
       return manualSignIn();
     }
