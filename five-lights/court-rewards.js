@@ -115,7 +115,7 @@ export function teacherCourt(screen,cls,showCastle,options,actions){
   draw(...parts)
  }
  function reasons(){
-  draw(note('1 Sparkle for '+pupil.name,'Choose a reason'),
+  draw(note('1 Sparkle for '+pupil.name,pupil.dailyIndex?'Check student '+pupil.dailyIndex+' in Daily Update before choosing a reason.':'Choose a reason'),
    ...actions.reasons.map(r=>gold(r.label,()=>save({kind:'sparkle',key:r.key}))),click('Cancel',render))
  }
  function save(choice){

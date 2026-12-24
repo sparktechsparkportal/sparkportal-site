@@ -114,9 +114,10 @@ const passKey='sparkade-private-device-v1', roomKey='sparkade-last-room';
 function personalDoor(){
   if(location.origin!==school||window.self!==window.top)return null;
   try{
-    const session=JSON.parse(sessionStorage.getItem(gatewayKey));
-    const role=sessionStorage.getItem(roleKey);
-    if((session&&!(Date.parse(session.expires)<=Date.now()))||(role&&role!=='teacher'))return null;
+    // Never mix a portal visit (including a stale or malformed one) with
+    // this browser's separate classroom grant.
+    if(sessionStorage.getItem(gatewayKey)!==null||sessionStorage.getItem(roleKey)!==null||
+       sessionStorage.getItem('sparkade-reverify')!==null)return null;
     const d=JSON.parse(localStorage.getItem(passKey));
     return d&&/^[a-f0-9-]{72}$/.test(d.device)&&Date.parse(d.expires)>Date.now()?d:null;
   }catch{return null}
@@ -346,6 +347,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
     const d=await call('portalCourtDoor',{action:'remember'});
     if(!d?.ok||!/^[a-f0-9-]{72}$/.test(d.device)||!(Date.parse(d.expires)>Date.now()))return false;
     try{
+      sessionStorage.removeItem('sparkade-reverify');
       localStorage.setItem(passKey,JSON.stringify({device:d.device,expires:d.expires}));
       return JSON.parse(localStorage.getItem(passKey)).device===d.device;
     }catch{request('portalCourtDoor',{action:'forget',device:d.device},'',true).catch(()=>{});return false}
@@ -369,10 +371,11 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
     }
     const card = root.querySelector('.schoolGate');
     const exit = card.querySelector('.back');
+    card.querySelector('.teacherPath')?.remove();
     const role = portal ? t : null;
     if(!device)ui.setOwner(t.session, role);
     verified = true;
-    let serial = 0, leave, visibleClass;
+    let serial = 0, leave, visibleClass, rosterStamp, visibilityCheck=0;
     const current = () => {
       ui.check();
       if(device&&personalDoor()?.device!==device)throw failure('session');
@@ -406,6 +409,7 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
     function clear() {
       leave?.(); leave = null;
       visibleClass = null;
+      root.style.visibility='';
       card.style.display = '';
     }
     function stop() {
@@ -427,20 +431,39 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
         '<button class="enter" type="button">Check my classes</button>');
       stage.querySelector('button').onclick = () => list(false);
     }
+    async function readRoom(c){
+      let r;
+      try{r=await door({action:'room',classId:c.classId})}
+      catch(e){if(device||e.code==='session')throw e}
+      if(!device&&r?.ok!==true)return call('portalSparkadeTeacherCourt',{classId:c.classId});
+      return r;
+    }
+    const stamp=r=>JSON.stringify([r?.canAward,r?.cls?.classId,r?.cls?.code,
+      r?.cls?.students?.map(s=>[s.studentId,s.name,s.active])]);
     async function enter(c) {
       const seq = ++serial;
       clear();
       show(c.code, 'Opening your courtyard…', '');
       try {
         current();
-        let r=await door({action:'room',classId:c.classId});
-        if(!device&&r?.ok!==true)r=await call('portalSparkadeTeacherCourt',{classId:c.classId});
+        const r=await readRoom(c);
         if (seq !== serial) return;
         current();
         if (r?.ok !== true || r.cls?.classId !== c.classId || r.cls.code !== c.code ||
             !Array.isArray(r.cls.students) || r.cls.students.some(s => s?.active !== true ||
               typeof s.name !== 'string' || !s.name.trim())) throw failure('owner');
         card.style.display = 'none';
+        // Daily Update's order is visible to the teacher. A numbered name assigned
+        // by a stable ID alone is not sufficient for teachers to distinguish a pair.
+        rosterStamp=stamp(r);
+        const kids=r.cls.students;
+        const names=kids.map(s=>s.name.replace(/ [0-9]+$/,'').trim().toLowerCase());
+        kids.forEach((s,i)=>{
+          if(names.indexOf(names[i])!==names.lastIndexOf(names[i])&&s.studentId.startsWith('u')&&c.classId===c.code){
+            s.name=s.name.replace(/ [0-9]+$/,'')+' · No. '+(i+1);
+            s.dailyIndex=i+1;
+          }
+        });
         visibleClass = c;
         try{sessionStorage.setItem(roomKey,c.code)}catch{}
         leave = showStaff(r.cls, () => list(false), signOut, r.canAward?rewardControls(c,seq):null);
@@ -466,7 +489,10 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
           const code = publicClass(selected || (role && hint));
           let last;
           try{last=sessionStorage.getItem(roomKey)}catch{}
-          const match=code?rows.find(c=>publicClass(c.code)===code):rows.find(c=>c.code===last)||rows[0];
+          const day=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short'}).format(new Date());
+          const days={CM1:['Mon','Fri'],CM2:['Mon','Wed'],CT1:['Tue','Thu'],CT2:['Tue','Thu'],CW1:['Wed','Fri']};
+          const match=code?rows.find(c=>publicClass(c.code)===code):
+            rows.find(c=>c.code===last)||rows.find(c=>days[c.code.slice(-3)]?.includes(day))||rows[0];
           if (match) return enter(match);
         }
         show('My courtyards', 'Choose your class.', '');
@@ -477,14 +503,19 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
         }
       } catch (error) { failed(seq, error); }
     }
-    function visibility() {
+    async function visibility() {
       if (!visibleClass) return;
-      if (document.hidden) root.style.visibility = 'hidden';
-      else {
-        const c = visibleClass;
-        enter(c);
-        root.style.visibility = '';
-      }
+      const check=++visibilityCheck,seq=serial,c=visibleClass;
+      root.style.visibility='hidden';
+      if(document.hidden)return;
+      try{
+        const r=await readRoom(c);
+        if(check!==visibilityCheck||seq!==serial||document.hidden)return;
+        // Keep pending IDs and the last undo across a tab switch if the
+        // authorized roster is unchanged. Never reveal an unverified view.
+        if(r?.ok!==true||stamp(r)!==rosterStamp)failed(seq,failure('owner'));
+      }catch(e){if(check===visibilityCheck&&seq===serial)failed(seq,e)}
+      finally{if(!document.hidden&&check===visibilityCheck)root.style.visibility=''}
     }
     staffCleanup = () => { stop(); root.style.visibility = ''; };
     function expire(){
@@ -550,8 +581,10 @@ export function signInTeacher(root, onReady, selected='', showStaff) {
       try { ui.check(); } catch (_) { return; }
       if (error.code === 'session') {
         if (!currentTeacher(t)) return backToPortal();
+        try{sessionStorage.setItem('sparkade-reverify','1')}catch{}
+        forgetDoor();
         clearMatchingPortalSession(t.session);
-        return resume();
+        return manualSignIn();
       }
       // A temporary connection failure should never create a second login.
       show('Could not reach SPARK Portal', 'Check your connection and try again.',
