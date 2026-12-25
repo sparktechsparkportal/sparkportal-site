@@ -43,7 +43,9 @@ export const teams=['Dragons','Sunbirds']
 export function scoreboard(v){
  const badge=i=>box('badge b'+i+(v.active===i?' active':''),picture(i?'bird':'dragon'),box('team',small(teams[i]),el('b','points',String(v.points[i]))))
  const keys=box('slots',...Array.from({length:v.goal},(_,i)=>box('slot'+(i<v.keys?' lit':''),picture('key'))))
- return box('scoreboard',badge(0),box('vaultbar',keys,small(v.keys>=v.goal?'Vault unlocked':v.keys+' / '+v.goal+' keys')),badge(1))
+ const bar=box('vaultbar',keys,small(v.keys>=v.goal?'Vault unlocked':v.keys+' / '+v.goal+' keys'))
+ if(v.shared)return box('scoreboard shared',box('badge b0 active',picture('dragon'),box('team',small('Class score'),el('b','points',String(v.points[0]+v.points[1]))),picture('bird')),bar)
+ return box('scoreboard',badge(0),bar,badge(1))
 }
 export const seals=['ruby','aqua','violet']
 export function cases(v,onChoose){
@@ -76,7 +78,7 @@ export function burst(){
 }
 export function celebration(v){
  const final=v.phase==='finish',opened=v.keys>=v.goal
- const heading=final?(opened?'Vault unlocked!':'Case closed!'):(v.won?teams[v.active]+'  +15':'Good effort!')
+ const heading=final?(opened?'Vault unlocked!':'Case closed!'):(v.won?(v.shared?'Class':teams[v.active])+'  +15':'Good effort!')
  const detail=final?(opened?'You freed the castle dragon.':v.keys+' keys found. Try another round to free the dragon.'):(v.won?(v.justOpened?'The vault is open!':v.gained?'You found a key!':'Another case solved!'):'A new mystery awaits.')
  return box('celebrate',v.won||final?burst():null,
     picture(opened?'open':'vault'),box('victoryText',small(final?v.played+' cases played':'Case '+v.played),h(heading,'headline'),text(detail,'lead')))
@@ -90,7 +92,7 @@ function displayContents(v){
  wrap.append(scoreboard(v))
  const content=box('stageContent')
  if(v.phase==='result'||v.phase==='finish')content.append(celebration(v))
- if(v.phase==='pick')content.append(small(teams[v.active]+' · Case '+(v.played+1)+' of '+v.target),h('Which seal will you break?'),cases(v))
+ if(v.phase==='pick')content.append(small((v.shared?'Whole class':teams[v.active])+' · Case '+(v.played+1)+' of '+v.target),h('Which seal will you break?'),cases(v))
  if(v.phase==='clue'){
    content.append(line(small(v.challenge.title),v.timed?clock(v):null),h(v.challenge.prompt))
    if(v.revealed)content.append(el('strong','secret',v.word),small(v.chips.length?'Do not say':'Avoid the word and its word family'),clues(v.chips))

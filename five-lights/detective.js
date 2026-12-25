@@ -2,7 +2,7 @@ import {schoolLedger,today} from './detective-ledger.js?v=2'
 import {decks,challenges,avoid,parseDeck} from './detective-cases.js?v=3'
 import {practiceLedger} from './detective-practice.js?v=3'
 import {planRound} from './detective-rounds.js?v=3'
-import {el,box,line,small,h,text,btn,label,icon,action,primary,picture,teams,scoreboard,celebration,clues,cases,projector,clock} from './detective-view.js?v=3'
+import {el,box,line,small,h,text,btn,label,icon,action,primary,picture,teams,scoreboard,celebration,clues,cases,projector,clock} from './detective-view.js?v=4'
 
 const main=document.querySelector('#room'),nav=document.querySelector('#actions')
 const modal=document.querySelector('#panel'),banner=document.querySelector('#notice')
@@ -82,7 +82,7 @@ function view(){
   const goal=Math.max(1,Math.min(4,plan.target||4))
   const wins=records.filter(success).length,won=n>0&&success(records[n-1])
   const v={phase,played:n,target:plan.target,active:phase==='finish'?-1:phase==='result'?(n-1)%2:n%2,
-    goal,points,keys:Math.min(wins,goal),won,justOpened:won&&wins===goal,gained:won&&wins<=goal,
+    goal,points,shared:plan.target%2===1||solo(),keys:Math.min(wins,goal),won,justOpened:won&&wins===goal,gained:won&&wins<=goal,
     choices:[0,1,2].map(i=>options(i).title)}
   if(phase==='clue'||phase==='guess'||phase==='speak'){
     v.challenge=chosen;v.seconds=seconds;v.timed=settings.time>0;v.starter=help>1
@@ -130,7 +130,7 @@ function how(){
     ['Describe it','Use the challenge to give a clue in a full sentence. Avoid the target and the marked words. The clock is optional.'],
     ['Listen and guess','The detective explains a guess. A listener recalls a detail. Reveal the answer only after hearing them.'],
     ['Make a sentence','The detective uses the word in a new sentence. Allow one retry, then offer a starter. A full answer earns full credit.'],
-    ['Free the dragon','A correct pair earns 15 team points and a shared key until the vault opens. Everyone gets both speaking roles. In solo practice, the teacher gives the clues.']].map(([title,copy],i)=>box('rule',el('b','num',String(i+1)),box('',el('strong','',title),text(copy)))),
+    ['Free the dragon','Each correct pair earns 15 points and a key until the vault opens. With an odd number of cases, the class shares one score. Everyone gets both speaking roles. In solo practice, the teacher gives the clues.']].map(([title,copy],i)=>box('rule',el('b','num',String(i+1)),box('',el('strong','',title),text(copy)))),
     text('Know and Speak are separate. Each is capped at +1 per activity. Passing is neutral. A wrong sentence can cost 1 Speak XP. No Sparkles change.','muted'),primary('Got it',dismiss))
 }
 function attendance(){
@@ -279,7 +279,7 @@ const retry=()=>help===2?null:btn(help?'Show starter':'Try again',()=>{
 })
 function chooseScene(v){
  const plan=round()
- return box('play choose',roles(plan),small(teams[v.active]+'  /  Case '+(played()+1)+' of '+plan.target),
+ return box('play choose',roles(plan),small((v.shared?'Whole class':teams[v.active])+'  /  Case '+(played()+1)+' of '+plan.target),
     h('Which seal will you break?'),cases(v,chooseCase),
     text(plan.listener?who(plan.listener)+', listen for a detail to share.':'Choose a case together.','muted'))
 }

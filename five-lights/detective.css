@@ -288,3 +288,13 @@ body.audience{display:grid;align-items:center;min-height:100dvh;padding:2vh 0;ba
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  .burst{display:none}
 }
+
+.scoreboard.shared{grid-template-columns:minmax(0,1.6fr) minmax(100px,1fr)}
+.shared .team{width:auto;flex-direction:row;justify-content:center;gap:12px;align-items:center}
+.shared .badge{justify-content:space-around}
+.shared .badge .art{max-width:20%}
+@media(max-width:600px){
+  .shared .team{flex-direction:column;gap:1px}
+  .shared .team .kicker{font-size:11px}
+  .shared .badge{gap:3px}
+}
