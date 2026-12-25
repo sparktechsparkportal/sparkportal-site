@@ -1,19 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#10233f">
+<meta name="theme-color" content="#131338">
 <title>Word Detective · SPARKADE</title>
 <link rel="icon" href="star.svg">
-<link rel="stylesheet" href="detective.css?v=2">
-<script type="module" src="detective.js?v=2"></script>
+<link rel="preload" as="font" href="fonts/lora.ttf" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="detective.css?v=3">
+<link rel="stylesheet" href="detective-art.css?v=3">
+<script type="module" src="detective.js?v=3"></script>
 </head>
 <body>
-<header><a href="./#teacher"><img src="assets/wordmark.webp" alt="SPARKADE"></a><nav id="actions"></nav></header>
+<header class="mast"><a href="./#teacher" aria-label="SPARKADE home"><img src="assets/wordmark.webp" alt="SPARKADE"></a><div id="context"></div><nav id="actions" aria-label="Game tools"></nav></header>
 <main id="room"><p role="status">Opening Word Detective…</p></main>
+<dialog id="panel" aria-labelledby="panelTitle"></dialog>
+<div id="notice" aria-live="polite" role="status"></div>
 <noscript>This game needs JavaScript. Return to your SPARKADE class to try again.</noscript>
 </body>
 </html>

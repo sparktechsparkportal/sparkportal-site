@@ -1,0 +1,18 @@
+/* Inline artwork follows the size of its host on either display. */
+svg.wda-art{display:block;width:100%;height:auto;pointer-events:none;user-select:none;isolation:isolate}
+.wda-art .wda-spark,.wda-art .wda-drift,.wda-art .wda-glow,.wda-art .wda-wing,.wda-art .wda-pop{transform-box:fill-box;transform-origin:center}
+.wda-art .wda-spark{animation:wda-spark 2.8s ease-in-out infinite alternate}
+.wda-art .wda-spark:nth-child(3n){animation-delay:-1.4s}
+.wda-art .wda-spark:nth-child(3n + 1){animation-delay:-2.2s}
+.wda-art .wda-drift{animation:wda-drift 3.6s ease-in-out infinite alternate}
+.wda-art .wda-glow{animation:wda-glow 2.1s ease-in-out infinite alternate}
+.wda-art .wda-pop{transform-origin:50% 90%;animation:wda-pop .62s cubic-bezier(.2,.87,.32,1.35) both}
+.wda-art .wda-wing{transform-origin:75% 90%;animation:wda-flap 2.15s ease-in-out infinite alternate}
+@keyframes wda-spark{from{opacity:.36;transform:scale(.6)}to{opacity:1;transform:scale(1.09)}}
+@keyframes wda-glow{from{opacity:.75;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes wda-drift{0%{transform:translateY(-2px) rotate(-1.5deg)}100%{transform:translateY(4px) rotate(1.5deg)}}
+@keyframes wda-pop{0%{transform:translateY(22px) scale(.72);opacity:0}50%{opacity:1}100%{transform:translateY(0) scale(1)}}
+@keyframes wda-flap{from{transform:rotate(-4deg)}to{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){
+ .wda-art .wda-spark,.wda-art .wda-drift,.wda-art .wda-glow,.wda-art .wda-pop,.wda-art .wda-wing{animation:none}
+}
