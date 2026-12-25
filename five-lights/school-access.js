@@ -348,7 +348,7 @@ function loadGoogle() {
   return googleLoaded;
 }
 
-export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false, privateEggs=false, prepare) {
+export function signInTeacher(root, onReady, selected='', showStaff, privateCards=false, privateEggs=false, prepare, privateLesson=false) {
   const eggTarget=privateEggs&&location.hash==='#eggs'&&eggIntent?.until>Date.now()?eggIntent:undefined;
   eggIntent=undefined;
   const ui = gate(root, true, selected);
@@ -585,7 +585,8 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     return room?enter(room,true):list(true);
   }
   function manualSignIn() {
-    show(privateEggs?'Pets & eggs':privateCards?'Student QR cards':selected||'Your courtyard',
+    show(privateLesson?'Word Detective':privateEggs?'Pets & eggs':privateCards?'Student QR cards':selected||'Your courtyard',
+      privateLesson?'Verify your school account to open the lesson and its XP record.':
       privateEggs?'Verify your school account to give or hatch an egg. Quick entry will still work for Sparkles.':
       privateCards?'Verify your school account to manage private student cards.':'Sign in once, then choose Menu → Quick entry on your private device.',
       '<div data-google>Loading school sign-in…</div>');
@@ -595,7 +596,10 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
     const routes=document.createElement('div')
     routes.className='teacherPath'
     routes.innerHTML='<a href="#practice">Practice class</a><a href="#student">Student sign-in</a>'
-    back.before(routes)
+    if(privateLesson){
+      back.textContent='Return to practice';back.href=location.pathname+location.hash;
+      back.onclick=event=>{event.preventDefault();location.reload()};
+    }else back.before(routes)
     function googleResponse(response) {
       if (verified) return;
       attempt(async () => {
@@ -629,7 +633,7 @@ export function signInTeacher(root, onReady, selected='', showStaff, privateCard
   async function resume() {
     const t = readPortalTeacher();
     if(!t){
-      const grant=privateCards||privateEggs?null:personalDoor();
+      const grant=privateLesson||privateCards||privateEggs?null:personalDoor();
       if(grant){
         prepare?.(false);
         return openStaff({owner:false,expires:grant.expires},false,grant.device);

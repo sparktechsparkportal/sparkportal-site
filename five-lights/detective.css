@@ -1,0 +1,51 @@
+@font-face{font-family:Nunito;src:url(fonts/nunito.ttf);font-display:swap}
+@font-face{font-family:Lora;src:url(fonts/lora.ttf);font-display:swap}
+*{box-sizing:border-box}
+:root{--ink:#182f4a;--gold:#ffdb82;--paper:#fff9eb;--muted:#496078;--green:#176551}
+body{margin:0;background:linear-gradient(#02152c93,#10234526 38%,#091933a1) fixed,url(assets/court-night-v2.webp) center 62%/cover fixed #10233f;font:650 17px/1.45 Nunito,system-ui,sans-serif;color:var(--paper);min-height:100dvh;padding:0 4vw 3vh}
+header,main{margin:auto;max-width:960px}
+header,nav,.line,.duo,.pills,.score,.tray,.choices{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.line{justify-content:space-between}
+header{padding:18px 0}
+header img{display:block;width:clamp(116px,17vw,185px);max-height:64px;object-fit:contain}
+button,select,.shortcut{color:var(--ink);border-radius:12px;font:inherit;font-weight:800;cursor:pointer;background:#fffdf6;border:1px solid #c9ba9b;min-height:45px;padding:9px 16px;text-decoration:none}
+button:hover,.shortcut:hover{filter:brightness(.96);transform:translateY(-1px)}
+button:disabled{opacity:.56;cursor:default;transform:none}
+:focus-visible{outline:3px solid #009db0;outline-offset:3px}
+nav button,nav .shortcut{background:#132845ec;border:1px solid #ffecbd70;color:#fff7dc}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1,h2,h3{font:700 clamp(26px,4vw,40px)/1.15 Lora,Georgia,serif}
+h2{font-size:clamp(24px,3.6vw,35px)}
+h3{font-size:23px}
+small,.eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:.11em;font-weight:900}
+.eyebrow{color:var(--gold)}
+.hero{border-radius:23px 23px 0 0;background:linear-gradient(115deg,#102440fc,#203e62f5);border:1px solid #eebf69;border-bottom:none;padding:20px clamp(16px,3vw,34px)}
+.hero h1{margin-top:6px}
+.score span{color:#ffdf98;border:1px solid #fdd38470;border-radius:14px;padding:7px 14px;font-size:15px}
+.score b{font-size:24px;color:white;margin-left:6px}
+.paper{background:linear-gradient(117deg,#fffdf4,#fcf2dc);border:2px solid #edc780;border-radius:0 0 23px 23px;color:var(--ink);padding:clamp(15px,3vw,32px);display:grid;gap:18px;box-shadow:0 16px 50px #04183260}
+.paper p,.paper small{color:var(--muted)}
+.paper .notice{color:#75481d;background:#ffe9b8;padding:10px 14px;border-radius:9px}
+.paper .ok{color:var(--green)}
+.paper .error{color:#913b24}
+.primary{background:#1a4461;color:white;border-color:#193751;box-shadow:0 3px #102b40;padding:11px 20px}
+.card{background:#fffdf7;border:1px solid #e0cdab;border-radius:16px;display:grid;justify-items:center;gap:14px;text-align:center;padding:clamp(19px,3.6vw,40px) 14px}
+.card .word{color:#165a56;font:700 clamp(36px,6vw,65px)/1.1 Lora,Georgia;overflow-wrap:anywhere;max-width:100%}
+.card>p{max-width:570px;font-size:18px}
+.crest{height:68px;width:68px}
+.pills,.tray,.choices{justify-content:center}
+.pills span{border-radius:30px;background:#f5e7c7;color:#7e491b;padding:6px 16px}
+.tray{justify-content:space-between;border-top:1px solid #e3d5b6;padding-top:16px}
+.choices label,.duo label{display:grid;gap:5px;flex:1;min-width:0;text-align:left}
+.choices select{width:100%;padding:9px}
+.choices{width:100%;align-items:flex-end}
+.attendance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+.attendance label{display:flex;gap:9px;border-radius:12px;background:#fffdf8;border:1px solid #d9caa6;padding:11px;align-items:center;cursor:pointer;overflow-wrap:anywhere}
+.attendance label:has(:checked){background:#e6f3e5;border-color:#93b8a1;color:#165a4e}
+input{accent-color:#176551;width:20px;height:20px;flex:none}
+table{width:100%;border-collapse:collapse;text-align:center}
+th,td{border-bottom:1px solid #ddceaf;padding:7px;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}
+button.quiet{background:transparent;border-color:transparent;text-decoration:underline}
+[aria-busy=true]{opacity:.8;cursor:progress}
+@media(max-width:600px){body{padding:0 3vw 3vh;font-size:15px}header{padding:12px 0}header img{width:106px}nav{gap:6px}nav button,nav .shortcut{font-size:14px;padding:6px 9px}.paper{gap:14px}.choices{gap:8px}.choices label{flex-basis:100%}.choices select,.choices label{width:100%}.card{gap:12px}.card>p{font-size:16px}.score span{padding:3px 10px;font-size:14px}.score b{font-size:20px}.tray{gap:5px}.tray button{padding:8px}.attendance{grid-template-columns:repeat(2,1fr)}.paper small,.eyebrow{font-size:11px}th,td{padding:7px 3px}.hero{gap:14px}.hero h1{margin-top:2px}}
