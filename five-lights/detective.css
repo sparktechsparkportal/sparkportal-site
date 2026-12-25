@@ -49,3 +49,8 @@ th:first-child,td:first-child{text-align:left}
 button.quiet{background:transparent;border-color:transparent;text-decoration:underline}
 [aria-busy=true]{opacity:.8;cursor:progress}
 @media(max-width:600px){body{padding:0 3vw 3vh;font-size:15px}header{padding:12px 0}header img{width:106px}nav{gap:6px}nav button,nav .shortcut{font-size:14px;padding:6px 9px}.paper{gap:14px}.choices{gap:8px}.choices label{flex-basis:100%}.choices select,.choices label{width:100%}.card{gap:12px}.card>p{font-size:16px}.score span{padding:3px 10px;font-size:14px}.score b{font-size:20px}.tray{gap:5px}.tray button{padding:8px}.attendance{grid-template-columns:repeat(2,1fr)}.paper small,.eyebrow{font-size:11px}th,td{padding:7px 3px}.hero{gap:14px}.hero h1{margin-top:2px}}
+.words{width:100%;min-height:180px;border:1px solid #c9ba9b;border-radius:12px;resize:vertical;padding:15px;font:inherit;color:var(--ink);background:#fffefa}
+.duo{align-items:flex-end}
+.duo label{flex:1 1 160px}
+.duo select{min-width:70px}
+@media(max-width:600px){.duo label{flex:1 1 100%}.duo button{flex:1;padding:9px}.duo{gap:8px}}

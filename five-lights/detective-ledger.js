@@ -42,7 +42,15 @@ function roster(data,code,id){
     'The register is empty or inconsistent. Review the active students in My classes.')
   return people
 }
-function decode(raw,base,people){
+// A change detector, not authorization. Names, seating order and attendance
+// are deliberately excluded. Each new opener still verifies the active IDs
+// against the lesson service before scoring.
+async function enrollment(base,people){
+  const data=JSON.stringify([base.classId,base.date,people.map(p=>p.id).sort()])
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
+  return Array.from(new Uint8Array(digest,0,8),b=>b.toString(16).padStart(2,'0')).join('')
+}
+function decode(raw,base,people,tag,selected){
   check(raw?.ok===true&&raw.date===base.date&&raw.classId===base.classId&&raw.lesson?.revision&&
     raw.lesson.status==='scheduled'&&Array.isArray(raw.lesson.items),'No scheduled lesson was confirmed for this class and date.')
   const matches=raw.lesson.items.filter(i=>i.id===itemId)
@@ -53,10 +61,10 @@ function decode(raw,base,people){
   const group=raw.stats[itemId]||{turns:[],scores:{}}
   const rows=new Map()
   function accept(a,kind){
-    const m=/^(wd_([0-9]+)_([cp])([cwp])_[a-f0-9]{32})_([ks])$/.exec(a.requestId||'')
+    const m=/^(wd_(?:(\d{13}[a-f0-9]{16})_)?(0|[1-9]\d{0,5})_([cp])([cwp])_[a-f0-9]{32})_([ks])$/.exec(a.requestId||'')
     check(m&&a.id&&ids.has(a.studentId),'Other credits already exist on this activity. Review them in My classes.')
-    const [,key,n,k,s,role]=m
-    if(!rows.has(key))rows.set(key,{key,n:Number(n),definition:k,sentence:s})
+    const [,key,round='legacy',n,k,s,role]=m
+    if(!rows.has(key))rows.set(key,{key,round,n:Number(n),definition:k,sentence:s})
     const row=rows.get(key)
     check(!row[role])
     if(role==='k')check(kind==='xp'?(k==='c'&&a.light==='Know'):a.result==='incomplete')
@@ -65,12 +73,31 @@ function decode(raw,base,people){
   }
   for(const a of raw.awards)if(a.itemId===itemId)accept(a,'xp')
   for(const a of group.turns)accept(a,'turn')
-  const records=Array.from(rows.values()).sort((a,b)=>a.n-b.n)
-  check(records.every((r,i)=>r.n===i&&(!r.k||!r.s?i===records.length-1:r.k.pupil!==r.s.pupil)),
-    'Conflicting card receipts. Review this activity in My classes before continuing.')
-  const last=records.at(-1)
-  const partial=last&&(!last.k||!last.s)?records.pop():null
-  return {people,deck,records,partial,scores:group.scores,revision:raw.lesson.revision}
+  // v18 returns receipts only for active students. Never invent a missing
+  // partner, their score, or a team award. Keep every visible receipt on the
+  // same item, so a new round cannot lift the per-activity XP caps.
+  const all=[...rows.values()].sort((a,b)=>a.round.localeCompare(b.round)||a.n-b.n)
+  const seen=new Set()
+  for(const row of all){
+    const id=row.round+':'+row.n
+    check(!seen.has(id)&&(!row.k||!row.s||row.k.pupil!==row.s.pupil),
+      'Conflicting card receipts. Review this activity in My classes before continuing.')
+    seen.add(id)
+  }
+  const newest=all.filter(r=>r.round!=='legacy').at(-1)?.round||(all.length?'legacy':'')
+  const round=selected?.round||newest
+  const older=all.filter(r=>r.round!==round)
+  if(selected)check(selected.earlier===JSON.stringify(older),'Another round changed. Reopen this lesson.')
+  const active=all.filter(r=>r.round===round)
+  const paired=r=>r.k&&r.s
+  const records=active.filter(paired)
+  const partial=active.find(r=>!paired(r))||null
+  const requiresNewRound=!!round&&(!round.endsWith(tag)||active.some((r,i)=>
+    r.n!==i||(!paired(r)&&i!==active.length-1)))
+  return {people,deck,records,partial,scores:group.scores,revision:raw.lesson.revision,
+    round,requiresNewRound,canStartNewRound:requiresNewRound||!!partial,
+    historyCount:older.reduce((n,r)=>n+Number(!!r.k)+Number(!!r.s),0),
+    receipts:JSON.stringify(all),earlier:JSON.stringify(older)}
 }
 export async function schoolLedger(run,code,date){
   const call=async(method,data)=>{
@@ -79,9 +106,12 @@ export async function schoolLedger(run,code,date){
   }
   const classId=roster(await call('Data',{}),code)
   const base={classId,date}
+  let selected=null,tag=null
   const load=async()=>{
     const [data,r]=await Promise.all([call('Data',{classId}),call('Lesson',base)])
-    return decode(r,base,roster(data,code,classId))
+    const people=roster(data,code,classId)
+    if(!tag)tag=await enrollment(base,people)
+    return decode(r,base,people,tag,selected)
   }
   let state=await load()
   const members=signature(state.people), revision=state.revision
@@ -106,20 +136,43 @@ export async function schoolLedger(run,code,date){
     check(turn.k!==turn.s&&[turn.k,turn.s].every(id=>state.people.some(p=>p.id===id)&&present.has(id)),
       'Choose two different students who are present.')
   }
-  const history=()=>JSON.stringify(state.records)
+  const history=()=>JSON.stringify([state.round,state.records])
   let pending=null,undoing=null
+  function selectRound(){
+    const last=Number(state.round?.slice(0,13))||0
+    const next=Math.max(last+1,Date.now())
+    check(Number.isSafeInteger(next)&&String(next).length===13)
+    selected={round:String(next)+tag,earlier:state.receipts}
+    state={...state,round:selected.round,earlier:selected.earlier,records:[],partial:null,
+      historyCount:JSON.parse(selected.earlier).reduce((n,r)=>n+Number(!!r.k)+Number(!!r.s),0),
+      requiresNewRound:false,canStartNewRound:false}
+    return state
+  }
+  async function newRoundLocked(){
+    writable()
+    check(!undoing&&state.canStartNewRound)
+    const before=state.receipts
+    await reload()
+    check(before===state.receipts&&state.canStartNewRound,'The activity changed. Review its receipts again.')
+    pending=null
+    // No XP or roster writes. The first new receipt makes the new round
+    // visible after a restart. The previous round remains read-only.
+    return selectRound()
+  }
   async function saveLocked(t,present){
     writable()
-    check(!undoing)
+    check(!undoing&&!state.requiresNewRound)
     verifyAttendance(t,present)
     if(!pending){
       check(!state.partial&&t.n===state.records.length&&['c','p'].includes(t.definition)&&['c','p','w'].includes(t.sentence))
       const before=history()
       await reload()
-      check(before===history()&&!state.partial,'Another tab changed this round. Review the updated record.')
+      check(before===history()&&!state.partial&&!state.requiresNewRound,'Another tab changed this round. Review the updated record.')
       verifyAttendance(t,present)
-      const key=['wd',t.n,t.definition+t.sentence,crypto.randomUUID().replaceAll('-','')].join('_')
-      pending={key,before,turn:JSON.stringify(t),know:t.definition==='c'&&state.scores[t.k]?.Know!==1}
+      if(!state.round)selectRound()
+      check(t.n<1000000)
+      const key=['wd',state.round,t.n,t.definition+t.sentence,crypto.randomUUID().replaceAll('-','')].join('_')
+      pending={key,before:history(),turn:JSON.stringify(t),know:t.definition==='c'&&state.scores[t.k]?.Know!==1}
     }else{
       check(pending.turn===JSON.stringify(t))
       await reload()
@@ -140,7 +193,7 @@ export async function schoolLedger(run,code,date){
       const fields=award?{studentIds:[t.k],light:'Know'}:
         {studentId:t[role],light:null,result:role==='k'?'incomplete':({c:'correct',p:'incomplete',w:'wrong'})[t.sentence]}
       const response=await call(award?'LessonXP':'LessonTurn',{...args,...fields})
-      state=guard(decode(response,base,state.people))
+      state=guard(decode(response,base,state.people,tag,selected))
       const receipt=state.records[t.n]||state.partial
       check(receipt?.key===key&&receipt[role]?.pupil===t[role])
     }
@@ -152,8 +205,10 @@ export async function schoolLedger(run,code,date){
   }
   async function undoLocked(){
     writable()
+    check(!state.requiresNewRound,'An earlier pair is missing. Preserve the XP and start a new round.')
     let row=undoing||state.partial||state.records.at(-1)
     await reload()
+    check(!state.requiresNewRound)
     const latest=state.partial||state.records.at(-1)
     if(pending){
       // Only an interrupted pair may be cancelled. Never roll back the
@@ -165,6 +220,7 @@ export async function schoolLedger(run,code,date){
       check(row&&JSON.stringify(row)===JSON.stringify(latest),'The last card changed. Review the updated record before undoing.')
     }
     check(row)
+    if(!selected)selected={round:state.round,earlier:state.earlier}
     undoing=row
     for(const role of ['s','k']){
       writable()
@@ -174,7 +230,7 @@ export async function schoolLedger(run,code,date){
       const part=current[role]
       if(!part)continue
       check(part.id===row[role]?.id)
-      state=guard(decode(await call(part.kind==='xp'?'LessonUndo':'LessonTurnUndo',{...base,ids:[part.id]}),base,state.people))
+      state=guard(decode(await call(part.kind==='xp'?'LessonUndo':'LessonTurnUndo',{...base,ids:[part.id]}),base,state.people,tag,selected))
     }
     await reload()
     check(!state.partial&&state.records.length===row.n)
@@ -186,5 +242,6 @@ export async function schoolLedger(run,code,date){
     return single(()=>exclusive(lockName,()=>saveLocked(turn,present)))
   }
   const undo=()=>single(()=>exclusive(lockName,undoLocked))
-  return {current:()=>state,refresh,save,undo,get pending(){return !!pending},get undoing(){return !!undoing}}
+  const newRound=()=>single(()=>exclusive(lockName,newRoundLocked))
+  return {current:()=>state,refresh,save,undo,newRound,get pending(){return !!pending},get undoing(){return !!undoing}}
 }
