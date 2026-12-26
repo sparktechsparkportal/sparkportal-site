@@ -1,0 +1,154 @@
+/* A painted stage with the conversation in the foreground. */
+.auArc{--ar-gold:#ffde95;--ar-ink:#142643;--ar-paper:#fff8e7;--ar-serif:var(--serif,Georgia,serif);color:var(--ar-paper);line-height:1.42;text-wrap:pretty;font-size:16px;margin:auto;width:100%;max-width:1120px;padding:20px clamp(12px,3vw,34px) 32px}
+.auArc,.auArc *{box-sizing:border-box}
+.auArc h1,.auArc h2,.auArc p{margin:0;padding:0}
+.auArc h1,.auArc h2,.auArc .ar-copy strong{font-family:var(--ar-serif);font-weight:700;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.auArc h1{font-size:clamp(31px,4vw,48px);margin-top:6px}
+.auArc h2{font-size:clamp(29px,4vw,53px);overflow-wrap:anywhere}
+.auArc button,.auArc select{font:inherit;font-size:16px;line-height:1.22;font-weight:800;min-height:46px;min-width:44px;color:inherit;background:#183452;border:1px solid #a6bdd78a;border-radius:13px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:11px 17px;touch-action:manipulation}
+.auArc button svg{width:19px;height:19px;flex-shrink:0}
+.auArc button:hover:not(:disabled){border-color:var(--ar-gold);filter:brightness(1.07)}
+.auArc button:active:not(:disabled){transform:translateY(1px)}
+.auArc :focus-visible{outline:3px solid #dd8b37;outline-offset:3px}
+.auArc button:disabled{opacity:.65;cursor:default}
+.auArc .ar-tag{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:14px;line-height:1.35;font-weight:900;color:var(--ar-gold)}
+.auArc .ar-meta{display:block;font-size:15px;line-height:1.4;font-weight:700}
+.auArc .ar-topline,.auArc .ar-deck,.auArc .ar-bar,.auArc .ar-progress,.auArc .ar-lower,.auArc .ar-marks,.auArc .ar-choices,.auArc .ar-scores{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.auArc .ar-lobby{background:#102644f5;border:1px solid #fbd88c6b;box-shadow:0 12px 34px #07152a46;border-radius:24px;padding:clamp(15px,2.9vw,32px)}
+.auArc .ar-lobby>.ar-meta{margin-top:20px;text-align:center;color:#faeac2}
+.auArc .ar-deck{justify-content:flex-start;margin:19px 0;color:#fff1ca;font-weight:800;font-size:15px}
+.auArc .ar-deck select{min-width:0;max-width:100%;color:#fff;background:#1d4162;flex-shrink:1}
+.auArc .ar-deck label{flex-shrink:0}
+.auArc .ar-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.auArc .ar-tile{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;overflow:hidden;text-align:left;border-radius:18px;background:#fff7e5;border:0;color:var(--ar-ink);gap:0}
+.auArc .ar-tile:focus-visible{outline-offset:4px}
+.auArc .ar-copy{display:flex;flex-direction:column;gap:7px;padding:16px}
+.auArc .ar-copy strong{font-size:clamp(21px,2vw,26px);padding-right:24px}
+.auArc .ar-copy span{font-size:15px;font-weight:700;color:#243f59;line-height:1.38}
+.auArc .ar-tile>svg{position:absolute;top:auto;right:12px;bottom:calc(100% - 16px);display:none}
+.auArc .ar-copy strong::after{content:"\203a";position:absolute;right:16px;color:#855111;line-height:1;font-family:Georgia,serif;font-size:26px}
+.auArc .ar-art{display:block;width:100%;aspect-ratio:1.65;overflow:hidden;position:relative;isolation:isolate;flex-shrink:0}
+.auArc .ar-art::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:auto;min-height:100%;aspect-ratio:1.5;background:url('../sky/activities/atlas.webp') no-repeat;background-size:202% 202%;z-index:-1}
+.auArc .ar-art.ar-m0::before{background:url('../sky/activities/sky.webp') center/cover no-repeat;aspect-ratio:auto;height:100%}
+.auArc .ar-art.ar-m0 img{position:absolute;height:88%;width:auto;max-width:none;left:50%;bottom:0;transform:translateX(-50%);filter:drop-shadow(0 8px 6px #0006)}
+.auArc .ar-art.ar-m2::before{background-position:100% 0}
+.auArc .ar-art.ar-m3::before{background-position:0 100%}
+.auArc .ar-art.ar-m4::before{background-position:100% 100%}
+.auArc .ar-art.ar-m5::before{background-image:url('../sky/mystery/mirror.webp');background-size:304% 304%;background-position:0% 100%}
+.auArc .ar-game{display:grid;align-content:center;gap:18px;min-height:calc(100dvh - 56px);max-width:1040px;margin:auto}
+.auArc .ar-bar{position:static;background:#102644ef;color:#fff8e7;padding:7px;border:1px solid #ccd7e98a;border-radius:18px;margin:0}
+.auArc .ar-bar .ar-pause{background:var(--ar-gold);color:#202741}
+.auArc .ar-timing{display:flex;gap:15px;align-items:center;font-size:19px;justify-content:center}
+.auArc .ar-timing time{font-weight:900;font-variant-numeric:tabular-nums;color:var(--ar-gold)}
+.auArc .ar-sheet,.auArc .ar-panel{background:var(--ar-paper);color:var(--ar-ink);border-radius:24px;border:2px solid #ffe098;box-shadow:0 15px 35px #06113047}
+.auArc .ar-panel{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;padding:24px 24px 24px 0;gap:14px}
+.auArc .ar-panel>.ar-art{margin:auto;aspect-ratio:1;clip-path:circle(46% at 50% 50%);container-type:size}
+.auArc .ar-panel>.ar-art::before{width:150%;height:100%}
+.auArc .ar-panel>.ar-art.ar-m0 img{height:64%;bottom:16%}
+.auArc .ar-inner{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:clamp(8px,1.5vw,22px) 0;min-width:0}
+.auArc .ar-sheet{width:min(590px,100%);margin:auto;padding:clamp(18px,3vw,35px)}
+.auArc .ar-sheet,.auArc .ar-finish,.auArc .ar-oral,.auArc .ar-reveal,.auArc .ar-case{display:grid;gap:14px;font-size:clamp(18px,1.7vw,23px);line-height:1.38}
+.auArc .ar-sheet .ar-tag,.auArc .ar-panel .ar-tag{color:#125f61;font-size:clamp(15px,1.5vw,19px)}
+.auArc p.ar-def{font-family:var(--ar-serif);font-weight:600;font-size:1.08em}
+.auArc .ar-boost,.auArc .ar-guidance{color:#18424c;background:#daeee6;border-radius:12px;padding:12px 15px;font-weight:700;font-size:clamp(16px,1.4vw,20px)}
+.auArc .ar-boost b{display:block;color:#11625f;font-size:14px}
+.auArc .ar-guidance{color:#7c3c03;background:#ffebbe}
+.auArc .ar-marks{flex-wrap:wrap}
+.auArc .ar-marks button,.auArc .ar-choices button{flex:1 1 auto;font-size:17px}
+.auArc .ar-sheet button,.auArc .ar-inner button{background:transparent;border:1px solid #97a6ab;color:var(--ar-ink)}
+.auArc .ar-inner .ar-main,.auArc .ar-sheet .ar-main{color:white;background:#126153;border-color:#126153}
+.auArc .ar-inner .ar-sub,.auArc .ar-choices button{background:#ffdc86;border-color:#e8b458}
+.auArc .ar-lower{flex-wrap:wrap;justify-content:flex-start;gap:7px}
+.auArc .ar-lower button{color:#263c57;background:transparent;padding:9px 11px;font-size:15px}
+.auArc .ar-choices{flex-wrap:wrap;justify-content:flex-start}
+.auArc .ar-bolt{background:linear-gradient(to right,#293769 0 38%,#f4b937 38% 62%,#293769 62%);position:relative;width:100%;height:23px;border-radius:9px}
+.auArc .ar-bolt i{position:absolute;top:-3px;display:inline-block;transform:translateX(-50%);width:12px;height:29px;background:white;border:2px solid #172f54;border-radius:12px}
+.auArc .ar-progress,.auArc .ar-scores{background:#102644ec;color:var(--ar-paper);padding:12px 18px;border-radius:16px;font-size:16px}
+.auArc .ar-progress div{flex:1;display:flex;gap:4px}
+.auArc .ar-progress i{display:block;flex:1;background:#42607f;height:9px;border-radius:5px}
+.auArc .ar-progress .on{background:#ffc756}
+.auArc .ar-scores{flex-wrap:wrap;justify-content:center;gap:8px 19px;font-weight:700}
+.auArc .ar-scores b{color:var(--ar-gold);padding-left:4px}
+.auArc details{font-size:16px}
+.auArc details p,.auArc details li{margin-top:9px}
+.auArc summary{padding:12px 0;min-height:44px;font-weight:bold;cursor:pointer}
+.auArc.ar-project{background:#112749;min-height:100dvh;display:flex;flex-direction:column;gap:22px;justify-content:center;font-family:system-ui,sans-serif;max-width:1300px}
+.auArc.ar-project .ar-oral,.auArc.ar-project .ar-reveal,.auArc.ar-project .ar-boost{font-size:clamp(23px,2.25vw,34px)}
+.auArc.ar-project .ar-tag{font-size:clamp(20px,2vw,25px)}
+.auArc.ar-project button{pointer-events:none}
+@media(max-width:870px){
+ .auArc .ar-lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .auArc .ar-panel{grid-template-columns:minmax(0,1fr);padding:24px;position:relative;gap:0}
+ .auArc .ar-panel>.ar-art{position:absolute;width:73px;top:9px;right:8px}
+ .auArc .ar-panel .ar-tag{padding-right:59px;min-height:36px;display:flex;align-items:center}
+ .auArc .ar-timing{flex-direction:column;gap:0;line-height:1.2;font-size:16px}
+}
+@media(max-width:560px){
+ .auArc{padding:12px 10px calc(env(safe-area-inset-bottom) + 18px)}
+ .auArc .ar-lobby{padding:14px}
+ .auArc .ar-topline{align-items:flex-start;gap:8px;flex-wrap:wrap}
+ .auArc .ar-topline .ar-tag{letter-spacing:.03em}
+ .auArc .ar-deck{flex-direction:column;gap:6px;align-items:stretch;margin:14px 0}
+ .auArc .ar-lanes{grid-template-columns:minmax(0,1fr);gap:10px}
+ .auArc .ar-tile{display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;border-radius:14px}
+ .auArc .ar-tile .ar-art{height:100%;aspect-ratio:auto}
+ .auArc .ar-tile .ar-art::before{height:100%;width:auto;min-width:100%}
+ .auArc .ar-tile .ar-art.ar-m0 img{height:auto;width:100%;bottom:15%}
+ .auArc .ar-copy{padding:12px;gap:6px}
+ .auArc .ar-copy strong{font-size:19px;padding-right:10px}
+ .auArc .ar-copy strong::after{right:9px;font-size:20px}
+ .auArc .ar-copy span{font-size:14px}
+ .auArc .ar-game{gap:10px;align-content:start;min-height:unset}
+ .auArc .ar-bar{gap:4px;padding:4px}
+ .auArc .ar-bar button{font-size:14px;gap:4px;padding:9px 7px}
+ .auArc .ar-timing{font-size:14px;text-align:center;gap:2px}
+ .auArc .ar-timing strong{font-size:14px}
+ .auArc .ar-panel{padding:14px;border-radius:18px}
+ .auArc .ar-panel>.ar-art{width:59px;top:10px}
+ .auArc .ar-sheet,.auArc .ar-finish,.auArc .ar-oral,.auArc .ar-reveal,.auArc .ar-case,.auArc .ar-inner{gap:10px}
+ .auArc .ar-lower button,.auArc .ar-marks button,.auArc .ar-choices button{font-size:15px;padding:9px 11px}
+ .auArc .ar-marks{gap:8px}
+ .auArc .ar-progress{padding:10px 12px;gap:8px;font-size:14px}
+ .auArc .ar-progress div{gap:2px}
+ .auArc .ar-scores{padding:10px}
+}
+@media(max-height:530px) and (min-width:600px){
+ .auArc{padding:6px 12px 12px}
+ .auArc .ar-game{gap:6px;align-content:start}
+ .auArc .ar-panel{padding:10px 16px;grid-template-columns:minmax(0,1fr)}
+ .auArc .ar-panel>.ar-art{display:none}
+ .auArc .ar-panel .ar-tag{padding:0;min-height:0;font-size:14px}
+ .auArc .ar-oral,.auArc .ar-inner,.auArc .ar-boost,.auArc .ar-reveal{font-size:16px;gap:6px;padding:0}
+ .auArc .ar-boost b{display:inline;margin-right:7px}
+ .auArc h2{font-size:25px}
+ .auArc .ar-bar{padding:3px}
+}
+.auArc .ar-count{height:6px;background:#d4dece;overflow:hidden;position:relative;border-radius:6px}
+.auArc .ar-count i{display:block;background:#0e7663;border-radius:6px;height:100%;transform-origin:left}
+.auArc .ar-track{display:grid;gap:3px;background:#132d51;border:1px solid #5a7090;padding:8px 18px;border-radius:16px;color:#fff}
+.auArc .ar-lane{display:grid;grid-template-columns:minmax(80px,13%) minmax(0,1fr) minmax(66px,13%);gap:12px;align-items:center;font-size:16px}
+.auArc .ar-lane b{text-align:right;color:#ffdf9b}
+.auArc .ar-lane span{display:block;position:relative;height:39px;overflow:hidden;background:repeating-linear-gradient(90deg,#d2e0fc77 0 9px,transparent 9px 16px) bottom left/100% 2px no-repeat}
+.auArc .ar-lane img{display:block;position:relative;top:0;height:39px;width:56px;max-width:none;object-fit:contain;filter:drop-shadow(0 2px 3px #02194066)}
+.auArc .ar-lane span{padding-right:56px}
+.auArc .ar-project .ar-lane strong{max-width:100%}
+@media(max-width:530px){
+ .auArc .ar-track{padding:6px 10px}
+ .auArc .ar-lane{font-size:14px;gap:6px;grid-template-columns:66px 1fr 61px}
+ .auArc .ar-lane span{height:32px;padding-right:42px}
+ .auArc .ar-lane img{height:31px;width:42px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .auArc .ar-reveal h2,.auArc .ar-finish h2{animation:arRise .28s ease-out both}
+ @keyframes arRise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(min-width:871px) and (max-height:830px){
+ .auArc:has(.ar-game){padding:12px 22px}
+ .auArc .ar-game{gap:10px;min-height:calc(100dvh - 24px)}
+ .auArc .ar-panel{padding:14px 22px 14px 0}
+ .auArc .ar-inner{gap:10px;padding:8px 0}
+ .auArc .ar-oral{gap:10px}
+ .auArc .ar-oral h2{font-size:43px}
+ .auArc .ar-bar{padding:5px}
+ .auArc .ar-progress{padding:9px 16px}
+}
