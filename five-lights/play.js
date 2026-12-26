@@ -18,7 +18,7 @@ bat | I am a furry animal. I fly at night and sleep upside down.
 butterfly | I was a caterpillar. Now I fly on four colorful wings.`
   },
   {
-    title: 'Word Detective', level: 'Grade 5', mode: 'detective',
+    title: 'Forbidden words · Classic teams', level: 'Grade 5', mode: 'detective',
     text: `hibernate | winter, sleep, bear, cold, cave
 survive | live, die, danger, safe, escape
 enormous | big, large, huge, giant, size
@@ -130,7 +130,7 @@ function buildCards(text, mode) {
 }
 
 const species=['dragon','sunbird','wolf','grove'],names=['Dragons','Sunbirds','Wolves','Turtles'];
-const modes={clues:['Guess the word','word | clue','moon | It shines in the night sky.'],detective:['Word Detective','word | five words to avoid','moon | night, sky, stars, round, light'],quiz:['Question & answer','question | answer','What is the past tense of fly? | flew'],scramble:['Word scramble','word or word | hint','castle | A king and queen live here.']};
+const modes={clues:['Guess the word','word | clue','moon | It shines in the night sky.'],detective:['Forbidden words','word | five words to avoid','moon | night, sky, stars, round, light'],quiz:['Question & answer','question | answer','What is the past tense of fly? | flew'],scramble:['Word scramble','word or word | hint','castle | A king and queen live here.']};
 const get=id=>document.getElementById(id),box=get('box'),content=get('content');
 const key='sparkade-wordquest-sets-1';
 let saved=[],memoryOnly=false;
@@ -399,7 +399,10 @@ function shelf(){
  file.onchange=()=>{importSet(file.files[0]);file.value=''};
  top.append(title,file,btn('Import activity',()=>file.click(),'dark'));library.append(top);
  if(saved.length){top.style.flexWrap='wrap';top.append(btn('Export all',packActivities,'dark'))}
- library.append(el('p','Choose an activity for 2–4 teams. Use one shared screen.','intro'));
+ library.append(el('p','Practice only · Open a scheduled lesson to save school XP.','intro'));
+ const vault=btn('Word Detective · Castle vault  ›',()=>location.assign('./detective.html?v=5&from=shelf'),'gold')
+ vault.style.cssText='font-size:1.05em;min-height:48px;padding:10px 18px;margin:0 0 10px'
+ library.append(vault)
  if(game){
   const row=el('div',undefined,'resume');
   row.append(el('b',runningDeck.title+' · '+game.history.length+' of '+game.cards.length+' played'),

@@ -1,7 +1,7 @@
 import {lookFor} from './show.js?v=181'
 // Optional additional evidence for the same speaking turn.
 export function lessonFeatures(ui){
- const {el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say,stage,demo,picture,more,effect}=ui
+ const {el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say,stage,demo,picture,effect}=ui
  const levels=[1,5,10,25,50]
  const level=n=>levels.filter(x=>n>=x).length
  const options=(label,fn,on)=>{const b=btn(label,fn,'mode');b.setAttribute('aria-pressed',String(on));return b}
@@ -84,20 +84,21 @@ export function lessonFeatures(ui){
   grid.dataset.count=String(here.length)
   for(const [i,s] of here.entries()){
    const id=s.studentId,score=g.scores[id]?.Speak||0
-   const verdicts=box('verdicts')
-   const row=box('turn',picture(s),box('student',el('strong','name',s.name),el('span','today',counts[i]+(counts[i]===1?' turn':' turns')+' · Speak '+(score>0?'+':'')+score)),more(s),verdicts)
+   const done=counts[i]>min
+   const status=counts[i]+(counts[i]===1?' turn':' turns')+' · Speak '+(score>0?'+':'')+score
+   const row=btn('',()=>{
+     if(!live()||!present(s)||done)return
+     ui.chooseResult(s,item,plus.value,result=>{
+       if(!live()||!present(s)||read().data!==data)return
+       save('LessonTurn',{requestId:crypto.randomUUID(),itemId:item.id,studentId:id,result,light:result==='correct'?plus.value||null:null})
+     })
+   },'turn')
    row.classList.add('ld-card')
    row.dataset.sid=id
-   const done=counts[i]>min
+   row.disabled=done
+   row.setAttribute('aria-label',(done?'Turn complete for ':'Score turn for ')+s.name+' · '+status)
    if(done)row.dataset.done='yes'
-   for(const [result,label,short] of [['correct','Correct +1','✓ +1'],['incomplete','Incomplete 0','… 0'],['wrong','Wrong −1','✕ −1']]){
-    const b=btn(short,()=>{
-     if(!live()||!present(s)||done)return
-     save('LessonTurn',{requestId:crypto.randomUUID(),itemId:item.id,studentId:id,result,light:result==='correct'?plus.value||null:null})
-    },result)
-    b.setAttribute('aria-label',label+' · '+s.name);b.title=label;b.disabled=done
-    verdicts.append(b)
-   }
+   row.replaceChildren(picture(s),box('student',el('strong','name',s.name),el('span','today',status)),el('span','score-label',done?'✓ Done':'Score turn'))
    grid.append(row)
   }
   right.append(grid)

@@ -16,7 +16,7 @@
  function clear(){serial++;stop?.();stop=null;scan=''}
  function open(){
   const version=++serial
-  import('./card-visit.js?v=210').then(({startVisit})=>{
+  import('./card-visit.js?v=220').then(({startVisit})=>{
    if(version!==serial)return
    stop=startVisit(document.getElementById('ui'),scan)
    scan=''
@@ -42,13 +42,13 @@
 <link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="join-access.css?v=11">
 <link rel="stylesheet" href="castle-life.css?v=6">
-<link rel="stylesheet" href="pupil-world.css?v=181">
+<link rel="stylesheet" href="pupil-world.css?v=220">
 <link rel="stylesheet" href="school-market.css?v=11">
 <link rel="stylesheet" href="studio.css?v=18">
 <link rel="stylesheet" href="ambience.css?v=19">
 <script type="module" src="ambience.js?v=19"></script>
 <script defer src="points.js?v=14"></script>
-<link rel="modulepreload" href="pet-session.js?v=181">
+<link rel="modulepreload" href="pet-session.js?v=220">
 <style>
 #app{background:#102553 url(assets/court-night-v2.webp) center 57%/cover}
 .card-arrival{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:5vh 16px max(8dvh,env(safe-area-inset-bottom));background:linear-gradient(transparent 25%,#06153622 42%,#051731e8 100%);pointer-events:auto;text-align:center;overflow:auto}

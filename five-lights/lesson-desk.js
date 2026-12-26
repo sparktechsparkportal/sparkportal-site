@@ -1,4 +1,7 @@
-// Only the signed-in teacher board imports this module. Never persist class data in the browser.
+// Teacher data stays in this mount. The session helper restores only validated context.
+import {lessonSession} from './lesson-session.js?v=220'
+import {lessonJournal} from './lesson-journal.js?v=220'
+import {times} from './entry.js?v=220'
 import {rules,lights} from './light-rules.js?v=17'
 const el=(tag,cls,...children)=>{
   const n=document.createElement(tag)
@@ -27,27 +30,71 @@ const uid=()=>crypto.randomUUID()
 const nStudents=n=>n===1?'1 student':n+' students'
 
 import {practiceLessons} from './lesson-demo.js?v=18'
-import {lessonFeatures} from './lesson-features.js?v=19'
+import {lessonFeatures} from './lesson-features.js?v=220'
 import {lessonStage} from './lesson-stage.js?v=182'
 import {openSpeakRoom} from './speak-room.js?v=19'
-export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{},picture,manage,panel=()=>{},effect=()=>{}}){
+export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=()=>{},simulate,prepareStage=()=>{},picture,panel=()=>{},effect=()=>{},onDate=()=>{},onChange=()=>{},chooseResult}){
   const root=el('section','desk'),head=box('head'),content=box('content'),msg=box('message')
   root.setAttribute('aria-label','Lesson points')
   msg.setAttribute('role','status')
   root.append(head,msg,content)
   const {classId}=cls,send=demo?(simulate||practiceLessons(pupils,request)):request
-  let date=today(),data=null,open=true,tab='homework',editing=false,itemId='',chosenLight='',mass=false
+  const session=lessonSession(cls,demo)
+  const journal=lessonJournal({get:()=>data,pupils,save})
+  root.entries=journal.entries
+  root.date=()=>date
+  let date=session.date(),data=null,open=true,tab='homework',editing=false,itemId='',chosenLight='',mass=false
   let selected=new Set(),seq=0,saving=false,undoIds=[],failed=false,speech=false,extra='',room=null,disposed=false
   const stage=lessonStage()
   const read=()=>({data,date,today:today(),extra})
-  const more=s=>{
-    const button=btn('⋯',()=>manage(s),'more')
-    button.setAttribute('aria-label','Manage '+s.name)
-    button.title='Manage '+s.name
-    button.disabled=!present(s)
-    return button
+  function remember(){
+    if(!data||disposed)return
+    session.set(date,{tab,itemId,speech,extra,chosenLight})
   }
-  const features=lessonFeatures({el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say:(...args)=>say(...args),stage,demo,launch,extra:v=>{extra=v},picture,more,effect})
+  function resumeCheck(r){
+      const saved=session.get(date)
+      const target=r.lesson.items.find(i=>i.id===saved.itemId&&i.kind===saved.tab)
+      if(target){
+        tab=target.kind;itemId=target.id
+        chosenLight=lights.includes(saved.chosenLight)?saved.chosenLight:labelFor(target)
+        speech=typeof saved.speech==='boolean'?saved.speech:tab==='class'||chosenLight==='Speak'
+        extra=lights.includes(saved.extra)&&saved.extra!=='Speak'?saved.extra:''
+        say();draw()
+      }else{
+        if(!r.lesson.items.some(i=>i.kind===tab))tab=r.lesson.items[0]?.kind||'homework'
+        choose(r.lesson.items.find(i=>i.kind===tab))
+      }
+  }
+  root.returnToLesson=()=>{
+    if(blocked())return
+    open=true
+    if(editing){root.scrollIntoView({block:'start'});return}
+    if(data&&(tab==='awards'||tab==='progress'))resumeCheck(data)
+    else draw()
+    root.scrollIntoView({block:'start'})
+  }
+  root.reloadLesson=()=>load(date)
+  root.roster=()=>{if(!blocked()){open=false; draw(); root.scrollIntoView({block:'start'})}}
+  root.quick=()=>{
+    const item=find()
+    if(!item||item.id==='c-word-detective'||blocked()||editing||room||date>today()||data.lesson.status!=='scheduled')return
+    const snapshot=data
+    const check=()=>!blocked()&&find()===item&&snapshot===data
+    const list=pupils().filter(present)
+    const turns=data.stats?.[itemId]?.turns||[]
+    const count=s=>turns.filter(t=>t.studentId===s.studentId).length
+    const min=Math.min(...list.map(count))
+    return {title:item.label,light:speech?'Speak'+(extra?' + '+extra:''):chosenLight,people:list.map(s=>{
+      const done=speech?count(s)>min:!eligible().includes(s)
+      const run=()=>{
+        if(!check()||!present(s)||done)return
+        if(!speech)return award([s.studentId])
+        return save('LessonTurn',{requestId:uid(),itemId,studentId:s.studentId,result:'correct',light:extra||null})
+      }
+      return {name:s.name,done,run}
+    })}
+  }
+  const features=lessonFeatures({el,box,btn,note,select,mark,lights,live,read,pupils,present,save,draw,say:(...args)=>say(...args),stage,demo,launch,extra:v=>{extra=v;remember()},picture,effect,chooseResult})
   function apply(r){
     data=r
     for(const s of pupils()){
@@ -83,6 +130,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   }
   function launch(){
     const item=find(),list=pupils().filter(present)
+    if(!blocked()&&!room&&item?.id==='c-word-detective')return session.detective(date,list.length)
     if(room||blocked()||!item||date>today()||data.lesson.status!=='scheduled')return
     if(!list.length)return say('Mark at least one student present.',true)
     prepareStage()
@@ -102,7 +150,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     room=openSpeakRoom({
       demo,activity:{...item,light:labelFor(item)},pupils:list.map(({studentId,name})=>({studentId,name})),
       stats:stats(),library:structuredClone(data.library||[]),display:stage,close:leaveRoom,
-      destinations:data.lesson.items.map(i=>[i.id,(i.kind==='class'?'Class':'Homework')+' · '+i.label]),
+      destinations:data.lesson.items.filter(i=>i.id!=='c-word-detective').map(i=>[i.id,(i.kind==='class'?'Class':'Homework')+' · '+i.label]),
       changeDestination:id=>{
         const next=data.lesson.items.find(i=>i.id===id)
         if(blocked()||day!==date||!next||!room?.open)return
@@ -133,13 +181,13 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   async function load(d){
     if(blocked()||!/^20\d\d-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d)))return
     const token=++seq
-    date=d;data=null;failed=false;reset();draw();say('Loading this lesson…')
+    date=d;data=null;failed=false;reset();onDate(date);draw();say('Loading this lesson…')
     try{
       const r=await send('Lesson',{classId,date:d})
       if(!live()||seq!==token)return
       validate(r);apply(r)
-      if(tab!=='progress'&&tab!=='awards'&&!r.lesson.items.some(i=>i.kind===tab))tab=r.lesson.items[0]?.kind||'homework'
-      choose(r.lesson.items.find(i=>i.kind===tab))
+      onDate(date)
+      resumeCheck(r)
     }catch{
       if(seq===token&&live()){failed=true;draw();say('The lesson could not load. The regular class controls are still available.',true)}
     }
@@ -154,20 +202,30 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
   function draw(){
     const withRoster=open&&!failed&&(!data||tab==='progress'||tab==='awards'||editing||
       (data.lesson.status==='scheduled'&&date<=today()&&!!find()))
+    if(data&&(find()||!data.lesson.items.length))remember()
     panel(withRoster)
+    onChange(date)
     const lastList=content.querySelector?.(".ld-list")
     const scrollTop=lastList?.scrollTop||0,scrollLeft=lastList?.scrollLeft||0
     const cal=Object.assign(el('input','date'),{type:'date',value:date,min:'2000-01-01',max:'2099-12-31'})
     cal.setAttribute('aria-label','Lesson date in Seoul')
     cal.onchange=()=>changeDate(cal.value)
-    const dates=box('dates',btn('‹',()=>changeDate(move(date,-1)),'prev'),cal,btn('›',()=>changeDate(move(date,1)),'next'))
-    dates.firstElementChild.setAttribute('aria-label','Previous day')
-    dates.lastElementChild.setAttribute('aria-label','Next day')
+    const days=demo?[]:times(cls.code)
+    const step=n=>{
+      let d=move(date,n)
+      if(days.length)for(let i=0;i<6&&!days.includes((new Date(d+'T00:00:00Z').getUTCDay()+6)%7);i++)d=move(d,n)
+      return d
+    }
+    const dates=box('dates',btn('‹',()=>changeDate(step(-1)),'prev'),cal,btn('›',()=>changeDate(step(1)),'next'))
+    for(const [direction,button,n] of [['Previous',dates.firstElementChild,-1],['Next',dates.lastElementChild,1]]){
+      const label=direction+(days.length?' class day':' day')+' · '+shortDay(step(n))
+      button.setAttribute('aria-label',label);button.title=label
+    }
     const title=btn(date===today()?'Today’s lesson':'Lesson points',()=>{open=!open;draw()},'title')
     title.setAttribute('aria-expanded',String(open))
     head.replaceChildren(box('heading',title,el('span','subtitle',shortDay(date)+(demo?' · Practice':' · Seoul'))),dates,
       ...(date!==today()?[btn('Today',()=>changeDate(today()))]:[]),
-      btn(open?'Student board':'Show lesson',()=>{open=!open;draw()},'fold'))
+      btn(open?'Private roster':'Resume lesson',()=>{open=!open;draw()},'fold'))
     content.replaceChildren()
     content.hidden=!open
     if(!open){
@@ -177,12 +235,16 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     const {lesson,awards}=data,items=lesson.items
     const locked=['closed','review'].includes(lesson.status)
     const nav=box('nav')
-    for(const [id,label] of [['homework','Homework'],['class','Class activities'],['progress','Five Lights'],['awards','✦ Nominations']]){
+    for(const [id,label] of [['homework','Homework'],['class','Activities']]){
       const n=items.filter(i=>i.kind===id).length
       const t=btn(label+(id==='progress'||id==='awards'?'':' · '+n),()=>changeTab(id),'tab')
       t.setAttribute('aria-pressed',String(tab===id));nav.append(t)
     }
-    nav.append(btn('Refresh lesson',()=>load(date),'link'))
+    if(demo||(!locked&&items.some(i=>i.id==='c-word-detective'))){
+      const start=btn('Word Detective',()=>{if(!blocked()&&!editing){remember();session.detective(date,pupils().filter(present).length)}},'vault')
+      start.setAttribute('aria-label','Word Detective');start.disabled=!!editing
+      nav.append(start)
+    }
     content.append(nav)
     if(lesson.note)content.append(note(lesson.note))
     if(tab==='progress')return features.progress(content)
@@ -203,16 +265,27 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       return
     }
     left.append(btn(tab==='homework'?'+ Add homework':'+ Add class activity',add,'link'))
+    const selection=select('Current activity',items.filter(i=>i.kind===tab).map(i=>[i.id,i.label]),itemId,id=>choose(items.find(i=>i.id===id)))
+    content.append(box('choose-item',selection,btn('+ Add',add,'link')))
     content.append(box('split',left,right))
     left.scrollTop=scrollTop;left.scrollLeft=scrollLeft
     const item=find()
     if(!item)return
+    if(item.id==='c-word-detective'){
+      right.append(el('h3','current','Word Detective'),note('Open the vault to run the game, check both speaking roles or undo a pair. The word list stays private.'),
+        btn(date>today()?'Preview the vault':'Open the vault',()=>session.detective(date,pupils().filter(present).length),'main'))
+      return
+    }
     const detail=item.detail||rules[item.rule]?.evidence||'Confirm the student work before awarding.'
-    right.append(box('row',el('h3','current',item.label),btn('Edit',()=>{editing='edit';say();draw()},'link')),note(detail))
+    const instructions=el('details','evidence',el('summary','more-detail','Instructions'),note(detail))
+    instructions.append(btn('Edit check',()=>{editing='edit';say();draw()},'link'))
+    right.append(box('row',el('h3','current',item.label),instructions))
     if(date>today()){right.append(mark(labelFor(item)));return}
     const switchTo=value=>{speech=value;mass=false;selected.clear();say();draw()}
-    const modes=box('modes',features.options('Speaking turns',()=>switchTo(true),speech),
-      features.options('Check work',()=>{if(chosenLight==='Speak')chosenLight='Practice';switchTo(false)},!speech))
+    const modes=box('modes',select('Scoring mode',[['check','Check work'],['speak','Speaking turns']],speech?'speak':'check',mode=>{
+      if(mode==='check'&&chosenLight==='Speak')chosenLight=labelFor(item)==='Speak'?'Practice':labelFor(item)
+      switchTo(mode==='speak')
+    }))
     modes.append(btn('Team activity',launch,'main'))
     const strip=box('strip',modes)
     right.append(strip)
@@ -243,7 +316,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       tile.setAttribute('aria-label',s.name+' · '+desc)
       tile.disabled=!!a||away;tile.dataset.state=a?'done':away?'away':picked?'picked':'ready'
       if(mass&&!a&&!away)tile.setAttribute('aria-pressed',String(picked))
-      const line=box('person',tile,more(s))
+      const line=box('person',tile)
       line.classList.add('ld-card')
       line.dataset.state=tile.dataset.state
       if(a){
@@ -278,7 +351,8 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
     const student=!busy&&pupils().find(s=>s.studentId===studentId)
     const title=item?[light==='Speak'?'Full sentence':'',item.label,date!==day?shortDay(date):''].filter(Boolean).join(' · '):''
     const a={classId,studentId,date,day,itemId,light,title,revision:data?.lesson.revision,session:seq,disabled:null}
-    if(busy)a.disabled='Finish the current lesson action first.'
+    if(item?.id==='c-word-detective')a.disabled='Award this pair in Word Detective.'
+    else if(busy)a.disabled='Finish the current lesson action first.'
     else if(!student||!present(student))a.disabled='Choose a student who is present.'
     else if(!data)a.disabled=failed?'Refresh the lesson to give XP.':'Loading the lesson…'
     else if(data.lesson.status!=='scheduled'||date>day)a.disabled='Choose a scheduled lesson for today or an earlier day.'
@@ -361,7 +435,7 @@ export function lessonDesk({cls,pupils,present,demo,request,live,onWallet,lock=(
       const r=await send(method,payload)
       received=true
       if(disposed||!live())return
-      validate(r);apply(r)
+      validate(r);journal.confirm(r,previous,method,fields);apply(r)
       editing=false;mass=false;selected.clear();undoIds=[]
       // Courtyard feedback waits for the new entry and score to agree.
       if(inside==='court'){say();draw();return r}

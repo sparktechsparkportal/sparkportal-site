@@ -1,5 +1,5 @@
-import {mountStudent} from './student-visit.js?v=210'
-import {pupilCardRequest} from './school-access.js?v=210'
+import {mountStudent} from './student-visit.js?v=220'
+import {pupilCardRequest} from './school-access.js?v=220'
 
 const closed=new Set(['signin','gone','link','session'])
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -24,6 +24,12 @@ export function startVisit(root,scan){
    b.type='button';b.textContent='Try again';b.onclick=retry
    box.append(b)
   }else if(opening)box.setAttribute('aria-busy','true')
+  else if(!sample){
+   const b=document.createElement('button')
+   b.type='button';b.textContent='Use class code and PIN'
+   b.onclick=()=>location.replace('./join.html')
+   box.append(b)
+  }
  }
  function leave(){
   if(!live)return

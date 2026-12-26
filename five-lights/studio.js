@@ -29,7 +29,7 @@ export function openStudio(student,{pet=false,demo=false,teacher=false,shared=fa
  title.id='st-name';dlg.setAttribute('aria-labelledby',title.id);
  const personal=!shared&&!teacher&&!demo&&!practice;
  const help=element('p','help'),status=element('div','status');status.setAttribute('role','status');
- const remember=element('input','remember');remember.type='checkbox';remember.checked=false;
+ const remember=element('input','remember');remember.type='checkbox';remember.checked=personal;
  const cancel=button('Cancel',()=>finish(false),'cancel'),save=button('',()=>commit(),'save');
  const actions=element('div','actions');actions.append(cancel,save);
  const footer=element('div','footer'),options=element('div','options'),header=element('div','header'),tabs=element('div','tabs');
@@ -50,7 +50,7 @@ export function openStudio(student,{pet=false,demo=false,teacher=false,shared=fa
       pet?'Pet styling lasts for this teacher visit.':'This look is for this visit only. For a school portrait, choose a school haircut and outfit.';
    save.textContent=school?'Save avatar':'Wear for this visit';
   }else if(shared){
-   help.textContent='Shared device · This visit only.';
+   help.textContent='For this visit only. To remember a look, sign in with your PIN on your own device.';
    save.textContent='Wear for this visit'
   }else{
    help.textContent=remember.checked?'Only save on your own device.':'This visit only. Your school picture stays the same.';

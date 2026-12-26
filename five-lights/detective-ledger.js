@@ -243,5 +243,5 @@ export async function schoolLedger(run,code,date){
   }
   const undo=()=>single(()=>exclusive(lockName,undoLocked))
   const newRound=()=>single(()=>exclusive(lockName,newRoundLocked))
-  return {current:()=>state,refresh,save,undo,newRound,get pending(){return !!pending},get undoing(){return !!undoing}}
+  return {classId,current:()=>state,refresh,save,undo,newRound,get pending(){return !!pending},get undoing(){return !!undoing}}
 }

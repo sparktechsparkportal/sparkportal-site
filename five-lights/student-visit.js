@@ -1,5 +1,5 @@
-import {signInStudent} from './school-access.js?v=210';
-import {visitGuard} from './visit-guard.js?v=14';
+import {signInStudent} from './school-access.js?v=220';
+import {visitGuard} from './visit-guard.js?v=220';
 
 let rules;
 function prepare(){
@@ -32,7 +32,7 @@ export function mountStudent(root,{code='',demo=false,card=null,leave=()=>locati
   if(!auth.studentId||auth.board?.me?.studentId!==auth.studentId){dispose();location.reload();return}
   await prepare();
   if(away)return;
-  const {mountPet}=await import('./pet-session.js?v=181');
+  const {mountPet}=await import('./pet-session.js?v=220');
   if(away)return;
   const shared=!demo&&!auth.personal;
   const quit=()=>{if(away)return;guard?.stop();dialogOff?.();dialogOff=null;auth.logout()};

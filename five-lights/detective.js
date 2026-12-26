@@ -1,4 +1,5 @@
-import {schoolLedger,today} from './detective-ledger.js?v=2'
+import {lessonSession} from './lesson-session.js?v=220'
+import {schoolLedger,today} from './detective-ledger.js?v=220'
 import {decks,challenges,avoid,parseDeck} from './detective-cases.js?v=3'
 import {practiceLedger} from './detective-practice.js?v=3'
 import {planRound} from './detective-rounds.js?v=3'
@@ -6,9 +7,20 @@ import {el,box,line,small,h,text,btn,label,icon,action,primary,picture,teams,sco
 
 const main=document.querySelector('#room'),nav=document.querySelector('#actions')
 const modal=document.querySelector('#panel'),banner=document.querySelector('#notice')
-const target=/^#([A-Z0-9-]{1,16})\/(20\d\d-\d\d-\d\d)(?:\/\d{1,2})?$/.exec(location.hash)
-const code=target?.[1],day=target?.[2]
-const context=code&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day
+const target=/^#((?:[A-Z0-9-]|%20){1,16})\/(20\d\d-\d\d-\d\d)(?:\/\d{1,2})?$/.exec(location.hash)
+const code=target?.[1]?.replaceAll('%20',' '),day=target?.[2]
+const params=new URLSearchParams(location.search),from=params.get('from')
+let classroom=null
+function backToClass(){
+ if(busy)return
+ display.close()
+ if(from==='practice'&&window.parent!==window)window.parent.postMessage('vault:back',location.origin)
+ else if(from==='lesson'&&context)location.assign('./#open/'+encodeURIComponent(code))
+ else if(from==='shelf')location.assign('./play.html?v=20')
+ else location.assign('./#classroom')
+}
+function backButton(){return btn(from==='shelf'?'Back to games':'Back to lesson',backToClass)}
+const context=code&&/^[A-Z0-9][A-Z0-9 -]{0,15}$/.test(code)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day
 const when=context?code+'  ·  '+new Date(day).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Word Detective'
 const display=projector()
 const settings={time:0,level:'normal',sound:false}
@@ -101,7 +113,8 @@ function tools(){
   document.querySelector('#context').replaceChildren(el('span','mode',owner?(preview()?'Preview':'School'):'Practice'),el('span','date',when))
   nav.replaceChildren(short('How to play','help',how),speaker,
     projectButton())
-  if(owner)nav.append(btn('Practice',()=>location.reload()),btn('Sign out',logout))
+  if(from)nav.prepend(backButton())
+  if(owner)nav.append(btn('Practice',practice),btn('Sign out',logout))
   else if(context)nav.append(btn('Open school lesson',connect,'schoolLink'))
 }
 function projectButton(){
@@ -121,7 +134,10 @@ function panel(title,...items){
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
 }
-function dismiss(){modal.close()}
+function dismiss(){
+ if(selectionBefore){present=selectionBefore;selectionBefore=null}
+ modal.close()
+}
 modal.oncancel=e=>{e.preventDefault();dismiss()}
 modal.onclose=()=>{if(modal.open)return;if(wasTiming&&phase==='clue')resume();wasTiming=false;modalReturn?.focus?.({preventScroll:true})}
 function how(){
@@ -133,7 +149,9 @@ function how(){
     ['Free the dragon','Each correct pair earns 15 points and a key until the vault opens. With an odd number of cases, the class shares one score. Everyone gets both speaking roles. In solo practice, the teacher gives the clues.']].map(([title,copy],i)=>box('rule',el('b','num',String(i+1)),box('',el('strong','',title),text(copy)))),
     text('Know and Speak are separate. Each is capped at +1 per activity. Passing is neutral. A wrong sentence can cost 1 Speak XP. No Sparkles change.','muted'),primary('Got it',dismiss))
 }
+let selectionBefore=null
 function attendance(){
+  if(owner&&!selectionBefore)selectionBefore=new Set(present)
   const checkboxes=box('attendance'),message=small(''),controls=line()
   const update=()=>{
     message.textContent=present.size+' of '+state.people.length+' present'
@@ -152,7 +170,11 @@ function attendance(){
   controls.append(btn('Select all',()=>{present=new Set(state.people.map(p=>p.id));update();attendance()}),btn('Clear',()=>{present.clear();update();attendance()}))
   update()
   panel('Who’s here?',text(owner?'Confirm who is present before awarding school XP.':'Uncheck players who leave. Add a fresh seat for a newcomer.'),controls,message,checkboxes,
-    primary('Done',dismiss))
+    primary('Done',()=>{
+      selectionBefore=null
+      if(owner&&classroom&&!classroom.save(day,state.people,new Set(state.people.filter(p=>!present.has(p.id)).map(p=>p.id))))toast('Attendance applies in this game only.')
+      dismiss()
+    }))
 }
 function deckPanel(){
   if(owner||state.records.length)return
@@ -209,6 +231,7 @@ function record(){
 }
 
 function status(){
+ if(owner&&classroom?.warning(day))return classroom.warning(day)
  if(preview())return 'Preview only · School XP opens on the lesson date in Seoul.'
  if(owner)return 'School XP · Confirm attendance and use one scoring device.'
  if(state.custom)return 'Private practice · Reloading clears custom cards and scores.'
@@ -398,20 +421,30 @@ async function perform(turn){
    }
  }
 }
+function practice(){
+ const dest=new URL(location.href)
+ dest.searchParams.delete('from');location.replace(dest.href)
+}
 async function connect(){
  if(!context||owner||busy)return
  pause();display.close();owner=true;state=ledger=null;present=new Set();phase='gate';roundStart=0;t=chosen=null
- const back=()=>location.reload()
- nav.replaceChildren(btn('Practice',back))
+ const back=practice
+ nav.replaceChildren(...(from?[backButton()]:[]),btn('Practice',back))
  main.replaceChildren(box('play',text('Checking school access…')))
  try{
-   const {signInTeacher}=await import('./school-access.js?v=213')
+   const {signInTeacher}=await import('./school-access.js?v=220')
    stop=signInTeacher(main,async auth=>{
      logout=auth.logout
-     nav.replaceChildren(btn('Practice',back),btn('Sign out',logout))
+     nav.replaceChildren(...(from?[backButton()]:[]),btn('Practice',back),btn('Sign out',logout))
      main.replaceChildren(box('play',text('Checking class, lesson and saved XP…')))
      try{
        ledger=await schoolLedger(auth.run,code,day);state=ledger.current()
+       classroom=lessonSession({code,classId:ledger.classId},false)
+       await classroom.prepare(state.people)
+       const away=classroom.restore(day,state.people)
+       if(classroom.confirmed(day,state.people)){
+         present=new Set(state.people.filter(p=>!away.has(p.id)).map(p=>p.id))
+       }
        if(state.partial||state.requiresNewRound)return recover(null,false)
        phase='home';draw()
      }catch(e){
@@ -426,6 +459,11 @@ window.addEventListener('pagehide',()=>{pause();display.close();stop?.();main.re
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 window.addEventListener('hashchange',()=>location.reload())
 window.addEventListener('beforeunload',e=>{if(owner&&busy){e.preventDefault();e.returnValue=true}})
-ledger=practiceLedger(context?code+'.'+day:'sample')
-setState(ledger.current())
-draw()
+if(context&&from==='lesson')connect()
+else{
+ const size=Number(params.get('players')),team=from==='practice'&&Number.isInteger(size)&&size>=1&&size<=60
+ ledger=practiceLedger(team?'classroom-'+size:context?code+'.'+day:'sample')
+ setState(ledger.current())
+ if(team&&!state.records.length&&state.people.length!==size)setState(ledger.resize(size))
+ draw()
+}

@@ -2,8 +2,8 @@ import './quests.js';
 import {createActors,drawFaces} from './cast.js?v=18';
 import {normalizeLook,renderPortrait} from './avatar.js?v=18';
 import {fittingRoom} from './fitting.js?v=18';
-import {classHome} from './entry.js?v=200';
-import {openStudio} from './studio.js?v=181';
+import {classHome} from './entry.js?v=220';
+import {openStudio} from './studio.js?v=220';
 // SPARKADE · The Five Lights. This adventure uses only a local, invented class.
 const $=q=>document.querySelector(q), app=$('#app'),scene=$('#scene'),play=$('#play'),ui=$('#ui'),topbar=$('#top'),panel=$('#panel'),veil=$('#veil'),fx=$('#magic'),ctx=fx.getContext('2d');
 const Rules=PointsCore.SPARKADE, pets=Rules.COMPANIONS, care=PointsCore.CARE;

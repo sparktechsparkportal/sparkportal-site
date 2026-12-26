@@ -1,3 +1,4 @@
+import {lessonSession} from './lesson-session.js?v=220'
 // Public configuration shared with the production portal. Authentication, ownership,
 // class membership, PIN versions and permission checks remain on the school server.
 const school = 'https://sparkportal.kr';
@@ -169,6 +170,7 @@ function clearMatchingPortalSession(token) {
     if (JSON.parse(sessionStorage.getItem(gatewayKey))?.session !== token) return;
     sessionStorage.removeItem(gatewayKey);
     sessionStorage.removeItem(classHintKey);
+    lessonSession.clear();
     if (sessionStorage.getItem(roleKey) === 'teacher') {
       sessionStorage.removeItem(roleKey);
       sessionStorage.removeItem('cp-todo-v1');
@@ -202,8 +204,7 @@ function gate(root, teacher, selected='') {
   if (!teacher) {
     card.classList.add('studentGate');
     stage.before(status);
-    if(joined)card.querySelector('.back').remove();
-    else card.querySelector('.back').textContent='My classes';
+    card.querySelector('.back').remove();
   }
   let active = true, pending = false, ownerSession = '', pupilSession = '', borrowed = null;
   function show(title, note, html) {
@@ -242,7 +243,7 @@ function gate(root, teacher, selected='') {
   }
   function logout() {
     if (!active) return;
-    if(teacher)forgetDoor();
+    if(teacher){lessonSession.clear();forgetDoor()}
     if (borrowed) {
       clearMatchingPortalSession(ownerSession);
       revoke(ownerSession);
@@ -252,7 +253,7 @@ function gate(root, teacher, selected='') {
     if(joined){
       history.replaceState(null,'',location.pathname+(scan?'#'+encodeURIComponent(scan):''));
       location.reload();
-    } else location.replace('./');
+    } else location.replace(teacher?'./':joinAddress(scan));
   }
   function check() {
     if (!active) throw failure('session');
@@ -703,8 +704,8 @@ export function signInStudent(root, onReady, selectedCode='') {
   function classroom(byLink = false, prefill='') {
     ui.setPupil('');
     const code=publicClass(prefill);
-    const intro = byLink ? 'Paste the link from your teacher.' :
-      code ? 'Enter your class password.' : 'Enter your class code and password.';
+    const intro = byLink ? 'Paste the class link from your teacher.' :
+      code ? 'Enter your class password.' : 'Have your own pet card? Scan it with your camera. Or enter your class below.';
     show(code||'Meet my pet',intro,
       steps(0)+'<form autocomplete="off" novalidate>' + (byLink
         ? '<label>Private class link<input name="link" type="password" required autocomplete="off" autocorrect="off" spellcheck="false"></label>'
@@ -713,7 +714,7 @@ export function signInStudent(root, onReady, selectedCode='') {
       '<button class="enter">Find my class</button></form>' +
       '<button type="button" class="other">' + (code ? 'Change class' : byLink ? 'Use a class code' : 'Use a private link') + '</button>' +
       '<details><summary>Need help?</summary>' +
-      '<p>Ask your teacher for the class password. Keep your own PIN secret.</p></details>');
+      '<p>Your own QR card opens your castle. A class QR needs the class password and your PIN. Ask your teacher for help in private.</p></details>');
     stage.querySelector('.other').onclick = code ? changeClass : () => classroom(!byLink);
     submit(async values => {
       let key, result;
@@ -740,11 +741,11 @@ export function signInStudent(root, onReady, selectedCode='') {
     show(selected||roster.className||'My class', 'Choose your name.',
       steps(1)+'<form autocomplete="off" novalidate><label>My name<select required name="studentId"><option value="">Choose</option></select></label>' +
       '<label>My 4-digit PIN<input required name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" spellcheck="false"></label>' +
-      '<label class="sj-personal"><input type="checkbox" name="personal" autocomplete="off">This is my own device. Remember my style here.</label>' +
+      '<label class="sj-personal"><input type="checkbox" name="personal" autocomplete="off">This is my own device. Remember my style and trick here.</label>' +
       '<button class="enter">See my pet</button></form>' +
       '<button type="button" class="other">Change class</button>' +
       '<details><summary>Forgot your PIN?</summary>' +
-      '<p>Can’t find your name, or see it twice? Ask your teacher privately. Keep your PIN secret.</p></details>');
+      '<p>Ask your teacher privately for a new PIN or help finding your name. Keep your PIN secret.</p></details>');
     const picker = stage.querySelector('select'), field=stage.querySelector('[name=pin]');
     const display=shortOptions(roster.students);
     roster.students.forEach(({studentId},i)=>picker.add(new Option(display[i], studentId)));
@@ -790,7 +791,7 @@ export function signInStudent(root, onReady, selectedCode='') {
           if(data?.ok&&data.me&&progress?.ok){
             data.me.lights=progress.lights
             data.me.lightPeaks=progress.lightPeaks
-          }
+          }else if(data?.ok)data.lightsUnavailable=true
           return data;
         }
         case 'portalPointsStudentCare': return call(name, {session, action: payload.action});

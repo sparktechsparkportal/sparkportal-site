@@ -1,12 +1,13 @@
-import {signInTeacher} from './school-access.js?v=212';
+import {activeClass} from './lesson-session.js?v=220'
+import {signInTeacher} from './school-access.js?v=220';
 
 // The sign-in gate does not depend on the game's artwork, studio or lesson
 // tools. Start the relevant downloads while the school checks the session.
 async function loadView(owner){
  const modules=await Promise.all([
   import('./court-rewards.js?v=211'),import('./show.js?v=211'),import('./castle-life.js?v=5'),
-  ...(owner?[import('./teacher-board.js?v=212'),import('./display-link.js?v=181'),
-    import('./play-launch.js?v=19'),import('./avatar.js?v=18'),import('./cast.js?v=18')]:[])
+  ...(owner?[import('./teacher-board.js?v=220'),import('./display-link.js?v=181'),
+    import('./play-launch.js?v=220'),import('./avatar.js?v=18'),import('./cast.js?v=18')]:[])
  ]);
  return Object.assign({},...modules)
 }
@@ -90,7 +91,7 @@ export function mountSchool(root,mode,selected='',load=loadView){
     portrait:s=>portrait(s,view),editLook,previewPupil});
   }
   async function editLook(s,classId,reload,pet=false){
-   const {openStudio}=await import('./studio.js?v=181')
+   const {openStudio}=await import('./studio.js?v=220')
    if(away||pet&&!s.companion?.stage)return;
    const key=slot(classId,s.studentId);
    let savedAvatar;
@@ -104,7 +105,7 @@ export function mountSchool(root,mode,selected='',load=loadView){
    },close:(ok,msg)=>{dialogOff=null;if(ok&&!away)reload(msg,{...wardrobe.get(key),...(savedAvatar?{avatarV2:savedAvatar}:{})})}})
   }
   async function previewPupil(s,code){
-   const {mountPet}=await import('./pet-session.js?v=181');
+   const {mountPet}=await import('./pet-session.js?v=220');
    if(away)return;
    clearScene();
    const board=root.querySelector('.tb-shell'),screen=document.createElement('div')
@@ -132,7 +133,9 @@ export function mountSchool(root,mode,selected='',load=loadView){
    board?.classList.add('tb-behind');
    sceneOff=()=>{stop();screen.remove()};
   }
-  const initial=['cards','eggs'].includes(mode)?mode:selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
+  const initial=['cards','eggs'].includes(mode)?mode:
+    mode==='classroom'||(selected&&selected===activeClass())?'lessons':
+    selected||portalClass||['courtyard','teacher','practice'].includes(mode)?'castle':mode;
   return back(demo?'sample':undefined,initial,eggTarget?.code||selected||portalClass);
  }
  function staffCastle({teacherCourt,showCastle,decorateCastle},cls,leave,signOut,controls){
@@ -162,12 +165,12 @@ export function mountSchool(root,mode,selected='',load=loadView){
   }).catch(()=>{if(!cancelled)unavailable()})
   return ()=>{cancelled=true;close?.()}
  }
- if(['practice','pets','preview'].includes(mode)){
+ if(['practice','pets','preview','classroom'].includes(mode)){
   Promise.all([prepare(true),import('./practice.js?v=16')]).then(([view,{practiceSession}])=>{
    if(!away)return teacher(practiceSession(view.sample).teacher)
   }).catch(unavailable)
  }else if(mode==='practice-student'||mode==='student'){
-  import('./student-visit.js?v=210').then(({mountStudent})=>{
+  import('./student-visit.js?v=220').then(({mountStudent})=>{
    if(!away)gateOff=mountStudent(root,{demo:mode==='practice-student',failed:unavailable})
   }).catch(unavailable)
  }else gateOff=signInTeacher(root,auth=>teacher(auth).catch(unavailable),selected,openStaff,mode==='cards',mode==='eggs',prepare)

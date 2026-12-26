@@ -24,7 +24,7 @@ export function openPlay(onPoints){
   clearTimeout(timer);
   note.textContent='Opening word activities…';
   retry.hidden=true;close.focus();
-  frame.src='./play.html?v=19';
+  frame.src='./play.html?v=20';
   timer=setTimeout(()=>{
    note.textContent='Still waiting for word activities. Check your connection or try again.';
    retry.hidden=false

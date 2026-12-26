@@ -1,9 +1,9 @@
 // Bring up the school gate first. Adventure and sample data load on their own routes.
-import {teacherLanding} from './school-access.js?v=212';
-import {mountSchool} from './school.js?v=212';
+import {teacherLanding} from './school-access.js?v=220';
+import {mountSchool} from './school.js?v=220';
 
 const app=document.getElementById('app'),ui=document.getElementById('ui');
-const schoolRoutes=new Set(['courtyard','teacher','cards','eggs','student','add-class','add-students','practice','pets','preview','practice-student']);
+const schoolRoutes=new Set(['courtyard','teacher','cards','eggs','student','add-class','add-students','practice','pets','preview','practice-student','classroom']);
 let leave,visit=0;
 function selectedClass(hash){
  if(hash.startsWith('open/'))try{
@@ -22,11 +22,11 @@ async function route(){
   if(selected||schoolRoutes.has(hash)){
    app.dataset.page='school';
    ui.scrollTop=0;
-   document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
+   document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview','classroom'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
    leave=mountSchool(ui,selected?'classes':hash,selected);
   }else{
-   const {mountGame}=await import('./game.js?v=212');
+   const {mountGame}=await import('./game.js?v=220');
    if(id===visit)leave=mountGame(hash);
   }
  }catch{

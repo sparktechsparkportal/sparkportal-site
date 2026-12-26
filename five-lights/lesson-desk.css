@@ -444,3 +444,47 @@
  .tb-main .ld-desk{--art:clamp(92px,calc(30dvh - 114px),108px)}
  .tb-main[data-panel=lesson] .tb-rail{padding-block:5px}
 }
+
+/* One tap chooses a student, the next records the outcome. */
+.ld-desk .ld-turn.ld-card{font:inherit;text-align:left;overflow:hidden;min-height:0}
+.ld-desk .ld-turn.ld-card:disabled{opacity:.72}
+.ld-score-label{display:block;text-align:center;padding:7px 5px 9px;color:#3f3679;background:#f1edff;font-size:15px}
+.ld-turn[data-done=yes] .ld-score-label{background:#d8f8e8;color:#0c5848}
+.ld-desk .ld-nav .ld-vault{background:#3e337e;color:#fff4c8;border-color:#453084;margin-left:auto}
+.ld-desk .ld-nav .ld-vault::before{content:'✦ ';color:#ffe080}
+.ld-desk .ld-evidence{color:#504192;font-size:15px}
+.ld-desk .ld-evidence summary{cursor:pointer;line-height:36px}
+.ld-desk .ld-evidence[open]{order:5;flex:1 1 100%;padding:0 12px 10px;background:#efedfa;border-radius:9px}
+.ld-desk .ld-evidence[open] p{white-space:pre-line}
+.ld-desk .ld-strip select{font-size:max(14px,var(--small))}
+.ld-desk .ld-turn.ld-card .ld-student{align-self:stretch}
+.ld-desk .ld-message{font-size:15px}
+.ld-desk .ld-content{scroll-margin-top:97px}
+@media(max-width:630px){
+ .ld-desk .ld-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .ld-desk .ld-nav .ld-vault{grid-column:1/-1;width:100%;min-height:44px}
+ .ld-desk .ld-strip .ld-modes{display:grid;grid-template-columns:1.2fr 1fr;width:100%}
+ .ld-desk .ld-strip .ld-modes :is(button,select){font-size:14px;padding:6px 4px;min-height:44px}
+ .ld-desk .ld-strip .ld-note{font-size:14px}
+ .ld-desk .ld-head .ld-fold{font-size:13px;padding:6px}
+ .ld-desk .ld-head .ld-date{width:126px}
+ .ld-desk .ld-head :is(.ld-prev,.ld-next){min-width:36px}
+ .ld-desk .ld-head .ld-dates{gap:3px}
+ .ld-desk .ld-head .ld-dates button{padding-inline:4px}
+ .ld-desk .ld-who{flex-wrap:wrap}
+ .ld-desk .ld-right .ld-current {flex-basis:100%}
+ .ld-desk .ld-card .ld-undo{min-height:40px;padding:0 8px}
+}
+.ld-desk .ld-choose-item{display:none}
+@media(max-width:630px){
+ .ld-desk .ld-choose-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .ld-desk .ld-choose-item select{font-size:16px;width:100%;background:#f3f1ff;border-color:#bdb4e4}
+ .ld-desk .ld-split .ld-list,.ld-desk .ld-head .ld-heading{display:none}
+ .ld-desk .ld-right>.ld-row:first-child .ld-current{flex:1 1 auto;font-size:17px}
+ .ld-desk .ld-head{justify-content:space-between}
+ .ld-desk .ld-head .ld-fold{margin-left:0}
+ .ld-desk .ld-head .ld-date{padding-inline:5px;width:120px}
+ .ld-desk .ld-head :is(.ld-prev,.ld-next){min-width:33px}
+ .ld-desk .ld-head .ld-fold{font-size:13px;padding:4px}
+ .ld-desk .ld-head .ld-dates{gap:2px}
+}

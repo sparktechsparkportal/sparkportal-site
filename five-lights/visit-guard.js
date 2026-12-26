@@ -25,7 +25,7 @@ export function visitGuard(root,reset){
   if(warning||document.hidden)return;
   warning=document.createElement('dialog');warning.className='sj-time';
   warning.setAttribute('aria-label','Stay with your pet?');
-  warning.innerHTML='<h2>Still here?</h2><p>Signing out soon to keep your pet private.</p><button type="button">Stay</button><button type="button">Log out</button>';
+  warning.innerHTML='<h2>Still here?</h2><p>Tap Stay to keep playing. If you leave, scan your card or sign in again.</p><button type="button">Stay</button><button type="button">Log out</button>';
   warning.oncancel=e=>e.preventDefault();
   warning.querySelector('button').onclick=()=>{
    if(Date.now()-last>=300000)return finish();

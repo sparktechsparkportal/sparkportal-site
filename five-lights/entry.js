@@ -1,6 +1,6 @@
 import {drawPetPortrait} from './cast.js?v=18';
 import {openShare} from './share.js?v=14';
-import {openPlay} from './play-launch.js?v=19';
+import {openPlay} from './play-launch.js?v=220';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const scheduleKey='sparkade-meeting-days-v1';
 const patterns={CM1:[0,4], CM2:[0,2], CT1:[1,3], CT2:[1,3], CW1:[2,4]};
@@ -17,7 +17,7 @@ try{
   if(classCode(code)===code&&Array.isArray(numbers))meetings[code]=days.map((_,i)=>i).filter(i=>numbers.includes(i));
  }
 }catch{}
-const times=code=>meetings[classCode(code)]??patterns[pattern(code)]??[];
+export const times=code=>meetings[classCode(code)]??patterns[pattern(code)]??[];
 function saveDays(){
  try{
   if(Object.keys(meetings).length)localStorage.setItem(scheduleKey,JSON.stringify(meetings));
@@ -124,8 +124,8 @@ function tile(c,actions,day){
   }
   area.append(edit);
   if(actions.lessons){
-    const daily=control('daily','Lesson points',()=>actions.lessons(c),'teacher')
-    daily.setAttribute('aria-label','Lesson points · '+code)
+    const daily=control('daily','Open lesson',()=>actions.lessons(c),'teacher')
+    daily.setAttribute('aria-label','Open lesson · '+code)
     tile.append(daily)
   }
   tile.append(routes)
@@ -136,7 +136,7 @@ function practicePanel(){
  const panel=make('section','practice'),label=make('div','practice-title');
  panel.setAttribute('aria-label','Practice with sample students');
  label.append(make('strong','practice-heading','Practice'),make('small','sample','Sample students only'));
- panel.append(label,control('trial','Class courtyard','#practice','teacher'),control('trial','Pets & eggs','#pets','pet'),control('trial','Student preview','#preview','eye'));
+ panel.append(label,control('trial','Class courtyard','#practice','teacher'),control('trial','Pets & eggs','#pets','pet'),control('trial','Student preview','#practice-student','eye'));
  return panel
 }
 function roles(){
@@ -187,7 +187,7 @@ export function dashboard(list,actions){
  dashboard.dataset.mode=welcome?'welcome':live?'live':'shortcuts';
  const buttons=make('div','bar-actions');
  buttons.append(control('activities','Word activities',actions?.onPlay||openPlay,'grid'));
- if(!actions?.adding)buttons.append(control('share','Student QR',()=>openShare({codes:items.map(c=>c.code)}),'qr'));
+ if(!actions?.adding)buttons.append(control('share','Class sign-in QR',()=>openShare({codes:items.map(c=>c.code)}),'qr'));
  bar.append(mark(),buttons,document.createElement('spark-sound'));
  if(live)bar.append(control('link','Refresh',actions.refresh),control('link','Sign out',actions.logout));
  else if(!welcome)bar.append(control('link','Student sign-in','#student','student'),control('primary','Teacher sign-in','#teacher','teacher'));
@@ -208,7 +208,7 @@ export function dashboard(list,actions){
  if(welcome)container.append(roles());
  if(!live)container.append(practicePanel());
  if(actions?.adding)container.append(make('p','choose','Choose a class to add students.'));
- let onlyToday=false;
+ let onlyToday=!!live&&!actions?.adding&&items.some(c=>times(c.code).includes(today()));
  const find=make('input','search');
  find.type='search';find.placeholder='Find a class';find.setAttribute('aria-label',find.placeholder);find.oninput=()=>draw();
  const all=control('filter','All classes',()=>{onlyToday=false;draw()}),tm=control('filter','Today',()=>{onlyToday=true;draw()});
@@ -226,7 +226,7 @@ export function dashboard(list,actions){
   all.setAttribute('aria-pressed',String(!onlyToday));tm.setAttribute('aria-pressed',String(onlyToday));
   tm.lastChild.textContent='Today · '+items.filter(c=>times(c.code).includes(day)).length;
   if(msg&&typeof optionsRefresh==='function')optionsRefresh();
-  summary.textContent=msg||(find.value?match.length+' found':'');
+  summary.textContent=msg||(find.value?match.length+' found':onlyToday?'Usual class days · Seoul':'');
   match.forEach(c=>grid.append(tile(c,actions,day)));
   if(items.length&&!match.length){
    const empty=make('div','empty',find.value?'No matching classes.':'No classes scheduled today.');

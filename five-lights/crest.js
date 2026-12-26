@@ -46,7 +46,7 @@ export function addCrest(panel,me,go,btn){
  const open=btn('',()=>go('lights'),'crest-link')
  const text=make('span','crest-title')
  text.append(make('b','crest-name','Five Lights'),make('small','crest-count',balance?'Crest level '+balance:lit+' of 5 glowing'))
- open.append(crest(rows),text,make('span','crest-more','My magic  ›'))
+ open.append(crest(rows),text,make('span','crest-more','Rewards  ›'))
  panel.append(open)
 }
 export function lightPanel(panel,me,{btn,go,heading,perform,current,pin,persist,shared}){
@@ -64,13 +64,11 @@ export function lightPanel(panel,me,{btn,go,heading,perform,current,pin,persist,
   left.append(make('b','skill-name',r.name+(r.level?' · Lv '+r.level:'')))
   const target=r.level===thresholds.length?'Max level':r.level?Math.max(1,r.next-r.xp)+' XP to level '+(r.level+1):r.task
   left.append(make('small','skill-task',target))
-  act.append(badge,left,make('span','trick-name',r.level?'▶  '+r.trick:'1 XP'))
+  act.append(badge,left,make('span','trick-name',r.level?r.trick:'1 XP'))
   act.setAttribute('aria-label',[r.name,'Level '+r.level,target,r.level?'Show '+r.trick:'Locked'].join(' · '))
   list.append(act)
  }
- panel.append(list)
  const summary=make('small','crest-tip',balance<5?'Get all five Lights to level '+(balance+1)+' for '+titles[balance+1]+'.':'All five Lights are at their brightest!')
- panel.append(summary)
  if(lit&&pet){
   const group=make('div','signature')
   const selector=make('select','trick-select')
@@ -78,7 +76,8 @@ export function lightPanel(panel,me,{btn,go,heading,perform,current,pin,persist,
   for(const r of rows)if(r.level)selector.append(new Option(r.trick,r.name,false,r.name===current))
   const choose=btn('Set trick',()=>pin(selector.value),'button')
   group.append(selector,choose)
-  if(!shared) {
+  if(shared)group.append(make('small','trick-note','This trick lasts for this visit.'))
+  else {
    const remember=make('label','trick-memory')
    const field=make('input','trick-remember');field.type='checkbox';field.checked=persist()
    field.onchange=()=>persist(field.checked)
@@ -87,7 +86,7 @@ export function lightPanel(panel,me,{btn,go,heading,perform,current,pin,persist,
   }
   panel.append(group)
  }
- panel.append(btn('Back to my castle',()=>go('home'),'link'))
+ panel.append(list,summary)
 }
 // A bounded, two-second effect. The CSS handles compositor-only flight,
 // while the original pose and the crest stay visible with reduced motion.

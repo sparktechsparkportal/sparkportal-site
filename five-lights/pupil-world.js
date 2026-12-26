@@ -1,5 +1,6 @@
-import {progressFor,lightPanel,addCrest,magic} from './crest.js?v=18';
+import {progressFor,lightPanel,addCrest,magic} from './crest.js?v=220';
 import {drawPetPortrait} from './cast.js?v=18';
+import {classJoin} from './class-join.js?v=220';
 // A private view. Never infer the signed-in child from the class roster.
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -17,8 +18,8 @@ const glyphs = {
   talk: 'M4 4h16q2 0 2 2v10q0 2-2 2H10l-5 4v-4H4q-2 0-2-2V6q0-2 2-2ZM7 9h10M7 13h6',
   home: 'M3 21V5h4v4h2V4l3-2 3 2v5h2V5h4v16h-7v-5a2 2 0 0 0-4 0v5H3ZM3 12h5m8 0h5',
   pet: 'M12 11C9 11 4 16 4 19s5 1 8 1 8 2 8-1-5-8-8-8ZM5 10a1.8 2.4 0 1 0-3.6 0A1.8 2.4 0 1 0 5 10ZM11 5a2 2.6 0 1 0-4 0 2 2.6 0 1 0 4 0ZM17 5a2 2.6 0 1 0-4 0 2 2.6 0 1 0 4 0ZM22.6 10a1.8 2.4 0 1 0-3.6 0 1.8 2.4 0 1 0 3.6 0Z',
-  wear: 'M9 6a3 3 0 1 1 4 2.8q-1 .4-1 2L2 18q-1 2 1 2h18q2 0 1-2L12 10.8',
-  shop: 'M4 8h16l2 13H2L4 8ZM8 11V7a4 4 0 0 1 8 0v4',
+  lights: 'M12 2l3 6.5 7 .8-5.1 5 1.35 7-6.25-3.45-6.25 3.45 1.35-7-5.1-5 7-.8Z',
+  class: 'M12 6v15M2 4q6-2 10 2 4-4 10-2v15q-6-2-10 2-4-4-10-2Z',
   refresh: 'M20 11a8 8 0 1 0-2 7M20 5v6h-6',
   swap: 'M4 7h16l-4-4M20 17H4l4 4'
 };
@@ -60,7 +61,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   const visit=btn('',()=>{
     if(page!=='pet')go('pet');
     else if(!board.me.companion)go('preview');
-    else react('pet',board.me.companion.state==='egg'?'Nice and warm!':'Happy hearts!');
+    else if(board.me.companion.state==='egg')react('pet','Nice and warm!');
+    else careFor('pet','Happy hearts!');
   },'visit-pet');
   visit.append(tag);
   const connection=el('div','connection');
@@ -73,13 +75,15 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   const talk = btn('',()=>go(page==='talk'?'pet':'talk'),'talk');
   const talkLabel=el('span','talk-label');
   talk.append(icon('talk'),talkLabel);
-  scene.append(canvas,visit,talk,flash,connection);
-  main.append(bg,scene,panel);
+  scene.append(canvas,visit,talk);
+  main.append(bg,scene,panel,flash,connection);
   world.append(head,main,nav);
 
   let page = 'home', species = 0, level = 1, actor, decorations, sceneKey;
+  let classTools, receipt='', lightsMissing=false;
+  const phone=matchMedia('(max-width:680px) and (orientation:portrait),(max-width:490px)');
   let stopped = false, modal = false, revision = 0, timer, messageTimer;
-  let remember=!!signature?.remembered(),releaseTrick,closeTrick;
+  let remember=(!demo&&!shared)||!!signature?.remembered(),releaseTrick,closeTrick;
   const cast=btn('',()=>{
     const r=signatureRow()
     if(r)perform(r)
@@ -91,6 +95,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   }
   function perform(row){
     if(stopped||modal||!row.level)return
+    if(page==='lights'&&phone.matches)go('home')
     clearTimeout(closeTrick);releaseTrick?.()
     actor.react('cheer')
     effect('care')
@@ -110,10 +115,10 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   let pendingCare = '', questionIndex = 0, answered = false;
   const buttons = {};
   for (const [key,text,action] of [
-    ['home','My castle',()=>go('home')],
-    ['pet','My pet',()=>go('pet')],
-    ['wear','My avatar',()=>open('wear')],
-    ['shop','Market',()=>open('shop')]
+    ['home','My Castle',()=>go('home')],
+    ['pet','My Pet',()=>go('pet')],
+    ['lights','Rewards',()=>go('lights')],
+    ['class','My Class',()=>go('class')]
   ]) {
     const b = btn('',action,'tab');
     const tabLabel=el('span','nav-label',text);
@@ -121,6 +126,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     nav.append(b);
     buttons[key] = b;
   }
+  const wardrobeButton=btn('My avatar',()=>open('wear'));
+  const shop=btn('Market',()=>open('shop'));
 
   let stale=false;
   const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});
@@ -129,13 +136,13 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   function showSync() {
     if(demo||stopped)return;
     checked.textContent=reload.disabled?'…':checkedAt;
-    const state=offline()?'Offline':stale?'Check again':'';
+    const state=offline()?'Offline':stale?'Check again':lightsMissing?'XP unavailable':'';
     const stamp='Last checked '+checkedAt+' KST';
     connection.textContent=state;
-    reload.title='Refresh · '+stamp;
+    reload.title='Refresh XP, Sparkles and pet · '+stamp;
     reload.setAttribute('aria-label',reload.title);
     reload.dataset.warning=String(!!state);
-    buttons.shop.disabled=offline()||stale;
+    shop.disabled=offline()||stale;
     showCare();
   }
   function connectionChanged() {
@@ -157,6 +164,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     if (stopped) return;
     stopped = true;
     clearInterval(timer);
+    classTools=null;
     window.removeEventListener('online',connectionChanged);
     window.removeEventListener('offline',connectionChanged);
     document.removeEventListener('visibilitychange',connectionChanged);
@@ -171,7 +179,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     cleanup();
     logout();
   }
-  function accept(next) {
+  function accept(next,schoolRead=false) {
     if (stopped) return false;
     if (!studentId || !next?.me || next.ok === false ||
         String(next.me.studentId) !== String(studentId)) {
@@ -179,8 +187,11 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       return false;
     }
     if(demo&&!preview&&!next.me.lights)next={...next,me:{...next.me,lights:{Speak:11,Practice:5,Analyze:2,Read:8,Know:4}}};
-    // Local wardrobe or market replies may omit the private academic summary.
-    if(next.me.lights===undefined&&board?.me?.studentId===studentId&&board.me.lights)
+    // Missing progress on a school reply means unknown, never an empty crest.
+    const missing=!!next.lightsUnavailable||!next.me.lights||typeof next.me.lights!=='object'||Array.isArray(next.me.lights);
+    if(schoolRead||!missing||next.lightsUnavailable)lightsMissing=missing;
+    // Keep the last confirmed result in memory, including after partial wardrobe replies.
+    if(missing&&board?.me?.studentId===studentId&&board.me.lights)
       next={...next,me:{...next.me,lights:board.me.lights,lightPeaks:board.me.lightPeaks}}
     board = next;
     return true;
@@ -188,7 +199,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   function say(text) {
     clearTimeout(messageTimer);
     flash.textContent = text;
-    messageTimer = setTimeout(()=>{ flash.textContent = ''; },3100);
+    messageTimer = setTimeout(()=>{ flash.textContent = ''; },4200);
   }
   async function sync(event) {
     if (demo || stopped || modal || reload.disabled || document.hidden) return;
@@ -205,21 +216,37 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       const next = await refresh();
       if (stopped || request !== revision) return;
       if (!next?.me) throw Error();
-      const before = board.me, oldClass = board.className, marketOn = board.market?.on;
-      if (!accept(next)) return;
+      const before = board.me, oldClass = board.className, marketOn = board.market?.on, previousMissing=lightsMissing;
+      if (!accept(next,true)) return;
       lastChecked=Date.now();
       checkedAt=clock.format(lastChecked);
       stale=false;
       const delta = board.me.balance - before.balance;
+      const gains=[];
+      if(!lightsMissing && before.lights){
+        const prior=progressFor(before).rows;
+        for(const [i,row] of progressFor(board.me).rows.entries()){
+          const change=row.xp-prior[i].xp;
+          if(change>0)gains.push('+'+change+' '+row.name+' XP');
+          if(change<0)receipt='';
+        }
+      }
+      if(gains.length)receipt=gains.join(' · ');
       if (JSON.stringify(before) !== JSON.stringify(board.me) || oldClass !== board.className ||
-          marketOn !== board.market?.on || event) draw();
-      if (delta > 0) {
+          marketOn !== board.market?.on || lightsMissing!==previousMissing || event) draw();
+      const messages=page==='lights'?[]:gains.slice();
+      if (delta > 0 || gains.length) {
         actor.react('jump');
         effect('award');
+      }
+      if (delta > 0) {
         const award=latestAward(board.me);
         const fresh=award && award.points===delta && award.at>(latestAward(before)?.at||0);
-        say('+' + delta + (fresh?' · '+award.label:' in your wallet!'));
-      } else if (event) say('Up to date!');
+        messages.push('+' + delta + (fresh?' · '+award.label:' in your wallet!'));
+      }
+      if(event&&lightsMissing)messages.push('Couldn’t check XP. Tap refresh to retry.');
+      if(messages.length)say(messages.join(' · '));
+      else if(event&&!gains.length)say('Up to date!');
     } catch(error) {
       if (!stopped && request === revision){
         if(['session','signin','gone','link'].includes(error?.code))return leave();
@@ -260,6 +287,7 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   }
   function go(next,previewSpecies) {
     if(stopped||modal)return;
+    if(page==='class'&&next==='class')return;
     if (next === 'preview') {
       const pet = board.me.companion;
       species = previewSpecies ?? Math.max(0,kinds.findIndex(k=>k.id===pet?.species));
@@ -271,6 +299,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     panel.scrollTop = 0;
     draw();
     panel.querySelector('h2')?.focus({preventScroll:true});
+    // A deliberate visit is a good time to check for newly earned XP.
+    if((next==='lights'||next==='class') && Date.now()-lastChecked>8000)sync();
   }
   function meter(value,max,title) {
     const bar = el('progress','meter');
@@ -402,9 +432,44 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   }
   function petActions() {
     const pair=el('div','pair');
-    const care=btn('Pet care',()=>go('pet'),'action'), style=btn('Style my pet',()=>open('pet'));
-    pair.append(care,style);
+    const care=btn('Pet care',()=>go('pet'),'action');
+    pair.append(care,wardrobeButton);
     panel.append(pair);
+  }
+  function rewards(me,signatureLight,picked){
+    if(receipt&&!lightsMissing){
+      const latest=el('p','receipt',receipt);
+      latest.setAttribute('role','status');
+      panel.append(latest);
+    }
+    if(lightsMissing){
+      heading('Five Lights',preview?'Private XP':'Check your XP');
+      if(preview)note('Live XP is hidden in this preview.');
+      else{
+        note('We couldn’t check your Lights yet. Your XP stays with your account.');
+        action('Try again',sync);
+      }
+    }else{
+      lightPanel(panel,me,{btn,go,heading,perform,current:picked||signatureLight?.name,pin,
+        persist:v=>v===undefined?remember:remember=v,shared:shared||demo});
+    }
+    if(!preview){
+      const items=el('div','quick');
+      items.append(btn('My Sparkles',()=>go('book')),shop);
+      panel.append(items);
+    }
+  }
+  function classroom(){
+    // Keep only this visit's activity and step while switching between tabs.
+    heading('My Class',board.className||'Class activity');
+    if(!classTools){
+      classTools=el('div','class-game');
+      classJoin(classTools);
+    }
+    panel.append(classTools);
+    if(!demo)panel.append(el('small','help',shared?
+       'Keep this screen open. After a minute away, scan your card or sign in again.':
+       'Keep this screen open. After a minute away, sign in again.'));
   }
   function growth(me,c) {
     const next=nextStage(c), form=rules.companion(c.species)?.stages[next-1] || 'Stage '+next;
@@ -463,16 +528,22 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
         panel.append(visit,care);
         showCare();
         action('Style my pet',()=>open('pet'));
-        panel.append(el('small','help','Free care · 0 Sparkles'));
+        panel.append(el('small','help','Free care · This visit only'));
       } else petActions();
       growth(me,c);
     }
-    if (page === 'home') addCrest(panel,me,go,btn);
-    if (page === 'home' && !preview) {
+    if(page==='home'){
+      if(!c || c.state==='egg')panel.append(wardrobeButton);
+      if(!lightsMissing)addCrest(panel,me,go,btn);
+      else if(!preview)panel.append(btn('Check my XP',()=>go('lights')));
+      if(!shop.hidden)panel.append(shop);
+    }
+  }
+  function castleAwards(me){
       const island = me.island;
       const earned = el('div','earned');
       const prize = ['Flowers','Lanterns','Flags'][island.stage];
-      earned.append(el('b',null,'Castle · ' + island.earned + ' earned'),btn('My awards',()=>go('book'),'link'));
+      earned.append(el('b',null,'Castle · ' + island.earned + ' earned'),btn('My rewards',()=>go('lights'),'link'));
       panel.append(earned);
       if (island.next) meter(island.earned,island.next,'Earned toward the next castle upgrade');
       panel.append(el('small','help',island.next ?
@@ -484,7 +555,6 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
         row.append(el('small',null,'Last award · '+dateLabel.format(recent.at)),el('b',null,recent.label),el('strong',null,'+'+recent.points));
         panel.append(row);
       }
-    }
   }
   function showStages(me,kind) {
     heading('Preview · Stage ' + level,kind.stages[level-1]);
@@ -527,7 +597,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   function book(me) {
     heading('My awards',me.island.earned + ' earned');
     note(me.balance + ' Sparkles in your wallet. Spending never shrinks your castle.');
-    panel.append(btn('Back to my castle',()=>go('home')));
+    castleAwards(me);
+    if(!shop.hidden)panel.append(shop);
     const list = el('ul','history');
     for (const row of me.history || []) {
       const li = el('li'), item = el('div'), date = Date.parse(row.at);
@@ -541,6 +612,8 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
   }
   function draw() {
     const me = board.me, c = me.companion, kind = kinds[species];
+    const stayingInClass=page==='class'&&panel.dataset.page==='class';
+    const picked=page==='lights'?panel.querySelector('.pw-trick-select')?.value:null;
     // The golden windows and blue sky are the default in every lesson.
     const night = true;
     const speaking=page==='talk' && c && c.state!=='egg';
@@ -556,14 +629,16 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     }
     scene.dataset.crest=String(balance)
     world.dataset.page=page
-    talk.hidden=!c||c.state==='egg'||peek||page==='book';
+    talk.hidden=!c||c.state==='egg'||peek||['book','lights','class'].includes(page);
     talkLabel.textContent=speaking?'My pet':'Pet talk';
     name.textContent = me.name;
     label.textContent = (preview?'Preview · ':demo?'Practice · ':'')+board.className;
     amount.textContent = me.balance;
     wallet.setAttribute('aria-label',me.balance+' Sparkles in wallet'+(preview?'':'. View my awards'));
-    buttons.shop.hidden = !board.market?.on || demo;
-    buttons.home.setAttribute('aria-current',String(!room && !peek && page!=='lights'));
+    shop.hidden = !board.market?.on || demo;
+    buttons.home.setAttribute('aria-current',String(page==='home'));
+    buttons.lights.setAttribute('aria-current',String(page==='lights'||page==='book'));
+    buttons.class.setAttribute('aria-current',String(page==='class'));
     buttons.pet.setAttribute('aria-current',String(room || peek));
     const owned = Object.values(me.market?.dorm || {});
     const key = JSON.stringify([room,night,me.island?.earned??0,owned]);
@@ -585,16 +660,19 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
     canvas.setAttribute('aria-label',caption);
     if (actor) actor.update(display,options);
     else actor = stage(canvas,display,options);
+    // Don't discard a child's answer or a partially typed code on a fresh XP read.
+    if(stayingInClass)return;
     const scroll = panel.scrollTop;
     panel.replaceChildren();
     if (peek) showStages(me,kind);
-    else if(page==='lights')lightPanel(panel,me,{btn,go,heading,perform,current:signatureLight?.name,pin,persist:v=>v===undefined?remember:remember=v,shared:shared||demo})
+    else if(page==='lights')rewards(me,signatureLight,picked);
+    else if(page==='class')classroom();
     else if (speaking) conversation(me);
     else if (page==='book') book(me);
     else progress(me);
     panel.scrollTop = scroll;
   }
-  if (accept(board)) {
+  if (accept(board,true)) {
     root.replaceChildren(world);
     draw();
     if(!demo){
@@ -602,7 +680,12 @@ export function mountPupil(root,{run,logout,board,refresh,studentId,stage,petStu
       window.addEventListener('online',connectionChanged);
       window.addEventListener('offline',connectionChanged);
       document.addEventListener('visibilitychange',connectionChanged);
-      timer = setInterval(()=>sync(),60000);
+      // Poll more often only while the child is following a lesson or reward.
+      // Hidden tabs, open dialogs and outstanding requests never start another read.
+      timer = setInterval(()=>{
+        const fast=page==='class'||page==='lights';
+        if(Date.now()-lastChecked>=(fast?14000:29000))sync();
+      },15000);
     }
     else reload.hidden=true;
   }

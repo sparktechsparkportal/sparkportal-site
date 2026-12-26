@@ -1,11 +1,12 @@
+import {lessonSession} from './lesson-session.js?v=220'
 import {practiceLessons} from './lesson-demo.js?v=18';
-import {lessonDesk} from './lesson-desk.js?v=200';
+import {lessonDesk} from './lesson-desk.js?v=220';
 import {lessonTools} from './lesson-tools.js?v=16';
 import {drawPetPortrait} from './cast.js?v=18';
 import {kidCell} from './avatar.js?v=18';
 import {lookFor} from './show.js?v=211';
 const effect=detail=>document.dispatchEvent(new CustomEvent('sparkade:effect',{detail}));
-import {dashboard,syncShortcuts,classCode,homeClass,rememberClass} from './entry.js?v=200';
+import {dashboard,syncShortcuts,classCode,homeClass,rememberClass} from './entry.js?v=220';
 import {openPupilCards} from './pupil-cards.js?v=210';
 import {openShare} from './share.js?v=14';
 // Owner-only teacher desk. All state lives in this mount and the Points service.
@@ -35,6 +36,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   const logo=Object.assign(node('img','logo'),{src:'assets/wordmark.webp',alt:'SPARKADE'})
   const {pointEditor,editClass,roster}=lessonTools({node,box,btn,row,text,input,field,modal,form,work,status,request,fetchData,refresh,load,active,signed,close,board,demo,read:()=>({data,cls})})
   function leave(){
+    if(!demo)lessonSession.clear()
     resetLesson()
     onDisplay?.(null,false)
     logout()
@@ -91,7 +93,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     }
     return entry.image
   }
-  let feedback,logButton,loadedAt=0,academic=null,academicOwner=null
+  let feedback,undoButton,dateStamp,attendanceButton,loadedAt=0,academic=null,academicOwner=null
   const picked=new Set(), absent=new Set(), called=new Set(), history=[]
   const present=s=>active(s)&&!absent.has(s.studentId)
   const here=()=>cls.students.filter(present)
@@ -100,7 +102,8 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function reflectScreen(state){
     screenState=state
     if(!screenButton)return
-    screenButton.textContent=state==='paused'?'Resume display':state==='live'?'Pause display':'Project'
+    screenButton.textContent=state==='paused'?'Resume':state==='live'?'Pause':'Project'
+    screenButton.title=state==='paused'?'Resume projector':state==='live'?'Pause projector':'Open the classroom display in a separate window'
     screenButton.classList.toggle('tb-sharing',state==='live')
     screenButton.classList.toggle('tb-resume',state==='paused')
   }
@@ -118,7 +121,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     picked.clear()
     cards.clear()
     pendingArt.clear()
-    feedback=logButton=clockButton=null
+    feedback=clockButton=undoButton=dateStamp=attendanceButton=null
     selectedCard=null
     lessonId=null
   }
@@ -285,7 +288,12 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     multi=false
     shell.scrollTop=0
     shell.classList.toggle('tb-list',!cls)
-    if(cls)board()
+    if(cls){
+      const current=cls
+      await lessonSession(cls,demo).prepare(pupils())
+      if(current!==cls||!root.contains(shell))return
+      board()
+    }
     else {onDisplay?.(null,false);classes(mode)}
     if(cls&&['castle','cards','eggs'].includes(mode)){
       await showClassCastle(undefined,mode==='eggs')
@@ -322,7 +330,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       if(open){
         if(sent===false){
           reflectScreen('off')
-          status('Pop-up blocked. Use Open castle or Student QR on this screen, or allow pop-ups and try Project again.',true)
+          status('Allow pop-ups and try Project again. Keep this teacher window private.',true)
         }else{
           reflectScreen('live')
           status('Use an extended display. Move only the castle window to the projector.')
@@ -600,16 +608,69 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   }
   function record(batchId,summary,students,focus){
     const time=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
-    history.unshift({classId:cls.classId,batchId,summary,time,focus,names:students.map(s=>s.name)})
+    history.unshift({classId:cls.classId,batchId,summary,time,at:Date.now(),focus,names:students.map(s=>s.name)})
+  }
+  function changes(){
+    const wallet=history.map(entry=>({
+      detail:'Sparkles · this visit'+(entry.names.length>1?' · '+entry.names.join(', '):''),
+      at:entry.at,summary:entry.summary,state:entry.state,run:entry.state?null:()=>undo(entry)
+    }))
+    return [...wallet,...academic?.entries?.()||[]].sort((a,b)=>b.at-a.at)
   }
   function activity(){
-    const list=history.map(entry=>{
-      const body=box('details',node('strong','',entry.summary),text(entry.time+(entry.names.length>1?' · '+entry.names.join(', '):'')))
-      const action=entry.state?text(entry.state):btn('Undo',()=>undo(entry))
+    const list=changes().map(entry=>{
+      const time=entry.at?new Date(entry.at).toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})+' · ':''
+      const body=box('details',node('strong','',entry.summary),text(time+entry.detail))
+      const action=entry.run?btn('Undo',()=>{close();entry.run()}):text(entry.state||'Undo the later turn first')
       return box('entry',body,action)
     })
-    modal('Lesson log',text('For XP, open the original activity and use Undo. This list shows wallet changes for this visit.'),
-      ...(list.length?list:[text('No Sparkle changes yet.')]))
+    modal('Lesson log',text('XP for '+academic.date()+' and Sparkles from this visit. Earlier lesson records appear below recent changes.'),
+      ...(list.length?list:[text('No changes yet.')]))
+  }
+  function updateUndo(){
+    if(!undoButton)return
+    const last=changes()[0]
+    const canUndo=last?.at&&last.run
+    undoButton.title=canUndo?'Undo '+last.summary:'Review changes'
+    undoButton.setAttribute('aria-label',canUndo?'Undo '+last.summary:'Undo · review changes')
+    undoButton.dataset.ready=canUndo?'yes':'no'
+    undoButton.onclick=canUndo?last.run:activity
+  }
+  function chooseResult(student,item,extra,submit){
+    const choice=(title,details,value,style)=>{
+      const b=btn(box('result-text',node('strong','',title),node('small','',details)),()=>{close();submit(value)},style)
+      b.setAttribute('aria-label',title+' · '+student.name)
+      return b
+    }
+    modal(student.name+' · Score turn',text(item.label+' · Speak'+(extra?' + '+extra:'')),
+      box('decide',choice('Correct +1','Full sentence','correct','plus'),
+          choice('Incomplete 0','No penalty','incomplete','btn'),choice('Wrong −1','Speak only','wrong','minus')),
+      text('Offer a retry and a sentence starter first. Each skill can earn up to 1 XP per activity.'))
+  }
+  function quickAward(){
+    const q=academic?.quick()
+    const choices=q?.people.map(s=>{
+      const b=btn(row(node('strong','',s.name),node('span','tip',s.done?'✓ Done':'+1')),()=>{close();s.run()},'btn')
+      b.disabled=s.done
+      b.setAttribute('aria-label',s.name+' · '+(s.done?'Done':'Give +1 XP'))
+      return b
+    })||[]
+    modal('Award XP',text(!q?'Choose an active lesson check to give XP.':choices.length?q.title+' · '+q.light+' · Mark correct':'Mark a student present first.'),
+      box('instant',...choices),row(btn('Open lesson',()=>{close();academic.returnToLesson()}),btn('Nominate for a Sparkle',()=>{close();academic.jump('awards')},'gold')))
+  }
+  function restoreAttendance(day){
+    const session=lessonSession(cls,demo)
+    const saved=session.restore(day,pupils())
+    const banner=main.querySelector('.tb-attention')
+    if(banner)banner.textContent=session.warning(day)||''
+    absent.clear()
+    for(const id of saved){absent.add(id);picked.delete(id)}
+    if(attendanceButton){
+      attendanceButton.lastElementChild.textContent=here().length+'/'+pupils().length
+      const picker=main.querySelector('.tb-pick')
+      if(picker)picker.disabled=!here().length
+    }
+    display()
   }
   function attendance(){
     const next=new Set(absent)
@@ -626,10 +687,11 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       }
       return node('label','check',check,s.name)
     }))
-    modal('Who’s here?',text('Uncheck absent students. Only those present can be picked, projected or awarded. Resets when you leave this class.'),
+    modal('Who’s here?',text(lessonSession(cls,demo).warning(academic.date())||''),text('Uncheck absent students. Only those present can be picked, projected or awarded. Attendance follows this class and date on this tab.'),
       list,row(total,btn('Apply',()=>{
         absent.clear()
         for(const id of next){absent.add(id);picked.delete(id)}
+        lessonSession(cls,demo).save(academic.date(),pupils(),absent)
         close()
         board(total.textContent)
       },'primary')))
@@ -705,7 +767,6 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(!next)return kind?.stages?.[pet.stage-1]||'Stage '+pet.stage
     return pet.growsTonight||s.balance>=next?'Grows tonight':(next-s.balance)+' ✦ to stage '+(+pet.stage+1)
   }
-  const logTitle=()=> 'Lesson log'+(history.length?' ('+history.length+')':'')
   function setPanel(expanded){
     main.dataset.panel=expanded?'lesson':'students'
     const grid=main.querySelector('.tb-students')
@@ -722,7 +783,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     if(feedback)feedback.hidden=expanded&&!history.some(entry=>!entry.state)
   }
   function refreshFeedback(){
-    logButton.textContent=logTitle()
+    updateUndo()
     const last=history.find(entry=>!entry.state)
     feedback.hidden=main.dataset.panel==='lesson'&&!last
     feedback.replaceChildren(text(last?last.summary:'Choose a student to review their pet, XP or private Sparkle options.'))
@@ -742,35 +803,64 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
   function board(message,focus){
     cards.clear()
     if(message!==undefined)status(message)
+    const {classId,code}=cls,students=pupils()
+    const session=lessonSession(cls,demo)
+    if(!academic||academicOwner!==cls)restoreAttendance(session.date())
     display(false,focus)
-    const {classId,code}=cls,students=pupils(),total=here().length
-    const header=box('heading',node('h1','',code))
-    const title=header.firstElementChild
-    const subtitle=cls.name&&cls.name!==code?cls.name+'  ·  ':''
-    title.append(node('small','sub',subtitle+count(students.length)))
-    header.append(btn('Student QR cards',()=>pupilCards(),'qr'),btn('Class sign-in QR',share,'quiet'))
-    if(students.length){
-      header.append(btn('Speaking room',()=>academic?.jump('room'),'primary'))
-      header.append(btn(total+'/'+students.length+' present',attendance))
-    }
-    header.append(btn('Open castle',()=>castle(classId),'gold'))
-    if(onDisplay){
-      screenButton=btn('Project',toggleDisplay)
-      reflectScreen(screenState)
-      header.append(screenButton)
-    }
-    main.replaceChildren(header)
-    const actions=box('admin',btn('Add students',addStudents),btn('Edit students',()=>roster()),btn('Edit class',editClass),btn('Refresh class',()=>load(classId),'quiet'))
-    if(!demo)actions.append(btn('Private access',access,'quiet'))
+    const total=here().length
+    const header=box('heading')
+    const title=node('h1','',code)
+    dateStamp=node('small','sub')
+    title.append(dateStamp)
+    const actions=box('settings',btn('Add students',addStudents),btn('Edit students',()=>roster()),btn('Edit class',editClass),btn('Refresh class',()=>load(classId)))
+    if(!demo)actions.append(btn('Private access',access))
+    const attention=box('attention')
+    attention.setAttribute('role','status')
+    main.replaceChildren(header,attention)
+    header.append(title)
     if(!students.length){
       main.append(box('empty',node('h2','','Your first students'),text('Add a display name or restore a student from the archive.'),actions))
       return
     }
+    attendanceButton=btn('Attendance',attendance)
+    attendanceButton.append(node('span','quantity',total+'/'+students.length))
+    undoButton=btn('Undo',activity)
+    screenButton=btn('Project',toggleDisplay)
+    reflectScreen(screenState)
+    const nav=box('controls',attendanceButton,
+      btn('Lesson',()=>academic.returnToLesson()),
+      btn('Award',quickAward,'gold'),...(onDisplay?[screenButton]:[]),undoButton)
+    nav.setAttribute('role','group')
+    nav.setAttribute('aria-label','Classroom controls')
+    header.append(nav,btn('Tools',toolbox,'quiet'))
+    const onChange=date=>{
+      dateStamp.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'}).format(new Date(date+'T00:00:00Z'))+' · Private'
+      updateUndo()
+    }
+    const command=(label,run,style='btn')=>btn(label,()=>{close();run()},style)
+    function join(){
+      const code=session.classCode(),info=session.joinInfo()
+      const qr=session.joinQR()
+      modal('Join activity',box('join',node('strong','join-code',code),...(qr?[qr]:[]),node('p','join-text',info)))
+    }
+    function toolbox(){
+      modal('Class tools · '+code,
+        node('h3','','In class'),
+        box('settings',command('Speaking room',()=>academic.jump('room')),
+          command('Join activity',join),
+          command('Five Lights',()=>academic.jump('progress')),command('Nominations',()=>academic.jump('awards')),
+          command('Lesson log',activity),command('Refresh lesson',()=>academic.reloadLesson())),
+        node('h3','','Student access'),
+        box('settings',command('Class sign-in QR',share),command('Private pet cards',()=>pupilCards()),command('Preview a student',()=>browse('preview')),command('Private roster',()=>academic.roster())),
+        text('Project only the separate display window. Keep personal cards and balances private.'),
+        node('h3','','Settings'),actions,
+        row(command('Back to portal',()=>session.portal(academic.date()),'quiet')))
+    }
     if(!academic||academicOwner!==cls){
       academic?.dispose?.()
       const owner=academicOwner=cls
-      academic=lessonDesk({cls:owner,pupils,present,demo,request,simulate,prepareStage:()=>{if(screenState==='live')toggleDisplay()},
-        picture:lessonPicture,manage:s=>award([s]),panel:setPanel,effect,
+      academic=lessonDesk({cls:owner,pupils,present,demo,request,simulate,onDate:restoreAttendance,onChange,chooseResult,prepareStage:()=>{if(screenState==='live')toggleDisplay()},
+        picture:lessonPicture,panel:setPanel,effect,
         live:()=>cls===owner&&lessonId===classId&&root.contains(shell),
         lock:saving=>{busy=saving;main.inert=top.inert=saving},
 
@@ -784,6 +874,8 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
         }})
     }else academic.refreshLesson()
     main.append(academic)
+    attention.textContent=session.warning(academic.date())||''
+    onChange(academic.date())
     if(!demo){
       const missing=missingPins().length,flags=[]
       if(passwordState()!==true)flags.push(passwordState()===false?'Set a class password':'Check the class password')
@@ -795,12 +887,10 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
     clockButton=btn('Timer',timer)
     clockButton.onclick=()=>timer()
     drawClock()
-    logButton=btn(logTitle(),activity,'quiet')
-    const secondary=(...args)=>{const control=btn(...args);control.classList.add('tb-duplicate');return control}
+    picker.classList.add('tb-pick')
     const tools=box('toolbar',
-      box('frequent',secondary('Speaking turns',()=>academic.jump('speak'),'primary'),btn('Pets & eggs',()=>browse('pets'),'gold'),btn('Student view',()=>browse('preview')),
-      secondary('Nominations',()=>academic.jump('awards'))),
-      box('lesson',picker,clockButton,logButton,...(onPlay?[secondary('Word activities',()=>academic.jump('room'))]:[])))
+      box('frequent',btn('Open castle',()=>castle(classId),'gold'),btn('Pets & eggs',()=>browse('pets'))),
+      box('lesson',picker,clockButton))
     feedback=box('feedback')
     refreshFeedback()
     const grid=box('students',...students.map(s=>{
@@ -829,7 +919,7 @@ export async function mountBoard(root,{run,logout,openCastle,initial='classes',i
       return tile
     }))
     grid.dataset.count=String(students.length)
-    main.append(box('layout',box('rail',tools,actions),box('stage',feedback,grid)))
+    main.append(box('layout',box('rail',tools),box('stage',feedback,grid)))
     setPanel(main.dataset.panel==='lesson')
   }
   function style(s,petMode=false){
