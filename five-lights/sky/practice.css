@@ -1,0 +1,18 @@
+html:root{color-scheme:normal!important}html,body,body #app[data-page="school"],body #app[data-page="school"] #ui{background:transparent!important}
+#app[data-page=school] #ui .school-loading{background:#142341f0;margin:22vh auto}
+body #app .sc-show,body #app .sc-show .sc-scene,body #app .school-screen,body #app .pw-world,body #app .pw-world .pw-backdrop:not([data-scene=room]){background:transparent!important}
+body #app .sc-show .sc-scene:after{background:linear-gradient(#030b2660,transparent 30%,#23122317 65%,#170c304d)}
+body #app .pw-head,body #app .pw-nav{background:linear-gradient(145deg,#15264df2,#141633ed);border-width:1px;border-color:#f6d692aa}
+body #app .pw-world,body #app .sc-show{--pw-frame:linear-gradient(135deg,#19264cee,#101833f5);--glass:linear-gradient(140deg,#142552ee,#17132ff1)}
+body #app .sc-tag{background:linear-gradient(155deg,#26365af5,#111735f7);color:#fff6de;border:1px solid #ffdc92ba;box-shadow:0 5px 14px #2215376b}
+body #app .sc-person:is(:hover,:focus-visible) .sc-tag{background:#ffdf95;color:#201d36}
+body #app .sc-person canvas,body #app .pw-actor{filter:drop-shadow(0 5px 5px #280f2e39)}
+body[data-dusk=true] #app :is(.sc-person canvas,.pw-actor){filter:drop-shadow(-2px -1px 4px #baf5ff44) brightness(.94) saturate(1.08)}
+body #app .tb-shell{background:linear-gradient(#0c1237e8,#101637bd),url('horizon.webp') center/cover}
+body .st-studio .st-view{background:linear-gradient(#16164016 20%,#38213744 56%,#101337be),url('horizon.webp') 53% center/cover}
+body .st-view:before{animation:haloGlow 3.4s ease-in-out infinite alternate}
+body #app .sc-scene .castle-life,body #app .pw-backdrop:not([data-scene=room]) .castle-life{opacity:.34}
+body #app .pw-world .pw-backdrop[data-scene=room]{background-color:#16203d}
+@keyframes haloGlow{to{opacity:.6}}
+@media(prefers-reduced-motion:reduce){body .st-view:before{animation:none}}
+

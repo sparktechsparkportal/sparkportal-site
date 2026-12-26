@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>The Fourth Shadow · SPARKADE</title>
+<style>:root{--art:url(mirror.webp)}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 22% 10%,#342455 0,transparent 61%),radial-gradient(ellipse at 90% 85%,#1c365e,transparent 55%),#0e0e23;color:#fffbec;font:17px/1.43 "Segoe UI",Arial,sans-serif;min-height:100vh;--gold:#ffda80;--soft:#d1cbe8;--edge:#ffffff26;--mint:#84f3da}body:before{content:"";background-image:radial-gradient(#ffecba4d .8px,transparent 1px),radial-gradient(#adc2ff4d .6px,transparent 1px);background-size:73px 97px,103px 133px;background-position:35px 0,4px 13px;position:fixed;inset:0;pointer-events:none;z-index:-1}
+#shell{max-width:1300px;margin:auto;padding:0 3vw 20px}header,footer,.bar,.brand,#team,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,footer{justify-content:space-between;min-height:82px;padding:13px 0}header{margin-bottom:13px}footer{border-top:1px solid var(--edge);margin-top:22px}#status,small,.eyebrow,.kicker{font-weight:800;letter-spacing:1.9px;font-size:13px;color:var(--gold);text-transform:uppercase}small{display:block;font-size:10px;letter-spacing:1.4px;color:var(--soft)}.brand{letter-spacing:2.5px;line-height:1.28}.crest{width:42px;height:44px;background:linear-gradient(145deg,#ffd877,#e48a37);clip-path:polygon(50% 0,98% 15%,89% 70%,50% 100%,11% 70%,2% 15%);display:grid;place-items:center;color:#32173f;font-size:30px}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:14px;border:1px solid var(--edge);padding:11px 16px;background:#333056}button{font-weight:700;cursor:pointer;line-height:1.26;box-shadow:0 4px 0 #080b21aa;transition:transform .13s,border-color .13s,filter .13s}button:enabled:hover{transform:translateY(-3px);filter:brightness(1.12);border-color:var(--gold)}button:active{transform:translateY(2px)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--mint);outline-offset:3px}button:disabled{opacity:.46;cursor:default}.tools button,#quick button,#team button,.muted{font-size:14px;padding:9px 13px;background:#ffffff0a;box-shadow:none;border-radius:11px}.gold{background:linear-gradient(#ffe593,#ffb43c);box-shadow:0 4px 0 #aa5426;color:#351a27;border-color:#ffeeb0}.go{font-size:20px;padding:14px 22px}.aqua,.selected{background:#a0f6de;color:#182741;box-shadow:0 4px 0 #358983}button.selected{border-color:var(--mint)}
+h1,h2,h3,p,blockquote{margin:0 0 14px}h1,h2,h3{font-family:Georgia,serif;font-weight:700;line-height:1.04;letter-spacing:-.03em;text-wrap:balance}h1{font-size:clamp(46px,6.1vw,91px);margin:15px 0 22px;line-height:.96;color:#fff6d6;text-shadow:0 4px 12px #0c071e}h1 em{font-style:normal;color:var(--gold)}h2{font-size:clamp(33px,4vw,57px);margin:8px 0 15px}h3{font-size:27px;margin-top:8px}strong,b{color:var(--gold)}button strong,.brand strong{color:inherit}.lead,blockquote{font-size:clamp(19px,1.65vw,25px);line-height:1.42}.note,.dim{color:var(--soft)}.note{font-size:15px}.mint,.eyebrow{color:var(--mint)}.hero{position:relative;isolation:isolate;border-radius:32px;overflow:hidden;background:#181332;min-height:clamp(435px,62vh,605px);display:flex;align-items:center;border:1px solid #ffda804d;box-shadow:0 20px 52px #08061057}.art{background-image:var(--art);background-repeat:no-repeat;background-size:303% 303%;background-position:var(--x) 0;aspect-ratio:1.5;display:block;width:100%}.art.r1{background-position-y:47.5%;background-size:303% 337%;aspect-ratio:1.66}.art.r2{background-position-y:100%;background-size:303% 279%;aspect-ratio:1.38}.hero>.art{position:absolute;right:0;top:50%;transform:translateY(-50%);width:66%;min-width:650px;z-index:-2}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#181332 0%,#181332 34%,#181332eb 40%,transparent 73%),linear-gradient(0deg,#100f234d,transparent 55%)}.story{width:54%;padding:clamp(25px,3.3vw,54px);text-wrap:pretty}.story .bar{margin-top:24px}.story .note{margin:18px 0 0}.line{margin:25px auto 4px;justify-content:center;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.trio,.four,.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:21px 0}.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.two{grid-template-columns:1fr 1fr}.card,.panel,.mirror,dialog{border-radius:21px;overflow:hidden;background:linear-gradient(142deg,#342b59,#211d3c);border:1px solid #ffffff2b;box-shadow:0 10px 25px #04051b42}.card,.mirror{min-width:0;text-align:left;padding:0;position:relative}.card .art{border-bottom:1px solid var(--edge)}.pad,.panel{padding:17px 21px;display:block}.pad p:last-child,.panel p:last-child{margin-bottom:0}.panel{margin:14px 0}.pad strong{display:block;font-size:22px;margin-bottom:4px}.tag{background:#100e23ed;padding:6px 11px;border-radius:8px;position:absolute;top:12px;left:12px;font-size:14px;font-weight:750;color:#ffdea1}.open{border-color:var(--mint)}.open .tag{color:var(--mint)}.card.open .art{aspect-ratio:auto;height:clamp(100px,11vw,164px);background-position-y:6%;background-size:303% auto}.quote{display:block;font-size:clamp(18px,1.5vw,22px);font-weight:500;line-height:1.38}.bubble{padding:20px;border:1px solid #b5aaff55;border-radius:18px;background:#17142c;margin:18px 0}.bubble .bar{margin-top:12px}.mirror{padding:16px;text-align:center;background:radial-gradient(ellipse at 50% 20%,var(--c),#221c41 75%)}.glass{display:grid;place-items:center;font:45px Georgia;width:84px;height:109px;margin:4px auto 16px;background:linear-gradient(136deg,#ffffff59 37%,transparent 38% 42%,#ffffff47 43% 48%,transparent 49%),radial-gradient(ellipse,var(--c),#15102c);border:4px double #ffe6a0;outline:2px solid #9f6f32;border-radius:50%;box-shadow:0 0 20px var(--c)}.mirror strong{font: bold 26px Georgia;display:block;margin-bottom:9px}.mirror span:last-child{font-size:16px;line-height:1.6;color:#ebe4ff}.mirror.selected{color:#fff9d4;outline:3px solid var(--mint)}.token{border-radius:99px;padding:7px 13px;background:#130f2b;font-weight:700}.sub{font-size:15px;font-weight:500;display:block;margin-top:6px}.hint{color:#ffdc99;font-size:17px}.choice{padding:20px;text-align:left;font-size:21px}.choice .sub{font-size:17px}.error{color:#ffb6aa}.sr{position:absolute;left:-10000px}.row{justify-content:space-between}main{animation:show .35s ease-out}#fx{pointer-events:none;position:fixed;inset:0;width:100%;height:100%;z-index:3}#print{display:none}
+dialog{color:inherit;width:min(760px,95vw);max-height:92dvh;padding:24px;overflow:auto;background:#211d3b}dialog::backdrop{background:#08061be8;backdrop-filter:blur(8px)}dialog h2{font-size:36px}dialog form{margin-top:16px;display:flex;justify-content:flex-end}dialog h3{font-size:24px}label{display:block;color:#e5def5;font-weight:600;font-size:15px}input,textarea,select{width:100%;margin:5px 0;background:#141329;font-size:16px;color:#fff;padding:10px;border-radius:10px}textarea{resize:vertical}label input[type=checkbox]{width:21px;height:21px;vertical-align:middle;accent-color:var(--mint);margin-right:7px}.secret{border-top:1px solid var(--edge);margin-top:14px;padding-top:13px}.secret b{font-size:22px}.secret p{margin-top:5px;font-size:18px}.private{max-width:400px;margin:auto}.private .art{border-radius:16px;margin:15px 0}.ribbon{display:flex;gap:13px;flex-wrap:wrap;align-items:center}.ribbon img{max-width:76px}.ribbon .art{width:100px;border-radius:13px}.compact{margin:10px 0}.compact button{flex:1}li{margin-bottom:9px}p,button,label,span,div{overflow-wrap:anywhere}button:disabled.done{opacity:.86}
+@keyframes show{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:960px){#status{order:3;width:100%;font-size:12px}.hero>.art{right:-15%}.story{width:62%}.hero:after{background:linear-gradient(90deg,#181332 23%,#181332ef 42%,transparent 90%)}.pad,.panel{padding:14px}.trio,.four{gap:11px}.mirror{padding:13px 6px}}
+@media(max-width:700px){#shell{padding:0 14px 14px}header{margin-bottom:0;gap:11px}.brand{font-size:14px}body{font-size:16px}.tools{gap:5px}.tools button{font-size:13px;padding:8px}#status{letter-spacing:1px}.hero{display:block;border-radius:20px}.hero>.art{position:static;transform:none;width:100%;min-width:0}.hero:after{display:none}.story{width:100%;padding:20px}.story h1{font-size:49px}.trio,.two{grid-template-columns:1fr}.four{grid-template-columns:1fr 1fr}.trio .card .art{background-size:303% auto;aspect-ratio:2.2;background-position-y:5%}.trio .card .r1{background-position-y:47%}.card .pad{padding:13px 16px}.mirror .glass{width:55px;height:74px;font-size:29px}.go{font-size:17px}.bar,#team,.line{gap:7px}.tools #full{display:none}dialog{padding:16px}dialog .two{gap:6px}.line{justify-content:flex-start}.tag{font-size:12px}#team button{padding:8px}.compact button{flex:auto}}
+details{margin:8px 0;color:#dcd1fa;font-size:15px}summary{cursor:pointer;color:var(--mint)}.sheet .gloss{margin-top:5mm;border-top:2px dashed #918ba5;padding-top:3mm;font-size:10pt}
+@media screen and (min-width:961px) and (max-height:910px){
+#shell{padding-bottom:4px}header,footer{min-height:59px;margin:0;padding:8px 0}header{margin-bottom:7px}footer{margin-top:13px}h2{font-size:clamp(35px,3.5vw,52px);margin:5px 0 10px}p{margin-bottom:9px}.panel{padding:12px 17px;margin:10px 0}.trio,.four{margin:14px 0}.card .pad{padding:10px 16px}.card .pad strong{font-size:21px}.trio .card .art.r0{aspect-ratio:auto;height:clamp(130px,25vh,228px);background-size:303% auto;background-position-y:5%}.trio .card.open .art.r0{height:clamp(110px,18vh,165px)}.glass{width:60px;height:78px;margin:0 auto 10px}.mirror{padding:12px}.story{padding:32px 40px}.hero{min-height:clamp(415px,62vh,590px)}.mirror strong{margin-bottom:4px}.trio .card .art.r1{aspect-ratio:auto;height:clamp(130px,26vh,245px);background-size:303% auto;background-position-y:47%}.line{margin-top:16px}
+}
+@media screen and (min-width:701px) and (max-width:960px){header{margin:0}.hero>.art.r2{width:86%;min-width:550px}.hero>.art.r1{width:94%}.story{width:63%;padding:22px}.pad strong{font-size:18px}.trio .card .tag{font-size:12px;top:5px;left:6px}.mirror span:last-child{display:block;line-height:1.35}.four{gap:9px}}
+#shell[data-scene="unmask"] .hero>.art{background-position-y:1%}
+@media(min-width:701px) and (max-width:960px){.hero>.art.r2,.hero>.art.r0{min-width:704px}.hero>.art.r1{min-width:770px}.hero:after{background:linear-gradient(90deg,#181332 12%,#181332f7 38%,#18133270 60%,transparent 95%)}}
+@media(min-width:701px) and (max-width:1150px){.hero>.art{min-width:76%}.hero>.art.r1{min-width:850px}.hero>.art.r0,.hero>.art.r2{min-width:755px}}
+@media(max-width:700px){.hero>.art.r0{background-position-y:0}.hero>.art.r1{background-position-y:47.5%}.hero:after{content:none}}
+@page{size:A4;margin:13mm}
+@media print{body{font:12pt/1.35 Arial,sans-serif;background:#fff;color:#18152c}#shell,dialog,dialog[open],#fx,body:before{display:none!important}#print{display:block}.sheet{break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.sheet h2{font-size:25pt}.sheet .kicker,.sheet b,.sheet strong,.sheet .note,.sheet .dim,.sheet small{color:#332554}.sheet .secret{border-top:1px solid #c2bcd8;margin:3mm 0;padding:2.5mm 0 0}.sheet .secret b{font-size:15pt}.sheet .secret p{font-size:12pt;margin:1mm 0}.sheet .secret:nth-of-type(3),.sheet .secret:nth-of-type(5){border-top:2px dashed #494364;padding-top:5mm;margin-top:5mm}.sheet small{font-size:9pt}.sheet .ribbon{margin:0 0 4mm}.sheet .ribbon .art{print-color-adjust:exact;-webkit-print-color-adjust:exact;width:32mm}.sheet p{margin:2mm 0}.sheet .note{font-size:10pt}.sheet .name{font-weight:bold;font-size:15pt}}
+
+@media screen{
+body{background:#101332 url('../horizon.webp') center center/cover fixed}
+body:before{z-index:0;background:linear-gradient(120deg,#0b1132e8,#101431cd 57%,#181338cb);backdrop-filter:blur(4px)}
+#shell{position:relative}header{min-height:72px;display:grid;grid-template-columns:1fr auto 1fr;gap:15px}
+header .brand{gap:16px;font-size:15px;flex-wrap:nowrap}header .tools{justify-content:flex-end;flex-wrap:nowrap;gap:7px}
+.skyHome,.tools button,#quick button,#team button{border:1px solid #ffdd9f5e;background:#101a3ad9;border-radius:30px;white-space:nowrap;font-size:14px;padding:10px 14px;box-shadow:none}
+.skyHome {display:flex;align-items:center;gap:6px;color:#ffdf98}.tools button[data-do=pause]{display:inline-flex;align-items:center;gap:6px;color:#ffdf98}
+.tools button[data-do=pause]::before{content:"";box-sizing:border-box;width:8px;height:12px;border:solid currentColor;border-width:0 3px}
+#status{letter-spacing:.095em;font-size:12px;color:#ffde95;text-align:center}
+.hero{border-radius:24px;border-color:#e4b76a69}.hero:after{background:linear-gradient(90deg,#111731 0%,#171735 34%,#171735ed 40%,transparent 67%),linear-gradient(0deg,#19133344,transparent 35%)}
+.hero>.art{width:68%}.story{width:55%}.story h1{font-weight:500;font-size:clamp(53px,6.3vw,97px)}.story h1 em{color:#ffe399}
+.story p{max-width:29em}.bar button,.line button,.go{border-radius:28px}
+.gold{background:linear-gradient(#ffebb4,#ffc661);color:#351a27;box-shadow:0 3px 0 #ab6837}.eyebrow{color:#9ce6e7}
+.panel,.card{border-color:#ffdf912e;background:linear-gradient(#243150f2,#141936fc)}
+.pairSlot{isolation:isolate;position:absolute;bottom:2.5%;right:1.2%;width:44%;height:auto;aspect-ratio:1.35;max-height:94%;display:flex;align-items:flex-end;justify-content:center;box-shadow:none;border:none;background:none;padding:0;border-radius:22px}
+.pairSlot canvas{width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;display:block}
+.pairSlot:enabled:hover,.pairSlot:enabled:active{transform:none;box-shadow:none}
+.pairSlot:after{content:"Ask your guides";position:absolute;bottom:0;right:50%;transform:translate(50%);font-size:13px;border-radius:25px;color:#ffdc8e;background:#0a102bda;padding:7px 16px;border:1px solid #ffdeab89;white-space:nowrap}
+.guideTray{display:flex;align-items:center;gap:2px;justify-content:center}
+.guideTray .pairSlot{position:relative;bottom:0;right:0;width:76px;height:60px;min-height:0}.guideTray .pairSlot:after{display:none}
+#shell[data-scene=home] .guideTray,#shell[data-scene=won] .guideTray{display:none}
+.pairDialogue{display:grid;grid-template-columns:124px auto;align-items:center;gap:20px}.pairDialogue canvas{width:100%}
+#paper h2{font-size:clamp(27px,3vw,36px)}dialog{border-color:#ffdca379;background:linear-gradient(#203257,#111834)}
+.sheet small{letter-spacing:0}
+@media(max-width:1150px){
+header{grid-template-columns:1fr auto}.brand .mini{display:none}.brand{grid-column:1;grid-row:1}.bar.tools{grid-column:2;grid-row:1}
+#status{order:0;grid-column:1/-1;grid-row:2;font-size:12px;text-align:left;line-height:1}
+.brand .skyHome{font-size:14px}.story{width:57%}.pairSlot{width:42%}
+}
+@media(min-width:701px) and (max-width:875px){.brand strong,.brand small{display:none}.story{width:58%}.hero>.art.r2{right:-19%}}
+@media(max-width:700px){#shell{padding-left:12px;padding-right:12px}header{display:flex;gap:9px;padding:11px 0;margin-bottom:7px}
+header .brand{display:flex;justify-content:space-between;width:100%;font-size:13px}.brand small{display:none}
+header .tools{width:100%;justify-content:start;gap:7px}.tools button,.brand .skyHome{font-size:13px;padding:9px 12px}
+#status{width:100%;order:3;font-size:11px;line-height:1.3}.story{width:100%;padding:19px}.story h1{font-size:45px;margin:5px auto 12px}.story h1 br{display:none}.story h1 em:before{content:" "}
+.hero>.art{width:100%;max-height:47vh;aspect-ratio:1.52}.hero>*:not(.pairSlot){pointer-events:auto}
+.pairSlot{width:auto;right:11%;top:0;bottom:auto;height:min(60vw,46vh);aspect-ratio:1.35}
+.pairSlot:after{font-size:12px;padding:5px 14px}.story .bar{margin-top:12px}.pairDialogue{grid-template-columns:75px auto;gap:12px}
+.guideTray .pairSlot{width:64px;height:50px}.guideTray{order:3}
+.lead{font-size:18px}.bar button.go{padding:11px 15px}
+}
+@media(max-width:390px){header .tools button{padding:8px;font-size:12px}.story h1{font-size:37px}}
+@media(min-width:1151px){.brand{white-space:nowrap}.brand small{font-size:9px}.tools button{font-size:13px;padding:10px 12px}}
+}
+.statusRow{display:flex;align-items:center;justify-content:center;gap:5px}@media(max-width:1150px){.statusRow{grid-row:2;grid-column:1/-1;justify-content:flex-start}}@media(max-width:700px){.statusRow{order:3;justify-content:space-between;width:100%}}</style></head>
+<body>
+<div id="shell">
+<header><div class="brand"><button class="skyHome" data-do="skyHome" aria-label="Return to the Sky Courtyard"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Courtyard</button><div><strong>SPARKADE</strong><small>THE FOURTH SHADOW</small></div></div>
+<div class="statusRow"><div class="guideTray"></div><div id="status"></div></div>
+<div class="bar tools"><button data-do="pause">Pause</button><button data-do="sound" id="snd">Sound on</button><button data-do="screen" id="full">Full screen</button><button data-do="guide">Teacher</button></div>
+</header>
+<main id="main" aria-live="polite"></main>
+<footer><div id="team"></div><div class="bar" id="quick"></div></footer>
+</div>
+<dialog id="popup"><div id="paper"></div><div class="line"><button class="muted" data-do="close">Close &amp; hide</button></div></dialog>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="print"></div>
+<script>(()=>{'use strict';
+const BANK=[["mount","get on something"],["gallop","run at top speed like a horse"],["strenuous","requiring a lot of effort"],["fascinate","hold someone’s interest completely"],["indicate","show or point something out"],["guide","lead someone through an unfamiliar place"],["giddy","so excited that you act silly"],["emphasis","special importance"],["recognize","know someone or something from before"],["fuss","worry too much about little things"],["sprout","begin to grow from a seed"],["spry","moving with lots of energy"],["preservation","keeping something safe from damage or decay"],["urge","strongly encourage someone to do something"],["savor","enjoy something fully"],["hoist","lift something up, often with ropes"],["savings","money set aside for later"],["profit","money left after paying all costs"],["loan","money you borrow and must repay"],["clutch","hold something very tightly"],["flock","a group of birds or animals"],["practical","useful and sensible for a real situation"],["fertilize","add nutrients to help plants grow"],["fee","money charged for a service or activity"],["lend","let someone use something and return it"],["hire","give someone a paid job"],["wage","money earned for doing work"],["afford","have enough money to pay for something"],["prosper","do well and become successful"],["tax","money people must pay the government"],["cite","name the source of your information"],["pollute","make air, water, or land dirty"],["emit","give off light, sound, or gas"],["advance","make progress toward a goal"],["device","a tool made for a particular job"],["avoid","keep away from someone or something"],["access","get or use information"],["analysis","a careful study of the parts"],["major","very important"],["distracted","unable to focus because something interrupts"],["alternative","another choice you could make"],["consume","use something up"],["commuter","someone traveling a long way to work"],["drawback","a problem with an otherwise good thing"],["derail","make a plan go wrong or fail"],["challenge","a difficult test of skill"],["captivate","hold someone’s full attention"],["appoint","officially choose someone for a job"],["chore","a regular job around the house"],["tinker","try small changes to improve something"],["reassemble","put the pieces back together"],["devour","read quickly with great interest"],["enthusiastically","with great excitement and interest"],["ache","want something very badly"],["obsession","something you can’t stop thinking about"],["passionate","caring very deeply about something"],["ignorant","not knowing about something"],["investor","someone funding a business to earn money"],["fancy","expensive and stylish"],["revolutionary","completely changing how things work"],["hesitate","pause because you’re unsure"],["spot","notice or see something"],["make a beeline","go straight toward something"],["anxious","excited and eager to start"],["assemble","gather together as a group"],["perplexed","confused and worried"],["decipher","work out what secret writing means"],["take the lead","be the first to start"],["deftly","in a quick and skillful way"],["retrace","follow your earlier path back"],["propose","suggest an idea for others to consider"],["accomplish","succeed in doing something"],["navigate","find your way through something"],["the final stretch","the last part before finishing"],["stride","the way a person walks or runs"],["union","a joining together as one group"],["resolve","settle a problem or disagreement"],["border","the line separating two areas"],["debt","money that someone owes"],["revise","change something to improve it"],["debate","a discussion of opposing views"],["amendment","a formal change to a written rule"],["discouraged","feeling less hopeful after a setback"],["compromise","a deal requiring both sides to adjust"],["ink","sign an agreement"],["pressing","needing attention right away"],["term","a period of time"],["district","an area within a larger region"],["version","a slightly changed form of something"],["fault","a flaw that stops something working properly"],["cure","make an illness go away"],["placid","calm and peaceful"],["gratitude","a feeling of thankfulness"],["honor","do what you promised to do"],["comb","search very carefully and thoroughly"],["barren","unable to grow plants"],["opportunity","a chance to do something"],["task","a piece of work to do"],["instruct","teach someone how to do something"],["identical","exactly the same"],["observe","watch closely and carefully"],["pursuit","a chase after someone or something"],["dismayed","upset by an unpleasant surprise"],["embrace","a hug"],["subside","weaken little by little and stop"],["diagnose","find out which illness someone has"],["stubbornly","refusing to change or accept help"],["dissolve","grow weaker bit by bit"],["raspy","rough and scratchy in sound"],["deteriorate","become worse over time"],["superb","excellent"],["hypnotized","so interested you forget everything else"],["fetch","go get something and bring it back"],["bellow","shout in a deep, loud voice"],["recall","remember something from the past"],["scowl","look at someone angrily"],["perky","cheerful and full of energy"],["disdain","disrespect for someone you consider beneath you"],["itching to","very eager to do something"],["spoil","ruin the fun or usefulness of something"]],PACK=[[{"rumor":["recognize","our special whistle twice · no reaction"],"reply":["gallop","six ponies past us · louder than our whistle"],"past":["sprout","the planted acorn · first green tip yesterday"],"secret":["preservation","glass cover over the new plant · frost coming"],"honest":"I put the glass cover over my first little green shoot to keep it safe.","copy":"I covered my acorn with glass, but nothing green came out of it yesterday.","reason":"The acorn already had a green shoot yesterday. The speaker says it had none.","extra":"indicate"},{"rumor":["fuss","one little flag wrinkle · missed the parade"],"reply":["emphasis","captain’s top priority · smooth flag for signals"],"past":["mount","spotted pony · first riding lesson"],"secret":["strenuous","getting onto that pony · effort required"],"honest":"I used all my strength just getting onto that spotted pony.","copy":"I got onto that spotted pony in one easy jump without any effort.","reason":"The witness saw how hard it was to get on. The speaker says it was easy.","extra":"guide"},{"rumor":["spry","after the longest race · everyone else exhausted"],"reply":["giddy","team victory · giggles and dancing"],"past":["fascinate","glowing cookie · couldn’t look away"],"secret":["savor","the cookie · one tiny bite at a time"],"honest":"After watching it glow, I made the cookie last by taking little bites.","copy":"After watching it glow, I swallowed the whole cookie in one bite.","reason":"The cookie disappeared in many small bites. The speaker claims it went down in one.","extra":"urge"}],[{"rumor":["clutch","captain’s scarf · captain couldn’t pull it free"],"reply":["flock","silver geese overhead · after that scarf"],"past":["loan","three coins from the queen · type of payment"],"secret":["fertilize","coins spent on soil for the pumpkin patch"],"honest":"I promised to pay the queen back for the three coins I spent on plant food.","copy":"The queen gave me three coins for the pumpkin plants and wanted nothing back.","reason":"The queen expected repayment. The speaker describes the three coins as a gift.","extra":"hoist"},{"rumor":["savings","all winter money · handed to a stranger"],"reply":["lend","every coin due back tomorrow"],"past":["hire","a young giant · paid work polishing moonstones"],"secret":["wage","three silver coins per day · any number of stones"],"honest":"I promised my new helper three silver coins for each day of polishing.","copy":"I promised my new helper three silver coins for each stone polished.","reason":"The giant earned three coins per day. The speaker says three coins per stone.","extra":"practical"},{"rumor":["fee","one coin per pony ride · used to be free"],"reply":["tax","new law · each rider owes the kingdom one coin"],"past":["profit","pie sales · two coins after costs"],"secret":["afford","silver whistle · exact price within reach"],"honest":"My pie money covered the exact price of that silver whistle.","copy":"My pie money fell one coin short of the silver whistle's price.","reason":"The two coins covered the whole price. The speaker says one more coin was needed.","extra":"prosper"}],[{"rumor":["avoid","best friend waving from a cart · kept ducking away"],"reply":["pollute","cart smoke · everyone coughing"],"past":["commuter","nurse · twenty miles to work every morning"],"secret":["alternative","broken broom · offer of a flying rug"],"honest":"I offered the nurse a rug for her long trip when her broom broke.","copy":"I offered the nurse my broom for her long trip when her rug broke.","reason":"The nurse needed a rug because her broom broke. The copy mixed up the two rides.","extra":"advance"},{"rumor":["access","own diary · three failed passwords"],"reply":["major","attack on all diaries · queen changed every password"],"past":["device","tiny invention · checks singers for wrong notes"],"secret":["emit","wrong notes → red light · right notes → green light"],"honest":"When I sang the wrong note on purpose, my little machine flashed red.","copy":"When I sang the wrong note on purpose, my little machine flashed green.","reason":"Green meant the singer got the note right. A wrong note made the machine flash red.","extra":"analysis"},{"rumor":["derail","favorite parade plans · flying float taken away"],"reply":["consume","engine during practice · no fuel left"],"past":["cite","report on flying shoes · source was Aunt Bea’s book"],"secret":["drawback","flying shoes · squeak on landing"],"honest":"I wrote that the shoes squeaked on landing and gave Aunt Bea's book credit.","copy":"I wrote that the shoes squeaked on landing and gave my own experiments all the credit.","reason":"The squeak was real, but the pet named Aunt Bea's book as the source.","extra":"distracted"}],[{"rumor":["tinker","favorite toy · opened up to adjust screws"],"reply":["challenge","twins’ dare · make it dance on one wheel"],"past":["investor","knight’s money for a shop · half of future profits"],"secret":["fancy","shop stock · costly velvet capes with pearl buttons"],"honest":"The knight gets half the money I make after costs on my velvet capes.","copy":"The knight gave me the money for my velvet cape shop as a birthday gift.","reason":"The knight expected a share of the profits. The money was not a gift.","extra":"reassemble"},{"rumor":["chore","first time skipping the breakfast dishes"],"reply":["captivate","mouse blowing rainbow bubbles · watched until the last pop"],"past":["devour","50-page comic · all before lunch"],"secret":["obsession","talking umbrella · even appeared in dreams"],"honest":"By lunchtime I knew how the comic ended. I dreamed about the umbrella that night.","copy":"I saved the last page for bedtime. I dreamed about the umbrella that night.","reason":"The pet finished every page before lunch. There was no last page left to read at bedtime.","extra":"passionate"},{"rumor":["enthusiastically","cheering loudly for the rival team"],"reply":["ignorant","jersey swap · nobody told this pet"],"past":["appoint","queen’s choice for new royal mail carrier"],"secret":["revolutionary","new magic stamp · first letter arrived in seconds"],"honest":"The queen picked me to deliver mail. My first letter arrived almost instantly.","copy":"The queen picked me to deliver mail. My first letter took all afternoon to arrive.","reason":"The stamp delivered the first letter in seconds. It could not have taken all afternoon.","extra":"ache"}],[{"rumor":["hesitate","favorite cake · pause before first bite"],"reply":["spot","tiny tail moving under the icing"],"past":["assemble","three shy singers · secret practice"],"secret":["take the lead","first line sung alone by this pet · others joined later"],"honest":"I gathered the three singers and sang the first line by myself.","copy":"I gathered the three singers and joined in after they sang the first line.","reason":"The pet sang first. The three shy singers joined in afterward.","extra":"deftly"},{"rumor":["make a beeline","straight to flying coach · passed friend without a hello"],"reply":["anxious","first lesson · couldn’t wait to start"],"past":["decipher","secret note in symbols · count six stars"],"secret":["perplexed","only five stars in sight · puzzled reaction"],"honest":"The note asked for six stars. Seeing just five left me scratching my head.","copy":"The note asked for six stars. Seeing seven left me scratching my head.","reason":"The pet saw only five stars. The copy remembers seeing one star too many instead.","extra":"propose"},{"rumor":["stride","usual long steps now short and uneven"],"reply":["the final stretch","long race · very few steps left"],"past":["navigate","star map · boat around three rocks"],"secret":["retrace","homeward journey · same three rocks"],"honest":"My star map helped me sail home along the same path I took out.","copy":"My star map helped me find a new shortcut home that skipped the rocks.","reason":"The boat went back around the same three rocks. It never took a shortcut.","extra":"accomplish"}],[{"rumor":["border","secret flag · crossing between two kingdoms"],"reply":["pressing","unicorn injured · guards needed a signal immediately"],"past":["compromise","one song vs five · agreement on three"],"secret":["ink","concert agreement · two signatures in purple"],"honest":"We settled on three songs, and both our names were in purple.","copy":"We settled on three songs, but only my name was on the paper.","reason":"Both friends signed the agreement. The copy remembers only one signature.","extra":"resolve"},{"rumor":["version","secret song · unfamiliar ending"],"reply":["revise","last line changed for little dragons to sing"],"past":["union","two clubs · one team before the captain was chosen"],"secret":["term","six weeks as captain before next vote"],"honest":"Our clubs had already joined when they chose me to lead for six weeks.","copy":"Our two clubs were still separate when they chose me for my six-week term.","reason":"The clubs joined before they chose a captain. The copy puts that event last.","extra":"district"},{"rumor":["debate","free rides · arguing against own team"],"reply":["amendment","new rule from the judges · defend the other side"],"past":["fault","toy cart stopped · bent wheel replaced"],"secret":["debt","wheel money · two coins still owed at bedtime"],"honest":"I replaced the bent wheel, but I still had two coins to pay back.","copy":"I replaced the bent wheel and paid back every coin before bed.","reason":"The wheel was fixed, but two coins were still owed at bedtime.","extra":"discouraged"}],[{"rumor":["comb","every pocket of my coat · even the hidden ones"],"reply":["task","tailor’s orders · remove loose pins from coats"],"past":["cure","healer’s moon tea · all purple spots gone"],"secret":["gratitude","gold bell from pet to healer · reason for gift"],"honest":"I gave her the little gold bell because her tea cleared my spots.","copy":"The healer gave me a little gold bell when my spots disappeared.","reason":"The pet gave the bell to the healer. The copy reverses who received it.","extra":"observe"},{"rumor":["identical","two royal keys · even the same scratch"],"reply":["instruct","wax key lesson · props for guards’ play"],"past":["honor","promise to stay with the bird until calm · kept"],"secret":["subside","bird’s shaking · stopped during last song"],"honest":"I kept my promise and stayed until the little bird was still.","copy":"I left during the last song while the little bird was still shaking.","reason":"The pet stayed until the shaking stopped. The copy says they left too early.","extra":"opportunity"},{"rumor":["pursuit","shy pet chasing the little prince"],"reply":["embrace","prince’s favorite game · prize for catching him"],"past":["barren","garden soil · no chance of growing seeds"],"secret":["dismayed","reaction to garden news · dropped seeds and cried"],"honest":"I dropped my seeds in tears when I learned the soil was useless.","copy":"I dropped my seeds in tears because weeds were already growing all over our soil.","reason":"Nothing could grow in that soil, so it could not have been covered in weeds.","extra":"placid"}],[{"rumor":["raspy","unfamiliar voice calling my name · scratchy sound"],"reply":["bellow","giant voice practice all morning · cups shaking"],"past":["diagnose","healer’s decision about silver spots · star fever"],"secret":["deteriorate","spots while waiting for the healer · change for the worse"],"honest":"My spots got worse while we waited. Then the healer told us it was star fever.","copy":"My spots were already getting better while we waited for the healer to name the illness.","reason":"The spots grew larger and hurt more while they waited. The copy remembers getting better.","extra":"fetch"},{"rumor":["disdain","young servant ignored · looked like disrespect"],"reply":["hypnotized","dancing puppets · even missed the dinner bell"],"past":["itching to","new flying boots · eager despite nerves"],"secret":["dissolve","fear after each practice jump · eventually gone"],"honest":"I was eager to fly, and each practice jump made me less afraid.","copy":"I was eager to fly, but I grew more afraid with every practice jump.","reason":"The first jumps made the pet less afraid. The copy remembers the opposite change.","extra":"recall"},{"rumor":["scowl","angry face toward the medal winner"],"reply":["spoil","goblin behind winner · popped every balloon"],"past":["stubbornly","five offers of help refused · scarf made alone"],"secret":["superb","judge’s view of the scarf · full marks"],"honest":"I turned down every offer of help, and the judge gave my scarf full marks.","copy":"I finally let the twins finish my scarf, and the judge gave it full marks.","reason":"The pet knitted the whole scarf alone. The copy says the twins finished it.","extra":"perky"}]];
+let sound=true,ac,busy=false;
+const shuffle=a=>{let b=a.slice();for(let i=b.length-1;i>0;i--){let k=Math.floor(Math.random()*(i+1));[b[i],b[k]]=[b[k],b[i]]}return b};
+function noise(dur,cut,amp,delay=0,type='lowpass',sweep=0){
+ if(!ac||!sound)return;
+ const frames=Math.round(ac.sampleRate*dur),buf=ac.createBuffer(1,frames,ac.sampleRate),samples=buf.getChannelData(0);
+ for(let j=0;j<frames;j++)samples[j]=(Math.random()*2-1);
+ let src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+delay;
+ src.buffer=buf;f.type=type;f.frequency.setValueAtTime(cut,t);if(sweep)f.frequency.exponentialRampToValueAtTime(sweep,t+dur);
+ g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(amp,t+dur*.07);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ src.connect(f).connect(g).connect(ac.destination);src.start(t)
+}
+function thump(start,end,duration,delay=0,gain=.12){
+ if(!ac||!sound)return;
+ let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.frequency.setValueAtTime(start,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+duration)
+}
+function sfx(s){try{
+ if(!sound)return;if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ if(s==='paper'){noise(.36,5100,.23,0,'bandpass',690);noise(.25,2600,.2,.11,'bandpass',1100);thump(110,59,.12)}
+ if(s==='button')thump(480,180,.083,0,.08);
+ if(s==='roll'){for(let i=0;i<12;i++){let t=.136*i-.004*i*i;noise(.075,1200,.26,t);thump(174,70,.09,t,.135)}}
+ if(s==='stamp'){noise(.22,2100,.35);thump(190,46,.28,0,.29);thump(520,900,.14,.1,.07)}
+ if(s==='ink'){noise(.62,450,.7,0,'lowpass',2900);for(let i=0;i<7;i++)thump(280+Math.random()*230,50+Math.random()*80,.12,.05*i,.17)}
+ if(s==='pop'){noise(.41,3300,.41,0,'bandpass',550);for(let i=0;i<12;i++)thump(300+Math.random()*700,160+Math.random()*130,.115,.025*i,.048)}
+}catch{sound=false;el('snd').textContent='Sound unavailable'}}
+let raf=0;
+function spray(ink=false){
+ if(reduce)return;cancelAnimationFrame(raf);let w=fx.width=innerWidth,h=fx.height=innerHeight;
+ const colors=ink?['#6736b2','#a96bff','#6633a7','#da88fe']:['#fd6575','#58eff2','#ffe450','#f6ab2d','#92ff7a','#fffde8'];
+ let ps=Array.from({length:ink?64:135},(_,i)=>({x:ink?w*.28:i%2?w*.8:w*.24,y:ink?h*.58:h*.69,vx:(Math.random()-.5)*(ink?21:24),vy:-7-Math.random()*18,r:ink?Math.random()*23+4:Math.random()*8+4,c:colors[i%colors.length],q:Math.random()*6}));
+ let t=performance.now(),last=t;
+ function tick(ms){let a=Math.min(2,(ms-last)/16.67);last=ms;ctx.clearRect(0,0,w,h);ctx.globalAlpha=Math.min(1,Math.max(0,1-(ms-t-590)/530));
+ for(let p of ps){p.vy+=.6*a;p.x+=p.vx*a;p.y+=p.vy*a;p.q+=.12*a;ctx.save();ctx.fillStyle=p.c;ctx.translate(p.x,p.y);ctx.rotate(p.q);if(ink){ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill()}else ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);ctx.restore()}
+ if(ms-t<1150)raf=requestAnimationFrame(tick);else ctx.clearRect(0,0,w,h)
+ }raf=requestAnimationFrame(tick)
+}
+const gameRoot=document.getElementById('shell'),el=id=>document.getElementById(id),fx=el('fx'),ctx=fx.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const embedded=window.self!==window.top, ix=[0,1,2], ids=['A','B','C'], pets=['Pip','Saffron','Fig'], jobs=['Dragon keeper','Fox keeper','Owl keeper'], heroes=['Scout','Tracker','Lookout'];
+const sets=['5A · pp. 1–2 · Camping with the President','5A · pp. 9–10 · One Hen','5A · pp. 17–18 · The Future of Transportation','5A · pp. 25–26 · The Boy Who Invented TV','5A · pp. 33–34 · Second Day First Impressions','5A · pp. 41–42 · Who Wrote the U.S. Constitution?','5A · pp. 49–50 · Blancaflor','5D · pp. 9–10 · Ida B','My 15 words · Improv'];
+const rescue=[
+['Fog swallows the path. The copy can imitate your voices.','Flash a beacon','It cuts through fog but the copy can see it.','Call from the tunnel','Your voices travel farther but the tunnel echoes.','What signal shows who you are?','How will you lead the pet safely?','What must you encourage the frightened pet to do?','A tiny answering flash appears.','Three voices cut through the echoes.'],
+['The bridge has fallen. The village needs it too.','Lift a basket','Fast, but it carries only one pet.','Build a rope bridge','Everyone can cross, but the ropes might snap.','What will you lift first?','Why will the plan work with what you have?','How will this help the village do well later?','A little paw peeks over the basket.','The village crosses behind your pet.'],
+['Sleeping guards block the only path out.','Sneak past','A single squeak could wake them.','Roll a noisy cart','They may follow it or spot you.','How will your pet move closer?','What did you learn by studying the guards?','How can you keep their attention elsewhere?','The last guard snores through the escape.','The guards run after the cart.'],
+['A favorite wind-up toy lies in pieces. The pet refuses to leave it.','Fix it here','A missing piece might delay everyone.','Carry it home','Your pet has to trust your promise to fix it later.','Who will put the toy back together and where?','What does the pet care about so much?','What does your pet long for most?','The toy takes its first wobbly step.','The last little wheel fits back in place at home.'],
+['Floating stones are drifting apart over the river.','Jump across','Quick, but the last jump is very wide.','Ride a stone','No jumping, but it might drift past home.','What takes a quick, skillful move?','Which change would make the plan safer?','What will the team succeed in doing together?','Three paws catch the last jumper.','The stone bumps gently against the bank.'],
+['Two neighborhoods both claim the only rescue boat.','Share the boat','Both crews want to steer.','Trade for the boat','You must offer something both crews need.','How can you settle the argument?','What can each part of town offer?','How will you cheer up the crew that lost hope?','Both crews row in time.','Both crews cheer as the boat returns.'],
+['A lake giant sleeps beside your pet. Its breath rocks the shore.','Paddle around','A splash might wake the giant.','Tiptoe across its hand','A shortcut, but the fingers might close.','What must you watch very closely?','When is your best chance to cross?','What must stay calm for this to work?','The last ripple disappears behind you.','The giant opens its fingers and lets you pass.'],
+['Your tired pet sees two identical homes. One is a trap.','Bring a familiar object','The copy may have one too.','Act out a shared memory','You must get every detail right.','What can you bring back as proof?','What can only a real friend remember?','How can you get your pet lively again?','A familiar scent leads the pet home.','Your pet joins in the act.'],
+['The last path home is fading. Use your three remaining words to make one escape plan.','Borrow a flying carpet','It only carries two riders.','Wake the bridge troll','The troll wants a surprise in return.','Start an escape plan using your word.','Use your word to find a risk in that plan.','Use your word to solve that risk.','The carpet lands on the castle roof.','The delighted troll lowers the bridge.']
+];
+const spots=['Moonrise Bakery','Glasshouse','Star Tower'], traits=[['Warm','Cold'],['Gold','Silver'],['Bells','Drums']],detail=['the glass','the frame','the sound'], lines=[['I held my paw near the glass. It felt warm!','Frost on the glass! It was icy cold.'],['I brushed off the leaves. The frame was gold!','Under the leaves I saw a silver frame.'],['I heard bells ringing through the tower!','I heard drums beating through the tower!']],gates=['Sunrise','Rose','Twilight','Midnight'],colors=['#bf7929','#a74368','#6041ad','#1e717e'], signs=['☀','❀','☾','✧'], bits=[[0,0,0],[0,1,1],[1,0,1],[1,1,0]],order=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const art=n=>'<span aria-hidden="true" class="art r'+Math.floor(n/3)+'" style="--x:'+(n%3)*50+'%"></span>';
+function b(action,txt,c='',v='',disable=false){return '<button type="button" class="'+c+'" data-do="'+action+'" data-val="'+v+'" '+(disable?'disabled':'')+'>'+txt+'</button>'}
+const join=fn=>ix.map(fn).join(''), tag=t=>'<div class="eyebrow">'+t+'</div>', bar=t=>'<div class="bar">'+t+'</div>',trio=t=>'<div class="trio">'+t+'</div>',lead=t=>'<p class="lead">'+t+'</p>',note=t=>'<p class="note">'+t+'</p>',hero=(i,t)=>'<div class="hero">'+art(i)+'<div class="story">'+t+'</div></div>';
+let set=0,deal=3,students=heroes.slice(),pet=pets.slice(),custom=[],S,records,copy,exit,lex,R;
+const pn=i=>esc(pet[i]), who=i=>ids[i]+' · '+esc(students[i]), short=()=>esc(sets[set].split(' · ').slice(0,2).join(' · '))+' / Case '+deal;
+const pop=el('popup'), close=()=>{pop.close();el('paper').innerHTML=''};
+function show(t){el('paper').innerHTML=t;if(!pop.open)pop.showModal();pop.scrollTop=0}
+function improv(){
+ const fact=[['spilled blue paint on a poster','kept the poster spotless'],['the toy broke in half','the toy stayed in one piece'],['gave away a kite','kept the kite']],loc=[['in the garden','in the kitchen'],['during lunch','after dinner'],['at the river','at the castle']];
+ return ix.map(i=>{
+  const w=j=>custom[5*i+j][0],a=(Math.floor(deal/4)+i)%2,z=(Math.floor(deal/3)+i)%2;
+  let t=['I spilled blue paint on a poster','My toy broke in half','I gave away a kite'][i];
+  let f=['I kept the poster spotless','My toy stayed in one piece','I kept the kite'][i];
+  let q=a?f:t,h=a?t:f, place=loc[i][z];
+  return {rumor:[w(0),'Invent one odd thing {pet} did at the parade. Make your word part of the action.'],reply:[w(1),'Listen to the report about {pet}. Use your word to give a possible innocent reason for that exact action.'],past:[w(2),'Yesterday · '+(i===1?'about {pet} · ':'{pet} ')+fact[i][a]+'. Use your word to explain why.'],secret:[w(3),'This happened '+place+'. Use your word to explain how you know where or when it happened.'],honest:q+' '+place+'.',copy:(z?q+' '+loc[i][1-z]:h+' '+place)+'.',reason:z?'The witness places this event '+place+'.':'The real memory was “'+q+'.”',extra:w(4)}
+ });
+}
+function reset(){
+ let k=deal-1;copy=k%3;exit=Math.floor(k/3)%4;
+ let src=set===8?improv():PACK[set];records=order[Math.floor(k/12)].map(i=>src[i]);lex=new Map(set===8?custom:BANK.slice(set*15,set*15+15));R=rescue[set];
+ S={phase:'home',sent:[],asked:[],first:-1,accuse:-1,door:-1,plan:-1,fail:0,checked:[false,false,false]};draw();printSheets()
+}
+function cards(i){
+ let behind=(i+2)%3,ahead=(i+1)%3;
+ return [[i,'rumor','Parade · Tell what looked wrong'],[behind,'reply','Parade · Wait for a question'],[ahead,'past','Yesterday · First witness'],[behind,'secret','Yesterday · Second witness'],[i,'extra','Rescue · Build on the plan']].map(([n,k,title],j)=>{
+ let [word,clue]=j===4?[set===8?records[n].extra:PACK[set][i].extra,R[5+i]]:records[n][k];
+ return {word,n,title,clue:clue.replaceAll('{pet}',pet[n]),meaning:lex.get(word)}
+ })
+}
+function strip(i,printed=false){
+ let end=printed||['rescue','review','won'].includes(S.phase)?5:['ask','verdict'].includes(S.phase)?4:2;
+ return '<div class="ribbon">'+art(i)+'<div><small>'+jobs[i]+' · '+pn(i)+'</small><span class="name">'+who(i)+'</span></div></div>'+note('Keep your notes private. Make a full sentence with each bold word. Tell your teacher. Both partners must hear you. You may change the verb tense.')+
+ cards(i).slice(0,end).map((c,j)=>'<section class="secret"><small>'+(j+1)+' · '+c.title+(j===4?'':' · '+pn(c.n))+'</small><b>'+esc(c.word)+'</b><p>'+esc(c.clue)+'</p>'+(printed?'':'<details><summary>Need the meaning?</summary>'+esc(c.meaning||'Check the textbook meaning')+'</details>')+'</section>').join('')+
+ note('Ask “What did you see when that happened?” Listen, then say “I heard you say ___. That makes me think ___ because ___.”')+(printed?note('Fold the last three clues under. Open 3 and 4 at Yesterday. Save 5 for the rescue.')+'<div class="gloss"><b>Book help · fold under</b><br>'+cards(i).map(c=>esc(c.word)+' — '+esc(c.meaning||'See textbook')).join(' &nbsp; • &nbsp; ')+'</div>':'')
+}
+function printSheets(){el('print').innerHTML=join(i=>'<article class="sheet"><div class="kicker">SPARKADE · '+short()+'</div><h2>The Fourth Shadow</h2>'+strip(i,true)+'</article>')}
+function backwards(i){return (i===copy)!==(deal>36)} function report(i){return bits[exit][i]^(backwards(i)?1:0)} function law(){return deal>36?'The copy reports honestly. Reverse each report from a real pet.':'Reverse a report only if its scout was the copy.'}
+function reports(){return bar(S.sent.map(i=>'<span class="token">'+pn(i)+' reported <strong>'+traits[i][report(i)]+'</strong></span>').join(''))}
+function doors(action){return '<div class="four">'+gates.map((g,j)=>b(action,'<span class="glass">'+signs[j]+'</span><strong>'+g+'</strong><span>'+bits[j].map((v,i)=>traits[i][v]).join(' · ')+'</span>','mirror '+(j===S.door?'selected':''),j).replace('type="button"','style="--c:'+colors[j]+'" type="button"')).join('')+'</div>'}
+function quote(i){return esc(records[i][i===copy?'copy':'honest'].replaceAll('{pet}',pet[i]))}
+function home(){
+ return hero(6,tag('Lantern festival  /  Three detectives')+'<h1>The Fourth<br><em>Shadow</em></h1>'+lead('Three pets came home. Four shadows followed them.')+'<p>One pet is a mirror copy. Find your real friend before you open the wrong mirror.</p>'+bar(b('start','Start investigation  →','gold go')+b('setup','Case & words'))+note(short()+' · 20 min'))+
+ '<div class="line">'+join(i=>'<span class="token">'+who(i)+' <span class="mint">✦</span> '+pn(i)+'</span>')+'</div>'
+}
+function debate(){
+ return tag('The parade  /  Your first call')+'<h2>Who gets the two lanterns?</h2>'+lead('Every pet acted strangely. Each of you saw something the others missed.')+
+ trio(join(i=>'<div class="card">'+art(i)+'<span class="tag">'+who(i)+'</span><div class="pad"><strong>'+pn(i)+'</strong>'+spots[i]+' · '+detail[i]+'</div></div>'))+
+ '<div class="panel"><p><b>Keep your clues hidden.</b> Give full-sentence answers to the teacher. Restart from the first word after any error. Open 1 and 2. Tell us what worried you using your first word. Ask a teammate what else happened. Only then can they share their second clue aloud.</p><p>Point together at the pet you trust least. Disagree? Explain which detail could change your mind.</p></div>'+bar(b('scout','Teacher check  →','gold')+b('nudge','We’re stuck'))
+}
+function scouts(){return tag('Choose a scout  /  '+(2-S.sent.length)+' lantern'+(S.sent.length?'':'s')+' left')+'<h2>Where should we look?</h2>'+lead(S.sent.length?'You can send one more pet. Which report would you trust?':'Each pet knows one place. The third place will stay dark.')+reports()+
+ trio(join(i=>b('send',art(3+i)+'<span class="tag">'+pn(i)+'</span><span class="pad"><strong>'+spots[i]+'</strong>'+(S.sent.includes(i)?'Lantern spent':('Check '+detail[i]+'  →'))+'</span>','card '+(S.sent.includes(i)?'done':''),i,S.sent.includes(i))))+note('Your scout will report a detail about the mirror that holds your missing friend. You cannot take a lantern back.')}
+function found(){
+ let i=S.sent[S.sent.length-1];return hero(3+i,tag(spots[i]+' / '+pn(i))+'<h2>'+traits[i][report(i)]+'!</h2><blockquote>“'+lines[i][report(i)]+'”</blockquote><p>Tell your teacher what this rules out and why.</p>'+b('next',S.sent.length===1?'Send one more pet  →':'Find the mirror  →','gold go'))
+}
+function twist(){return hero(7,tag('The fourth shadow')+'<h2>“You trusted them?”</h2>'+lead(deal>36?'“I cursed the two real pets! They report the opposite. My copy reports the truth.”':'“My copy always reports the opposite. Did you give it a lantern?”')+'<p><b>Warm ↔ Cold &nbsp;·&nbsp; Gold ↔ Silver &nbsp;·&nbsp; Bells ↔ Drums</b></p><p>“I copied everything from today. But I got one thing wrong about yesterday.”</p>'+b('ask','Question the pets  →','gold go'))}
+function interviews(){
+ return tag('Yesterday  /  '+S.asked.length+' of 3 heard')+'<h2>Which memory doesn’t fit?</h2>'+lead('Open clues 3 and 4. Pick a pet. Its keeper asks, “What do you remember about yesterday?”')+
+ trio(join(i=>{let yes=S.asked.includes(i);return b('hear',art(i)+'<span class="tag">'+who(i)+'</span><span class="pad"><strong>'+pn(i)+'</strong><span class="quote">'+(yes?'“'+quote(i)+'”':'Ask about yesterday  →')+'</span></span>','card '+(yes?'open':''),i)}))+
+ '<p>Both witnesses answer aloud using their words. Tell your teacher which two details fit and which conflict. The keeper retells the evidence before you move on.</p>'+bar(b('verdict','Make our case  →','gold','',S.asked.length!==3)+b('nudge','Help us compare'))
+}
+function verdict(){
+ return tag('The verdict  /  First guess · '+gates[S.first])+'<h2>Keep your choice or switch?</h2>'+reports()+
+ '<div class="panel"><p><b>Who is the copy?</b> One witness defends a true detail. Another challenges the false one. The keeper repeats both and explains which report changes, if any.</p>'+bar(join(i=>b('suspect',pn(i),i===S.accuse?'selected':'',i))+b('recall','Hear memories again','muted'))+'</div>'+
+ '<p>'+law()+' <b>Warm ↔ Cold · Gold ↔ Silver · Bells ↔ Drums</b></p>'+doors('door')+bar(b('try','Test our theory  →','gold go','',S.accuse<0||S.door<0)+b('ask','Review interviews','muted'))
+}
+function revealCase(){let j=S.sent.includes(copy),cause=deal>36?(j?'One real scout was cursed. Your team caught the switch.':'Both real scouts were cursed. You fixed both reports.'):(j?'The copy took a lantern and tried to send you the wrong way.':'The copy stayed behind. Both of your scouts told the truth.');return hero(copy,tag('The shadow cracks  /  '+gates[exit])+'<h2>“It’s me! I’m in here!”</h2>'+lead('The real '+pn(copy)+' taps the glass. '+cause)+'<p>'+esc(records[copy].reason)+'</p><p><b>'+S.sent.map(i=>traits[i][bits[exit][i]]).join(' + ')+' → '+gates[exit]+'</b></p><p>Tell '+pn(copy)+' which teammate helped you figure it out and how.</p>'+b('path','Open the mirror  →','gold go'))} function save(){
+ return tag('Beyond the '+gates[exit]+' mirror')+'<h2>'+pn(copy)+' needs you!</h2>'+lead(R[0])+'<div class="two">'+[0,1].map(j=>b('plan',R[1+2*j]+'<span class="sub">'+R[2+2*j]+'</span>','choice '+(S.plan===j?'selected':''),j)).join('')+'</div>'+
+ '<div class="panel"><p><strong>Use clue 5.</strong> A pitches an escape. B repeats it and names a danger. C changes the plan to fix it. Use your last word to make your part work.</p>'+bar(join(i=>'<span class="token">'+who(i)+' · '+esc(cards(i)[4].word)+'</span>'))+'</div>'+
+ '<p>Choose your route together. Act it out loud enough for both partners to hear.</p>'+b('review','Our rescue is ready  →','gold go','',S.plan<0)
+}
+function review(){
+ return tag('Teacher check  /  '+R[1+2*S.plan])+'<h2>Did all three voices bring '+pn(copy)+' home?</h2><p>Teacher, confirm each child used all five words meaningfully in full sentences aloud, asked a real question and built on a teammate’s clue. Have them repair any missing line now. After any mistake, restart the entire sentence. Check that the two witnesses defended their details and the keeper explained the mirror choice.</p>'+trio(join(i=>b('confirm',art(i)+'<span class="pad"><strong>'+who(i)+'</strong><span class="sub">'+cards(i).map(c=>esc(c.word)).join(' · ')+'</span><br>'+(S.checked[i]?'✓ Heard all five':'Confirm I heard all five')+'</span>','card '+(S.checked[i]?'open selected':''),i)))+bar(b('won','Bring everyone home  →','gold go','',!S.checked.every(Boolean))+b('rescue','Rehearse the rescue','muted'))+note('No microphone or account connection. The teacher judges spoken English. Help and book use are welcome.')}
+function win(){return hero(8,tag('Case closed  /  '+gates[exit])+'<h2>Three pets.<br>Three shadows!</h2>'+lead(R[8+S.plan]+' '+pn(copy)+' leaps back into the courtyard.')+'<p><strong>✦ 10 Sparkles each</strong> · Trial reward only. No balances changed.</p>'+bar(b('again','Deal another case','gold')+b('setup','Change the words'))+note('Which teammate changed your mind? Tell them how.'))}
+const stages={home,debate,scout:scouts,found,guess:()=>tag('The hall of mirrors')+'<h2>Which mirror fits both reports?</h2>'+lead('Make a first guess together. You can change your minds.')+reports()+doors('guess'),twist,ask:interviews,verdict,unmask:revealCase,rescue:save,review,won:win};
+const titles={home:'Grade 5  /  Cooperative mystery',debate:'01  /  The parade',scout:'02  /  The search',found:'02  /  Scout report',guess:'02  /  First theory',twist:'03  /  An interruption',ask:'03  /  Yesterday',verdict:'04  /  The verdict',unmask:'04  /  The discovery',rescue:'05  /  Rescue',review:'05  /  The last word',won:'✦  Mission complete'};
+
+let pair=[1,0];
+try{let x=JSON.parse(localStorage.getItem('sparkade.painted.cast.1'));if(Array.isArray(x)&&x.length===2&&x.every((v,i)=>Number.isInteger(v)&&v>=0&&v<(i?5:6)))pair=x}catch{}
+const escort=['Prism Dragon','Stormwolf','Sunbird','Tide Otter','Groveback'][pair[1]],color=['#75ffef','#c0c4ff','#ffc063','#69d9ff','#aefa89'][pair[1]];
+const sheet=new Image(),zoo=new Image();
+sheet.src='../../assets/'+['hero','hero-alt','academy','scholar','varsity','sky'][pair[0]]+'.webp';
+zoo.src='../../assets/pets.webp';
+const cells=[[[34,12,268,276],[368,4,249,285],[688,5,251,283],[981,25,293,265],[1327,20,267,267]],[[5,333,301,250],[327,332,311,233],[640,340,306,247],[952,357,336,202],[1306,342,300,234]],[[28,638,270,287],[337,631,288,295],[643,642,293,284],[976,654,282,271],[1300,651,288,272]]];
+const cue={
+ home:'Three keepers, one copy. Take one sheet each. Keep it hidden. Tell the teacher your first clue in a sentence, then listen for a detail that changes your mind.',
+ debate:'Use word 1 to describe what looked odd. Explain to the teacher why a detail you heard could have an innocent explanation. Use word 2.',
+ scout:'Each lantern buys one report. Which two details would help you rule out the most mirrors? Tell the teacher why.',
+ found:'Retell the report in your own words. Which mirror can you rule out now? Give your reason to the teacher.',
+ guess:'Find the one mirror that matches both reports. What assumption are you making about your scouts?',
+ twist:'Explain the spell to your teacher. Who could have misled you? Your first answer is only a theory.',
+ ask:'One keeper asks the question. Both witnesses use clues 3 and 4 to answer the teacher. The keeper puts both details together.',
+ verdict:'Which memory disagrees with the two witnesses? Remember the spell before you apply the reports.',
+ unmask:'What did a teammate say that helped change or confirm your theory? Explain it to the teacher.',
+ rescue:'Use your final word to add to the rescue. First explain the risk you heard, then say how you can improve the plan.',
+ review:'The teacher must hear all five words from each keeper. If any word is wrong, repeat the full sentence from the beginning.',
+ won:'Which two spoken clues had to fit together before you could find the copy? Tell the teacher how they helped.'
+};
+const companion='<button class="pairSlot" data-do="petHint" title="Ask your guides" aria-label="Ask your guides for a hint"><canvas width="720" height="540" aria-hidden="true"></canvas></button>';
+let started=0,currentCanvas,guideRAF=0;
+function paintPair(canvas,t,large,active=true){
+ let g=canvas.getContext('2d');g.clearRect(0,0,720,540);
+ if(!sheet.naturalWidth||!zoo.naturalWidth)return;
+ const cyc=t%5.8,won=S.phase==='won',surprise=S.phase==='twist';
+ const k=won?10:surprise?3:cyc<.94?2:cyc>3.8&&cyc<3.965?1:cyc>4.85&&cyc<5.6?3:0;
+ const row=won||cyc<.86?2:surprise||cyc>4.92&&cyc<5.5?1:0;
+ let rise=reduce?0:row===1?12+14*Math.sin(6*t):row===2?32*Math.abs(Math.sin(5*t)):0;
+ const xs=large?221:215,xp=large?501:507;
+ const rr=Math.floor(k/4),top=[0,360,701][rr],hh=[360,341,385][rr],scale=1.25;
+ function pool(x,y,r,c){g.save();g.translate(x,y);g.scale(1,.22);let s=g.createRadialGradient(0,0,0,0,0,r);s.addColorStop(0,c);s.addColorStop(1,'transparent');g.fillStyle=s;g.fillRect(-r,-r,r*2,r*2);g.restore()}
+ pool(xs,482,185,'#120c2af9');pool(xp,478,166,'#100e2bee');
+ g.save();g.shadowBlur=18;g.shadowColor='#20112a5e';g.shadowOffsetY=6;
+ const stride=won&&!reduce?Math.max(0,Math.sin(5*t))*24:0;
+ g.drawImage(sheet,k%4*362,top,362,hh,xs-([196,196,186,169][k]||180)*scale,486-hh*scale-stride,362*scale,hh*scale);
+ let [x,y,w,h]=cells[row][pair[1]],s=Math.min(262/h,315/w);
+ g.drawImage(zoo,x,y,w,h,xp-w*s/2,479-h*s-rise,w*s,h*s);
+ g.restore();
+ if(large)for(let i=0;i<22;i++){
+   const f=(t*.19+i*.2815)%1;g.save();g.translate(40+(i*239)%636+10*Math.sin(f*6+i),480-438*f);
+   g.globalAlpha=Math.sin(Math.PI*f)*.84;const size=(i%4===0?12:4)*g.globalAlpha;
+   g.fillStyle=i%2?'#fff1a9':color;g.shadowBlur=8;g.shadowColor=color;
+   g.beginPath();g.moveTo(0,-size);for(let j=0;j<4;j++){g.quadraticCurveTo(0,0,size,0);g.rotate(Math.PI/2)}g.fill();g.restore()
+ }
+}
+function mountPair(){
+ const feature=document.querySelector('#shell[data-scene=home] .hero,#shell[data-scene=won] .hero');
+ document.querySelector('.guideTray').replaceChildren();
+ const holder=feature||document.querySelector('.guideTray');
+ holder.insertAdjacentHTML('beforeend',companion);
+ currentCanvas=holder.querySelector('canvas');
+ started=performance.now();
+ cancelAnimationFrame(guideRAF);
+ function loop(ms){
+   if(!currentCanvas?.isConnected)return;
+   if(!pop.open&&!document.hidden)paintPair(currentCanvas,reduce?2:(ms-started)/1000,!!feature);
+   if(!reduce)guideRAF=requestAnimationFrame(loop)
+ }
+ loop(started)
+}
+sheet.onload=zoo.onload=()=>{if(currentCanvas&&reduce)paintPair(currentCanvas,2,true)};
+function advice(){
+ show('<div class="pairDialogue"><canvas width="720" height="540" aria-hidden="true"></canvas><div>'+tag('Your guide · '+escort)+'<h2>Listen for a detail</h2>'+lead(cue[S.phase])+'</div></div>'+b('close','Back to the case','gold'));
+ paintPair(el('paper').querySelector('canvas'),.34,false)
+}
+function pauseCase(){show(tag('Paused')+'<h2>The lanterns are safe</h2>'+lead('Correct any word or grammar slip. The original speaker repeats the entire sentence to the teacher.')+bar(b('close','Resume','gold')+b('guide','Teacher guide')+b('skyHome','Courtyard')))}
+function leaveCase(){if(embedded)parent.postMessage({type:'sky:return'},location.origin);else location.assign('../')}
+function checkpoint(target){
+ const first=target==='scout';
+ show(tag('Teacher check')+'<h2>'+ (first?'Have you heard all six statements?':'Did all three keepers explain the evidence?')+'</h2>'+lead(first?'Each student must use words 1 and 2 in two complete sentences.':'Each student must use words 3 and 4 to answer and retell what they heard.')+'<p>One wrong word? Have that student say the entire sentence again from the beginning.</p>'+bar(b('admit','Teacher · Accept','gold',first?1:2)+b('close','Repeat from the beginning')))
+}
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!pop.open&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.nodeName)){e.preventDefault();pauseCase()}
+});
+
+function draw(jump=true){
+ gameRoot.dataset.scene=S.phase;el('status').textContent=titles[S.phase];el('main').innerHTML=stages[S.phase]();
+ mountPair();let homePage=S.phase==='home',end=S.phase==='won';
+ el('team').innerHTML=homePage||end?'<span class="note">'+(homePage?('Print one sheet each or pass a private screen.'):'All three detectives earned the team prize.')+'</span>':'<small>Private clues</small>'+join(i=>b('private',who(i),'',i));
+ el('quick').innerHTML=b('print','Print 3 clue sheets')+b('help','Speaking help')+(!homePage?b('restart','Start over'):'');
+ if(jump){window.scrollTo(0,0);if(!reduce&&S.phase!=='home')el('main').animate([{opacity:.42,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:290})}
+}
+function go(phase,fxName='paper'){close();S.phase=phase;draw();sfx(fxName)}
+function setup(){
+ show(tag('Teacher setup')+'<h2>Choose your case</h2><label>Vocabulary textbook<select id="list">'+sets.map((n,i)=>'<option value="'+i+'" '+(set===i?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label><div id="preview"></div><div id="custom"><label>15 words, one per line. You can add a meaning after |<textarea id="paste" rows="5" placeholder="brisk | quick and energetic&#10;delicate | easily broken">'+esc(custom.map(x=>x.filter(Boolean).join(' | ')).join('\n'))+'</textarea></label>'+note('Improv mode uses your words. Students invent the parade events and explain fixed memories. Preview for a natural fit. A list matching a built-in set will open its written case.')+'</div>'+
+ '<div class="two compact"><label>Case number · 1–72<input id="num" type="number" min="1" max="72" value="'+deal+'"></label><div class="line">'+b('dice','Random case')+'</div></div>'+note('The number sets the cast, the copy and the mirror. Cases 37–72 change the spell. Print again after any changes. Use the same number and list to replay.')+
+ join(i=>'<div class="two compact"><label>Detective '+ids[i]+'<input id="stu'+i+'" maxlength="16" value="'+esc(students[i])+'"></label><label>'+['Dragon','Fox','Owl'][i]+' name<input id="pet'+i+'" maxlength="16" value="'+esc(pet[i])+'"></label></div>')+'<p id="error" class="error" role="alert"></p>'+b('apply','Use this case & reset','gold')+note('Trial session. Use nicknames. A reload restores the opening case. No student accounts needed.'));
+ el('list').onchange=preview;preview();
+}
+function preview(){let k=+el('list').value;el('custom').hidden=k!==8;el('preview').innerHTML=k===8?'':note(BANK.slice(k*15,k*15+15).map(x=>esc(x[0])).join(' · '))}
+function apply(){
+ let k=+el('list').value,num=+el('num').value,words=[],err=s=>{el('error').textContent=s};
+ if(!Number.isInteger(num)||num<1||num>72)return err('Choose a case number from 1 to 72.');
+ if(k===8){
+ let raw=el('paste').value.trim();
+ words=raw.split(raw.includes('|')?/\r?\n/:/[\r\n,]+/).filter(x=>x.trim()).map(x=>{let [w,...m]=x.split('|');return [w.trim(),m.join('|').trim()]});
+ let lower=words.map(x=>x[0].toLowerCase());
+ if(words.length!==15||new Set(lower).size!==15||lower.includes(''))return err('Use 15 different words. I found '+new Set(lower.filter(Boolean)).size+'.');
+ if(words.some(([w,d])=>w.length>35||d.length>90))return err('Keep each word under 36 characters and each meaning under 91.');
+ let match=PACK.findIndex((_,i)=>BANK.slice(i*15,i*15+15).every(([w])=>lower.includes(w.toLowerCase())));
+ if(match!==-1)k=match
+ }
+ let p=ix.map(i=>el('pet'+i).value.trim()||pets[i]);
+ if(new Set(p.map(x=>x.toLowerCase())).size!==3)return err('Give each pet a different name.');
+ students=ix.map(i=>el('stu'+i).value.trim()||heroes[i]);pet=p;if(words.length)custom=words;set=k;deal=num;close();reset()
+}
+function guide(){show(tag('Teacher guide · '+short())+'<h2>Three voices in 20 minutes</h2><p>Read the opening. Students may ask one another for evidence. All answers go to you, and only you check them. One wrong word means restarting the sentence. Watch who asks for evidence, who changes a theory and who is still waiting to speak.</p>'+
+ '<p><b>0–2 · Set up.</b> Choose a word set and case before printing. Give each keeper their own sheet, folded below clue 2. Without paper, pass a device with projection off. Hide each hand before passing. The teacher controls the shared screen.</p>'+
+ '<p><b>2–6 · Let them disagree.</b> Each keeper shares an observation with word 1, asks a real follow-up and responds to a question with word 2. Let them change their vote. There is no provable copy yet. Wait for all six statements before sending scouts.</p>'+
+ '<p><b>6–9 · Search.</b> Spend two lanterns together. Have one child explain each report and the third make a first prediction. Let the surprise play.</p>'+
+ '<p><b>9–14 · Interviews.</b> The students choose the order. Each keeper asks about yesterday, then retells both witnesses’ answers. Each student uses words 3 and 4 about two different pets. Ask “Which part do you believe? Who can check the other part?”</p>'+
+ '<p><b>14–17 · Make the case.</b> Require two witness statements about the same pet. Its keeper must use both to defend the final mirror. A correct tap alone earns nothing. If they miss, ask for a new reason before trying again.</p>'+
+ '<p><b>17–20 · Rescue.</b> Choose a route. Everyone uses word 5 to improve one plan aloud. Confirm each pupil once after hearing all five meaningful uses and a specific response to a peer. Corrected sentences count. The 10-Sparkle prize is simulated in this trial.</p>'+
+ '<p><b>Support.</b> Give ten quiet seconds, a retry, then a starter. Allow the book and a short meaning. The original speaker must complete the whole sentence so both partners hear. No proxy answers. If a child is stuck, hear a partner’s question first and return to them.</p>'+
+ note('This trial has no password or speech detection. Keep control of teacher screens and reward approval. Avoid projecting private clues or the solution.')+bar(b('keyCover','Teacher answer key')+(S.phase==='home'?b('setup','Case & words'):''))
+ )}
+function key(){show(tag('Private · '+short())+'<h2>'+pn(copy)+' is the copy.</h2><p>“'+quote(copy)+'”</p><p>'+esc(records[copy].reason)+'</p><p><b>'+gates[exit]+'</b> · '+bits[exit].map((v,i)=>traits[i][v]).join(' · ')+'</p>'+join(i=>'<p>'+pn(i)+' would report <b>'+traits[i][report(i)]+'</b>. '+(backwards(i)?'Reverse that only if sent.':'Keep this report if sent.')+'</p>')+'<h3>Listening record</h3>'+join(i=>'<p><b>'+who(i)+'</b> · '+cards(i).map(c=>esc(c.word)).join(' · ')+'</p>')+note('A different plan is fine if the team explains how it handles the risk. Check meaning and reasoning, including an accurate retelling.'))}
+function help(){
+ show(tag('All three voices')+'<h2>Need a way in?</h2><p>Think quietly for ten seconds. Read the short meaning or check your textbook. Say your idea out loud in a full sentence so both partners can hear.</p><div class="panel"><p>“I’m worried about ___ because ___.”</p><p>“You said ___. What else happened then?”</p><p>“That could also mean ___ because ___.”</p><p>“I agree about ___, but how do you explain ___?”</p><p>“I changed my mind when you said ___.”</p></div><p>Try again if you need to. A friend may ask a question. You answer your teacher in a full sentence. Never show your card.</p>')
+}
+function attempt(){
+ if(S.accuse!==copy||S.door!==exit){
+ S.fail++;sfx('ink');let missed=S.accuse!==copy;
+ let msg=missed?'The pet you picked remembered correctly. Ask both witnesses to defend the pet you just accused. Which other pet changed one detail?':'The glass stayed shut. Check the spell. '+law()+' Match both corrected details to one mirror.';
+ if(S.fail>1)msg+=missed?' Compare the memories about '+pn(copy)+' again.':' Check '+detail[S.sent[0]]+' first. It must be '+traits[S.sent[0]][bits[exit][S.sent[0]]].toLowerCase()+'.';
+ S.door=-1;if(missed)S.accuse=-1;draw(false);show(tag('A crack in the glass')+'<h2>The shadow slipped away!</h2>'+lead(msg)+'<p>Before trying again, have a new speaker explain what changed. No Sparkles lost.</p>'+b(missed?'ask':'close','Reopen the case','gold'));return
+ }
+ go('unmask','stamp');spray()
+}
+function dealAgain(){let v=deal;while(v===deal)v=1+Math.floor(Math.random()*72);deal=v;close();reset()}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-do]');if(!btn||btn.disabled)return;
+ let a=btn.dataset.do,i=Number(btn.dataset.val);
+ if(a!=='sound')sfx('button');
+ switch(a){
+ case 'close':close();break;
+ case 'sound':sound=!sound;el('snd').textContent='Sound '+(sound?'on':'off');if(sound)sfx('pop');break;
+ case 'screen':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});break;
+ case 'guide':guide();break;
+ case 'pause':pauseCase();break;
+ case 'petHint':advice();break;
+ case 'skyHome':if(!['home','won'].includes(S.phase))show('<h2>Leave this case?</h2><p>You will lose the current clues and progress.</p>'+bar(b('close','Keep investigating','gold')+b('skyLeave','Leave this case')));else leaveCase();break;
+ case 'skyLeave':leaveCase();break;
+ case 'admit':go(i===1?'scout':'verdict');break;
+ case 'keyCover':show(tag('Private answer')+'<h2>Turn off projection first.</h2><p>The next screen gives away the copy and the rescue mirror.</p>'+b('key','Show teacher solution','gold'));break;
+ case 'key':key();break;
+ case 'help':help();break;
+ case 'setup':setup();break;
+ case 'apply':apply();break;
+ case 'dice':el('num').value=1+Math.floor(Math.random()*72);sfx('roll');break;
+ case 'print':close();printSheets();window.print();break;
+ case 'start':go('debate','stamp');break;
+ case 'private':show('<div class="private">'+tag('Private · turn off projection')+'<h2>Pass to '+who(i)+'</h2>'+art(i)+'<p>Everyone else, look away. Close and hide before passing it back.</p>'+b('reveal','Open private clues  →','gold',i)+'</div>');break;
+ case 'reveal':show(strip(i)+b('close','Hide my clues','gold'));break;
+ case 'nudge':show(S.phase==='debate'?tag('A question for each keeper')+'<h2>Could there be another reason?</h2>'+join(j=>'<p>'+who(j)+', ask '+who((j+1)%3)+' what else happened near '+pn(j)+'. Explain if their answer changes your opinion.</p>'):tag('Cross-check')+'<h2>What did you both hear?</h2>'+join(j=>'<p>'+pn(j)+' · '+who((j+2)%3)+' has clue 3. '+who((j+1)%3)+' has clue 4. '+who(j)+' retells both.</p>'));break;
+ case 'scout':checkpoint('scout');break;
+ case 'send':if(S.sent.length<2&&!S.sent.includes(i)){S.sent.push(i);go('found','roll')}break;
+ case 'next':go(S.sent.length===2?'guess':'scout');break;
+ case 'guess':S.first=i;go('twist','ink');spray(true);break;
+ case 'ask':go('ask');break;
+ case 'hear':if(!S.asked.includes(i)){S.asked.push(i);sfx('stamp');draw(false)}else show(tag('Yesterday · '+pn(i))+'<h2>“'+quote(i)+'”</h2><p>What would your two witnesses say?</p>');break;
+ case 'verdict':checkpoint('verdict');break;
+ case 'suspect':S.accuse=i;draw(false);break;
+ case 'door':S.door=i;draw(false);break;
+ case 'recall':show(tag('Yesterday')+'<h2>Compare their words</h2>'+join(j=>'<p><b>'+pn(j)+'</b> · “'+quote(j)+'”</p>'));break;
+ case 'try':attempt();break;
+ case 'path':go('rescue');break;case 'plan':S.plan=i;draw(false);break;
+ case 'review':go('review');break;
+ case 'rescue':S.checked.fill(false);go('rescue');break;
+ case 'confirm':S.checked[i]=!S.checked[i];draw(false);break;
+ case 'won':if(S.checked.every(Boolean)){if(S.phase==='review'){go('won','pop');spray();if(embedded)parent.postMessage({type:'sky:award',skill:'Analyze'},location.origin)}}break;
+ case 'restart':show('<h2>Return to the courtyard?</h2><p>Clear this round. Your case and names will stay.</p>'+b('reset','Restart this case','gold'));break;
+ case 'reset':close();reset();break;
+ case 'again':dealAgain();break;
+ }
+});
+document.addEventListener('fullscreenchange',()=>el('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+if(embedded||!document.fullscreenEnabled)el('full').hidden=true;
+pop.addEventListener('cancel',()=>{el('paper').innerHTML=''});
+reset();
+
+
+})();</script></body></html>
