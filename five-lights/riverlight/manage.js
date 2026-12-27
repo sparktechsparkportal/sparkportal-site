@@ -59,7 +59,7 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
    const locked=[...desk.querySelectorAll('button:enabled,input:enabled,textarea:enabled')]
    locked.forEach(e=>e.disabled=true)
    lock(true)
-   let sent=false,success=false,saved=classId
+   let sent=false,success=false,saved=classId,expectedPet
    try{
     message('Checking the school register…')
     const data=await run('portalPointsData',create?{}:{classId})
@@ -88,6 +88,10 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
     if(!result||typeof result!=='object'||(create?!hasID(result.classId)||list.some(c=>c.classId===result.classId):
        result.classId!=null&&result.classId!==classId)||!receipt(result)||
        (result.ok!==true&&result.classId==null&&result.added==null))throw Error()
+    if(mode==='pet'){
+     const {species,state,stage}=result.companion
+     expectedPet={species,state,stage}
+    }
     saved=result.classId??classId
     finished=success=true
    }catch{
@@ -102,7 +106,7 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
    }
    if(success&&current()){
     dismiss()
-    await onSaved(saved)
+    await onSaved(saved,expectedPet)
    }
   }
  }

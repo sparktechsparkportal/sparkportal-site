@@ -204,3 +204,24 @@
  .v-fleet{gap:30px 3vw}
  .v-lamp{width:clamp(49px,calc(87vw / var(--lamps) - 3vw),85px)}
 }
+
+/* The five choices stay in this ceremony. Each light revisits one page. */
+.v-guest small{margin-left:auto;color:#ffda96;font-size:14px}
+.v-memory h1{font-size:clamp(29px,3.5vw,58px);line-height:1.23;color:#fff4d3;text-wrap:balance}
+.v-thread{display:flex;max-width:440px;width:100%;align-items:center;justify-content:space-between;position:relative;isolation:isolate;padding:8px 0}
+.v-thread:before{content:"";position:absolute;left:5%;right:5%;height:1px;background:linear-gradient(90deg,#ffcd8b,#fff0d7,#f6d683);z-index:-1}
+.v-thread button{width:clamp(44px,4.5vw,62px);aspect-ratio:1;display:grid;place-items:center;color:var(--ray);border:1px solid currentColor;border-radius:50%;background:#0a1832}
+.v-thread .au-icon{width:58%;height:58%;filter:drop-shadow(0 0 5px currentColor)}
+.v-thread button:hover,.v-thread button:focus-visible{outline:2px solid white;outline-offset:4px}
+.v-thread button[aria-pressed=true]{background:#354667;box-shadow:0 0 20px var(--ray),inset 0 0 9px var(--ray)}
+.v-stage .v-link[data-voyage=remember]{border:1px solid #e1bb70;padding:8px 13px;color:#ffe7ac}
+.v-shade button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+ .v-thread button[aria-pressed=true] .au-icon{animation:v-bloom .85s ease-out}
+}
+@media(max-width:760px){
+ .v-memory .v-scene{height:clamp(235px,38svh,350px)}
+ .v-memory h1{font-size:clamp(24px,6vw,32px)}
+ .v-memory .v-caption p{font-size:16px}
+ .v-memory .v-explain{padding:7px 0}
+}

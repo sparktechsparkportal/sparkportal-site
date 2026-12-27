@@ -4,8 +4,8 @@ import {signInTeacher} from '../school-access.js?v=220'
 import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
-import {manage} from './manage.js'
-import {houseBook,voyage} from './voyage.js?story=1'
+import {manage} from './manage.js?story=2'
+import {houseBook,voyage} from './voyage.js?story=2'
 import {icon,crest} from './art.js'
 import {wallet} from './give.js'
 
@@ -191,12 +191,25 @@ function draw(){
   <footer>${canPlay?btn('vault','Word Detective','au-primary')+btn('cup','House Cup')+btn('mission','January mystery'):n?'<p>Speaking games support classes of up to ten students.</p>':''}</footer>
  </section>`
 }
+function setup(){
+ const r=room
+ if(!owner||!isLive(r)||!r.kids.length)return
+ const n=present().length
+ popup('Class ready',`<p class="room-hint">${n} here · ${r.kids.length} active. Check who’s here before sharing the screen.</p>
+  <div class="court-links">
+   ${btn('attendance','Check attendance','au-row')}
+   ${btn('pets',icon('egg')+' Pets & eggs','au-row')}
+   ${n?btn('project',icon('play')+' Project House ceremony','au-row project-entry'):''}
+   ${btn('close','Open courtyard','au-row')}
+  </div>`)
+}
 function tools(){
  const r=room
  popup('Class tools',`<div class="court-links">
   ${present().length?btn('project',icon('play')+' Project House ceremony','au-row project-entry'):''}
   ${owner?btn('pets',icon('egg')+' Pets & eggs','au-row')+btn('students','Edit students','au-row')+btn('edit','Edit class','au-row')+btn('access','Private student PINs','au-row')+btn('create','Create a class','au-row'):`<a href="${local('classes.html?manage=1')}" class="au-row">Sign in as owner to manage classes</a>`}
   ${btn('attendance','Attendance','au-row')}
+  ${present().length?btn('custom','Private ceremony editor','au-row'):''}
   ${r.kids.length<=10&&present().length?btn('activities','Skyway Rally & more','au-row'):''}
   ${btn('copy','Copy student sign-in link','au-row')}
   <a class="au-row" href="${studentURL(r.code)}" target="_blank" rel="noopener">Student sign-in</a>
@@ -272,11 +285,30 @@ function edit(mode,student){
  const valid=()=>current()&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')
  manage({mode,cls:mode==='create'?null:r?.cls,student,run:owner.run,popup,dismiss,valid,
   lock:value=>{if(current()){busy=value;const x=desk.querySelector('.room-x');if(x)x.disabled=value}},
-  onSaved:async id=>{
+  onSaved:async (id,expectedPet)=>{
    if(!current())return
    if(!id)return list()
    await load({classId:id},true)
-   if(mode==='create'&&isLive(room)&&room.cls.classId===id&&!room.kids.length&&!document.hidden)edit('students')
+   if(!isLive(room)||room.cls.classId!==id||document.hidden)return
+   if(mode==='create'&&!room.kids.length)edit('students')
+   if(mode==='students'&&room.kids.length)setup()
+   if(mode==='pet'){
+    // Resolve the refreshed identity again. A new class order can move a seat.
+    const i=room.kids.findIndex(k=>k.studentId===student.studentId)
+    const pet=room.kids[i]?.companion
+    if(i<0||!room.present[i]||!pet||room.kids[i].name!==student.name||
+       !expectedPet||pet.species!==expectedPet.species||pet.state!==expectedPet.state||pet.stage!==expectedPet.stage){
+     return popup('Check the pet record',btn('refresh','Refresh school records','au-primary'))
+    }
+    const egg=pet.state==='egg'&&pet.stage===0,kind=PointsCore.SPARKADE.companion(pet.species)
+    if(!kind||(!egg&&(pet.state!=='pet'||!Number.isInteger(pet.stage)||pet.stage<1||pet.stage>5))){
+     return popup('Check the pet record',btn('refresh','Refresh school records','au-primary'))
+    }
+    popup(egg?'Egg ready':'Pet hatched',`<div class="court-profile">${portrait(i,160)}
+     <h3>${clean(room.names[i])} · ${clean(kind.name)}${egg?' egg':''}</h3>
+     ${egg?btn('pet'+i,'Review hatching','au-primary'):''}
+     ${btn('pets','Back to pets & eggs','au-mini')}</div>`)
+   }
   }})
 }
 async function play(mode){
@@ -291,6 +323,34 @@ async function play(mode){
  }catch{
   if(isLive(r)){draw();announce('The activity could not open. Please try again.')}
  }finally{if(isLive(r))loading=false}
+}
+// Never switch portraits, seats or award targets underneath a live activity.
+async function verifyRoom(r){
+ const d=await data(r.options.chosen.classId)
+ if(!isLive(r))return false
+ const kids=activeClass(d.cls,r.options.chosen)
+ const fields=(s,awarded=false)=>JSON.stringify([s.studentId,s.name,s.balance,awarded?s.points+1:s.points,s.companion?.species,
+  s.companion?.stage,s.companion?.state,s.house])
+ return classList(d.classes).some(c=>c.classId===r.cls.classId&&c.code===r.code)&&
+  (d.cls.name||'')===(r.cls.name||'')&&kids.length===r.kids.length&&
+  kids.every((s,i)=>fields(s)===fields(r.kids[i],r.awards.has(i)))
+}
+async function ceremony(r,projecting){
+ clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
+ dismiss();stop()
+ if(owner){
+  loading=true
+  status('The House Ceremony','Checking the guest list…')
+  try{
+   const verified=await verifyRoom(r)
+   if(!isLive(r))return
+   if(!verified||document.hidden)return failure()
+  }catch{if(isLive(r))failure();return}
+  finally{if(isLive(r))loading=false}
+ }
+ game='journey';document.body.dataset.page='voyage'
+ stopGame=voyage(root,{projecting,people:r.students,ids:present(),portrait,sound,leave:draw,
+  setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r)||!r.present[i])return false;r.students[i].house=k;return r.book.write(i,k)}})
 }
 async function action(e){
  const b=e.target.closest('[data-do]')
@@ -308,13 +368,10 @@ async function action(e){
  if(id==='roster'&&owner&&desk.open)return edit('students')
  if(id==='edit'||id==='students'||id==='access')return edit(id)
  if(cmd==='pet'&&r.kids[i]&&r.present[i])return edit('pet',r.kids[i])
- if((id==='journey'||id==='project')&&present().length){
-  clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
-  dismiss();stop();game='journey';document.body.dataset.page='voyage'
-  stopGame=voyage(root,{projecting:id==='project',people:r.students,ids:present(),portrait,sound,leave:draw,
-   setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r))return false;r.students[i].house=k;return r.book.write(i,k)}})
-  return
- }
+ if(id==='custom'&&present().length)return popup('Private ceremony editor',
+  `<p class="room-hint">Stop sharing before opening student names or typing questions. For class, use numbered travelers. Private questions stay off the projector.</p>
+   ${btn('project','Project with numbers','au-primary')}${btn('private','Sharing is off · Edit questions','au-mini')}`)
+ if((id==='journey'||id==='project'||id==='private'&&desk.open)&&present().length)return ceremony(r,id!=='private')
  if(cmd==='kid')return profile(i)
  if(id==='tools')return tools()
  if(id==='attendance')return attendance()
@@ -357,12 +414,8 @@ async function visibility(){
  if(owner&&!r&&!busy){await list()}
  else if(r&&owner){
   try{
-   const d=await data(r.options.chosen.classId)
-   if(check!==visibilityId||!isLive(r))return
-   const kids=activeClass(d.cls,r.options.chosen)
-   const scope=await rosterScope(d.cls,kids)
-   if(check!==visibilityId||!isLive(r))return
-   if(!classList(d.classes).some(c=>c.classId===r.cls.classId&&c.code===r.code)||scope!==r.scope||kids.some((s,i)=>s.name!==r.kids[i].name))return failure()
+   const verified=await verifyRoom(r)
+   if(check===visibilityId&&isLive(r)&&!verified)failure()
   }catch{if(check===visibilityId&&isLive(r))failure()}
  }
  }finally{if(check===visibilityId&&!document.hidden)document.documentElement.classList.remove('room-hidden')}
