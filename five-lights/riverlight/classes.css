@@ -77,3 +77,14 @@ body[data-page=classes] #landscape:after{background:linear-gradient(100deg,#0210
  .school-room .court-cast.crowd{max-width:calc(var(--columns) * 27svh);margin-inline:auto}
  .school-room .court-cast.crowd .court-seat{width:calc(100% / var(--columns) - .1px)}
 }
+#desk .project-entry{color:#174f63;font-weight:900}
+#desk .nest{margin:13px 0 17px}
+#desk .nest-row{width:100%;display:flex;align-items:center;gap:9px;margin:6px 0;padding:5px 9px;border-radius:14px;border:1px solid #d6cab3;background:#fffcf6;text-align:left;color:#152845}
+#desk .nest-row.nest-ready{background:#e4f6f0;border-color:#6aa896}
+#desk .nest-row:disabled{opacity:.62}
+#desk .nest-row:hover:enabled{border-color:#aa7415}
+#desk .nest-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+#desk .nest-row small{display:block;font-size:13px;font-weight:650;margin-top:3px}
+#desk .nest-row b{font-size:14px;color:#34605b}
+#desk .nest-row canvas{flex:none}
+@media(max-width:360px){#desk .nest-row canvas{width:38px!important}#desk .nest-row{font-size:15px;padding:4px;gap:5px}}

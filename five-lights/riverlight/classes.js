@@ -5,7 +5,7 @@ import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
 import {manage} from './manage.js'
-import {houseBook,voyage} from './voyage.js'
+import {houseBook,voyage} from './voyage.js?story=1'
 import {icon,crest} from './art.js'
 import {wallet} from './give.js'
 
@@ -194,7 +194,8 @@ function draw(){
 function tools(){
  const r=room
  popup('Class tools',`<div class="court-links">
-  ${owner?btn('students','Edit students','au-row')+btn('edit','Edit class','au-row')+btn('access','Private student PINs','au-row')+btn('create','Create a class','au-row'):`<a href="${local('classes.html?manage=1')}" class="au-row">Sign in as owner to manage classes</a>`}
+  ${present().length?btn('project',icon('play')+' Project House ceremony','au-row project-entry'):''}
+  ${owner?btn('pets',icon('egg')+' Pets & eggs','au-row')+btn('students','Edit students','au-row')+btn('edit','Edit class','au-row')+btn('access','Private student PINs','au-row')+btn('create','Create a class','au-row'):`<a href="${local('classes.html?manage=1')}" class="au-row">Sign in as owner to manage classes</a>`}
   ${btn('attendance','Attendance','au-row')}
   ${r.kids.length<=10&&present().length?btn('activities','Skyway Rally & more','au-row'):''}
   ${btn('copy','Copy student sign-in link','au-row')}
@@ -203,6 +204,22 @@ function tools(){
   ${btn('sound','Sound · '+(sound?'On':'Off'),'au-row')}
   ${btn('exit','Sign out','au-row')}</div>
   <p class="room-hint">Students open their clue egg at home. In class, the teacher runs the game. Game scores stay separate from school XP and Sparkles.</p><p role="status"></p>`)
+}
+function nursery(){
+ const r=room
+ if(!owner||!isLive(r))return
+ const {EGG_MARK,companion}=PointsCore.SPARKADE
+ const rows=r.kids.map((s,i)=>{
+  const pet=s.companion,kind=companion(pet?.species),egg=kind&&pet.state==='egg'&&pet.stage===0
+  const ready=!pet&&Number.isFinite(s.balance)&&s.balance>=EGG_MARK
+  const rank=!r.present[i]?4:egg?0:ready?1:!pet?2:3
+  const verb=['Hatch egg','Give egg','See eggs','View pet','Away'][rank]
+  const detail=kind?kind.name+(egg?' egg':''):pet?'Check record':rank===1?'Ready for an egg':'No companion yet'
+  return {rank,row:btn('pet'+i,portrait(i,56)+`<span>${clean(r.names[i])}<small>${clean(detail)}</small></span><b>${verb}</b>`,'nest-row'+(rank<2?' nest-ready':''),rank===4)}
+ }).sort((a,b)=>a.rank-b.rank)
+ popup('Pets & eggs',`<p class="room-hint">The first egg unlocks at ${EGG_MARK} Sparkles and costs nothing. Confirm each choice with the child.</p>
+  <div class="nest">${rows.map(item=>item.row).join('')}</div>
+  ${btn('refresh','Refresh school records','au-mini')}`)
 }
 function attendance(){
  popup('Who’s here?',`<div class="attend">${room.names.map((name,i)=>`<label><input type="checkbox" data-person="${i}" ${room.present[i]?'checked':''}>${clean(name)} <small>Seat ${i+1}</small></label>`).join('')}</div>
@@ -286,11 +303,15 @@ async function action(e){
  if(id==='create')return edit('create')
  if(!room)return
  const r=room
+ if(id==='pets'&&owner)return nursery()
+ if(id==='students'&&owner&&r.cls.students.length)return popup('Private roster',`<p class="room-hint">Stop projecting before opening student names and archived records.</p>${btn('roster','Screen sharing is off','au-primary')}`)
+ if(id==='roster'&&owner&&desk.open)return edit('students')
  if(id==='edit'||id==='students'||id==='access')return edit(id)
  if(cmd==='pet'&&r.kids[i]&&r.present[i])return edit('pet',r.kids[i])
- if(id==='journey'&&present().length){
+ if((id==='journey'||id==='project')&&present().length){
+  clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
   dismiss();stop();game='journey';document.body.dataset.page='voyage'
-  stopGame=voyage(root,{people:r.students,ids:present(),portrait,sound,leave:draw,
+  stopGame=voyage(root,{projecting:id==='project',people:r.students,ids:present(),portrait,sound,leave:draw,
    setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r))return false;r.students[i].house=k;return r.book.write(i,k)}})
   return
  }
