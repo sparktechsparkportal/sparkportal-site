@@ -68,7 +68,13 @@ function listButton(){
 }
 function failure(){
  if(closed)return
+ const onStage=game==='journey'
  clear()
+ if(onStage){
+  status('Ceremony closed','The guest list could not be verified. Stop sharing your screen before reopening your classes.',
+   btn(owner?'list':'reload','Sharing is off · Check access','au-primary'))
+  return
+ }
  status('Check your register','This class could not be verified. No student information is displayed.',
   owner?btn('list','Refresh my classes','au-primary'):btn('reload','Check access','au-primary'))
 }
@@ -337,7 +343,7 @@ async function verifyRoom(r){
 }
 async function ceremony(r,projecting){
  clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
- dismiss();stop()
+ dismiss();stop();game='journey'
  if(owner){
   loading=true
   status('The House Ceremony','Checking the guest list…')
@@ -348,7 +354,7 @@ async function ceremony(r,projecting){
   }catch{if(isLive(r))failure();return}
   finally{if(isLive(r))loading=false}
  }
- game='journey';document.body.dataset.page='voyage'
+ document.body.dataset.page='voyage'
  stopGame=voyage(root,{projecting,people:r.students,ids:present(),portrait,sound,leave:draw,
   setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r)||!r.present[i])return false;r.students[i].house=k;return r.book.write(i,k)}})
 }
