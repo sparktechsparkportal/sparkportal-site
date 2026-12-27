@@ -12,9 +12,9 @@
 <title>My Riverlight · SPARKADE</title>
 <link rel="icon" href="star.svg">
 <link rel="stylesheet" href="join-access.css?v=11">
-<link rel="stylesheet" href="riverlight/my.css">
+<link rel="stylesheet" href="riverlight/my.css?book=1">
 <script src="points.js?v=14"></script>
-<script type="module" src="riverlight/my.js?rooms=3"></script>
+<script type="module" src="riverlight/my.js?book=1"></script>
 </head>
 <body>
 <main id="visit">
@@ -58,26 +58,6 @@
     </div>
     <button type="button" class="clues" aria-haspopup="dialog" hidden>My January clues <span aria-hidden="true">→</span></button>
     <p id="update" role="status"></p>
-    <dialog id="letter" aria-labelledby="case-title">
-      <div class="letter-top">
-        <span>January mission</span>
-        <button type="button" id="close" autofocus>Close</button>
-      </div>
-      <h2 id="case-title"></h2>
-      <div aria-live="polite" aria-atomic="true">
-        <p id="seat"></p>
-        <p id="fact"></p>
-        <p class="prompt">Say it in your own words</p>
-        <p id="starter"></p>
-      </div>
-      <div class="home-practice"><button type="button" id="practice"></button><button type="button" id="ready" hidden>I remembered it</button></div>
-      <p id="response" role="status"></p>
-      <nav aria-label="My other clues">
-        <button type="button" id="prev">Previous</button>
-        <span id="position"></span>
-        <button type="button" id="next">Next</button>
-      </nav>
-    </dialog>
   </article>
 </template>
 </body>
