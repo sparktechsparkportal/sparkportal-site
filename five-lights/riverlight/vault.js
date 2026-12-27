@@ -19,13 +19,19 @@ const clock=t=>String(Math.floor(Math.ceil(t/1000)/60)).padStart(2,'0')+':'+Stri
 export function mount(root,api){
  const {state:s,icon,hero,crest,save,chime,escape:esc,go,present}=api,day=api.daily()
  api.immersive(true)
- const wed=s.date.endsWith('13'),cards=cases.slice(wed?4:0,wed?8:4)
- let game=day.vault,overlay=game&&game.phase!=='score'?'paused':'',current=day.caseIndex||0,detective=present()[(day.attempts.length+(wed?s.daily['2027-01-11']?.attempts.length||0:0))%present().length],deadline=0
+ const wed=api.eventScope?api.eventMemory.ship:s.date.endsWith('13'),cards=cases.slice(wed?4:0,wed?8:4)
+ const prior=wed?(api.eventScope?api.eventMemory.towerCases:s.daily['2027-01-11']):null
+ let game=day.vault,overlay=game&&game.phase!=='score'?'paused':'',current=day.caseIndex||0,detective=present()[(day.attempts.length+(prior?.attempts.length||0))%present().length],deadline=0
+ // Reopen a paused case only with a detective who is here today.
+ if(api.eventScope&&game){
+  if(present().includes(game.detective))game.ids=present()
+  else {delete day.vault;game=null;overlay='';api.toast('Choose a new detective to restart this case.')}
+ }
  let last=performance.now(),touched=last,disposed=false
- const previous=day.lastDetective??(wed?s.daily['2027-01-11']?.lastDetective:undefined)
+ const previous=day.lastDetective??prior?.lastDetective
  if(previous!=null)detective=present().find(i=>i>previous)??present()[0]
  const active=()=>game?.ids??present()
- const seat=id=>id===-1?'Teacher':s.players[id].name
+ const seat=id=>id===-1?'Teacher':esc(s.players[id].name)
  const det=()=>seat(game?.detective??detective)
  const speaker=()=>{
   const group=active().filter(i=>i!==game.detective)
@@ -38,8 +44,8 @@ export function mount(root,api){
  const point=n=>n>0?'+'+n:String(n)
  const me=()=>game?net(game):0
  function header(){
-  return `<header class="v-head">${game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+' Lesson')}
-   <div><strong>Word Detective</strong> ${game?'<time>'+clock(timer())+'</time>':'<small>5-3CM2 · '+(wed?'13':'11')+' Jan</small>'}</div>
+  return `<header class="v-head">${game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.eventScope?' Class':' Lesson'))}
+   <div><strong>Word Detective</strong> ${game?'<time>'+clock(timer())+'</time>':'<small>'+(api.classLabel||'5-3CM2 · '+(wed?'13':'11')+' Jan')+'</small>'}</div>
    <div>${b('rulebook',icon('book')+' Rules')}<span class="v-score">${point(day.dojo+me())} Dojo</span></div></header>`
  }
  const frame=(body,cls='')=>`<div class="v-wrap ${cls}">${header()}<div class="v-body">${body}</div></div>`
@@ -48,15 +54,16 @@ export function mount(root,api){
   if(!names.length)return frame(`<section class="v-simple"><h1>Who’s here?</h1>${gold('class','Mark attendance')}</section>`)
   const complete=day.attempts.length===4
   const lights='<div class="v-stars" aria-label="'+day.solved.length+' of 4 lanterns lit">'+cards.map((_,i)=>'<i class="'+(day.solved.includes(i)?'lit':'')+'"></i>').join('')+'</div>'
+  const credits=api.eventScope?`<a href="${new URL('./photos/credits.html',import.meta.url).href}" target="_blank" rel="noopener noreferrer">Photo credits</a>`:'<a href="./photos/credits.html">Photo credits</a>'
   return frame(`<section class="v-intro"><div class="v-art">${api.pet({stage:1,pet:wed?1:0},179,2)}${api.letters.map((key,j)=>`<i style="--n:${j}">${crest(key,56)}</i>`).join('')}</div>
    <div class="v-brief">${lights}${tag((wed?'The lost ship':'The lantern tower')+' · '+day.attempts.length+' / 4 cases')}
    <h1>${complete?day.solved.length===4?'The gates are open!':'The expedition is over':'The five seals'}</h1>
    <p>${complete?'Your class earned '+point(day.dojo)+' Dojo points. Tell your partner which clue was hardest to give.':'Detective, turn away. Listen and say all five words to light the seals. Solve the case to light a lantern.'}</p>
    ${complete?'':`<div class="v-picks">${cards.map((_,i)=>b('case'+i,day.attempts.includes(i)?icon('check'):'Case '+(i+1),'v-choice','aria-pressed="'+(current===i)+'" '+(day.attempts.includes(i)?'disabled':''))).join('')}</div>
    <label>Detective <select aria-label="Detective" data-detective>${names.map(i=>'<option value="'+i+'" '+(i===detective?'selected':'')+'>'+seat(i)+'</option>').join('')}</select></label>`}
-   <div class="rl-strip">${complete?gold('exit','Continue lesson'):gold('open','Detective is facing away '+icon('right'))}
-   ${complete?b('replay','Play again'):b('class','Seats')}</div>
-   <div class="v-fine">${b('edit','Edit bonuses','au-link')} <a href="./photos/credits.html">Photo credits</a> · ${b('exit','Lesson menu','au-link')}</div>
+   <div class="rl-strip">${complete?gold('exit',api.eventScope?'Back to class':'Continue lesson'):gold('open','Detective is facing away '+icon('right'))}
+   ${complete?b('replay','Play again'):b('class',api.eventScope?'Attendance':'Seats')}</div>
+   <div class="v-fine">${b('edit','Edit bonuses','au-link')} ${credits} · ${api.eventScope?b('set','Switch to '+(wed?'The lantern tower':'The lost ship'),'au-link'):b('exit','Lesson menu','au-link')}</div>
    </div></section>`)
  }
  function rules(){
@@ -66,27 +73,27 @@ export function mount(root,api){
    <li>The detective says “I think it’s … because …” and explains the clue. Only after all five can the class give a bonus hint.</li></ol>
    <p>Grammar Police, listen for articles, verb endings and <i>is</i> or <i>are</i>. Call “Word Detective!” if you hear a mistake.</p>
    <p><b>+1</b> for the word alone or <b>+5</b> for all three steps. <b>+1</b> for the bonus. <b>−1</b> for every broken rule. The whole class shares each point.</p>
-   <small>One student? The teacher gives the clues. No microphone is needed. The teacher marks what was said. Practice Dojo points stay separate from XP and Sparkles.</small>
+   <small>One student? The teacher gives the clues. No microphone is needed. The teacher marks what was said. ${api.eventScope?'Dojo points are for this game only.':'Practice Dojo points stay separate from XP and Sparkles.'}</small>
    ${gold('dismiss','Got it')}</section>`
  }
  function modals(){
   if(overlay==='rulebook')return rules()
-  if(overlay==='edit')return `<section class="v-simple v-edit">${tag('Teacher · Keep this screen private')}<h1>Bonus words</h1><p>Change the word and its spoken hint together.</p>
-  ${cards.map((c,i)=>`<label>${c.word}<input aria-label="Bonus ${i+1}" data-word="${i}" maxlength="32" value="${esc(day.custom?.[c.word]||c.bonus)}"><textarea aria-label="Hint ${i+1}" data-hint="${i}" maxlength="180">${esc(day.cue?.[c.word]||c.hint)}</textarea></label>`).join('')}
+  if(overlay==='edit')return `<section class="v-simple v-edit">${tag('Teacher · Keep this screen private')}<h1>Bonus words</h1><p>Change the word and its spoken hint together.${api.eventScope?' Changes last until you leave Word Detective.':''}</p>
+  ${cards.map((c,i)=>`<label>${c.word}<input autocomplete="off" aria-label="Bonus ${i+1}" data-word="${i}" maxlength="32" value="${esc(day.custom?.[c.word]||c.bonus)}"><textarea autocomplete="off" aria-label="Hint ${i+1}" data-hint="${i}" maxlength="180">${esc(day.cue?.[c.word]||c.hint)}</textarea></label>`).join('')}
   <div class="rl-strip">${gold('update','Save changes')}${b('dismiss','Cancel')}</div></section>`
-  if(overlay==='replay')return `<section class="v-simple"><h1>Play the four cases again?</h1><p>This restarts today’s practice Dojo score at zero. Your pets and XP stay as they are.</p>${gold('again','Restart cases')}${b('dismiss','Cancel')}</section>`
+  if(overlay==='replay')return `<section class="v-simple"><h1>Play the four cases again?</h1><p>${api.eventScope?'This restarts the Dojo score for this set at zero.':'This restarts today’s practice Dojo score at zero. Your pets and XP stay as they are.'}</p>${gold('again','Restart cases')}${b('dismiss','Cancel')}</section>`
   if(overlay==='foul')return `<section class="v-simple">${tag('Grammar Police')}<h1>What did you catch?</h1><p>Subtract one class point. Repeat the whole sentence correctly.</p>${penalties.map((v,i)=>b('mistake'+i,v+' · −1')).join('')}${b('dismiss','Cancel','au-link')}</section>`
   if(overlay==='stop')return `<section class="v-simple"><h1>Close this case?</h1><p>Only the current attempt and its points will be discarded.</p>${gold('discard','Discard attempt')}${b('pause','Keep playing')}</section>`
   if(overlay==='shortcut')return `<section class="v-simple"><h1>Word alone?</h1><p>The detective already guessed the secret word. Award one point instead of five for this case.</p>${gold('single','Confirm word only · +1')}${b('dismiss','Go back')}</section>`
-  return `<section class="v-simple">${tag(det()+' · '+game.heard.length+' / 5 seals')}<h1>${timer()<=0?'Time’s up':'Time stands still'}</h1><p>${game.phase==='bonus'?'The bonus timer is paused.':'Keep the detective facing away until the secret word is solved.'}</p>
+  return `<section class="v-simple">${tag((api.eventScope?'Word Detective':det())+' · '+game.heard.length+' / 5 seals')}<h1>${timer()<=0?'Time’s up':'Time stands still'}</h1><p>${game.phase==='bonus'?'The bonus timer is paused.':'Keep the detective facing away until the secret word is solved.'}</p>
   ${gold('resume',timer()<=0?'Add time & resume':'Resume case')}
   ${timer()<=0&&game.phase==='bonus'?b('miss','No bonus'):''}
-  ${b('exit','Save & leave')}${b('stop','Close case','au-link')}</section>`
+  ${b('exit',api.eventScope?'Leave for now':'Save & leave')}${b('stop','Close case','au-link')}</section>`
  }
  function play(){
   const c=item(),g=game,n=g.heard.length,phase=g.phase,full=n===5
   const roster=`<div class="v-badges">${tag('Detective · '+det())}${phase==='clues'||phase==='sentence'?'<b>'+seat(speaker())+' gives the '+(phase==='clues'?'next':'final')+' clue</b>':''}</div>`
-  const image=`<div class="v-image" style="--glow:${n*4}px"><img src="./photos/${c.word}.webp" style="object-position:${c.word==='shadow'?'72%':'50%'} center" alt="${c.word==='echo'?'A cave where voices carry':c.word}"><span>${c.word}</span></div>`
+  const image=`<div class="v-image" style="--glow:${n*4}px"><img src="${api.eventScope?new URL('./photos/'+c.word+'.webp',import.meta.url).href:'./photos/'+c.word+'.webp'}" style="object-position:${c.word==='shadow'?'72%':'50%'} center" alt="${c.word==='echo'?'A cave where voices carry':c.word}"><span>${c.word}</span></div>`
   const seals=`<div class="v-orbit" aria-label="${n} of 5 seals lit">${api.letters.map((k,i)=>`<i class="${g.heard.includes(i)?'v-lit'+(g.heard.at(-1)===i?' recent':''):''}">${crest(k,42)}</i>`).join('')}</div>`
   const inks=`<div class="v-words">${c.list.map((v,i)=>b('heard'+i,`<span>${g.heard.includes(i)?icon('check'):i+1}</span>${v}`,'v-word','aria-pressed="'+g.heard.includes(i)+'" '+(phase!=='clues'?'disabled':''))).join('')}</div>`
   const controls=`<div class="v-foot">${b('foul','Rule broken −1')}${g.fouls.length?b('undoFoul','Undo penalty ('+g.fouls.length+')'):''}${phase==='clues'||phase==='sentence'?b('shortcut','Word only +1','au-link'):''}</div>`
@@ -139,6 +146,7 @@ export function mount(root,api){
   let sound='tap'
   if(k==='exit'){save();go('trail');return}
   if(k==='class'){go('teacher');return}
+  if(k==='set'&&api.eventScope&&!game){api.eventMemory.ship=!wed;save();go('vault');return}
   if(k==='rulebook'||k==='edit'||k==='foul'||k==='stop'||k==='replay'||k==='shortcut')overlay=k
   else if(k==='pause')overlay='paused'
   else if(k==='dismiss')overlay=game&&timer()<=0&&game.phase!=='score'?'paused':''

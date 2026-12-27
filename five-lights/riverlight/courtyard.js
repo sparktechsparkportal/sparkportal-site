@@ -89,7 +89,7 @@ export function classroom(root,api,{date,handle}){
   const lead=day.attempts.length<4||day.vault
   root.innerHTML=`<section class="court-shell">
    <header><div><img src="../aurora/wordmark.webp" alt="SPARKADE"><small>Practice · This device</small></div><nav>
-    ${trip('guide','Lesson plan','book')}${button('tools','Class tools','settings')}</nav></header>
+    <a class="live-classes" href="./classes.html">My classes</a>${trip('guide','Lesson plan','book')}${button('tools','Class tools','settings')}</nav></header>
    <div class="court-intro"><p>${date} · January 2027</p><h1>5-3CM2</h1>
     <div>${count?'Choose a student to give a Sparkle.':'Choose who is here today.'}</div></div>
    <div class="court-cast ${count>5?'crowd':''} ${count===1?'single':''}" data-size="${count}" style="--columns:${count>5?Math.ceil(count/2):count}">
@@ -109,6 +109,7 @@ export function classroom(root,api,{date,handle}){
   panel(api,'Class tools',`<div class="court-links">
     ${row('attendance','Attendance · '+ids.length+' of '+s.size,'team')}
     ${row('teacher','Give XP & manage teams','award')}
+    <button class="au-row room-plan" data-court="guide">Lesson plan</button>
     ${row('cards','Home clues','person')}
     ${row('ceremony','House ceremony','shield')}
     ${row('cup','House Cup','award')}
@@ -120,9 +121,9 @@ export function classroom(root,api,{date,handle}){
     <a class="au-row" href="./school.html">${icon('lock')}School register &amp; XP</a></div>`,action)
  }
  function cards(){
-  panel(api,'Home clues',`<p>Students can sign in at home and open their clue egg. Use the order of names on the sign-in screen for seat numbers.</p><p>For paper copies, pause projection before printing.</p>${button('print','Print this week’s letters','book','au-primary')}
+  panel(api,'Home clues',`<p>Students can sign in at home and open their clue egg. Each clue egg shows the student’s seat number.</p><p>For paper copies, pause projection before printing.</p>${button('print','Print this week’s letters','book','au-primary')}
     ${currentMission(api).roster.map(id=>s.players[id]).map(p=>button('phone'+p.id,hero(p,42)+p.name+'<strong>Home link</strong>',null,'au-row')).join('')}
-    <a class="au-mini" href="./my.html">Student school sign-in</a>`,action)
+    <a class="au-mini" href="./my.html?class=5-3CM2">Student school sign-in</a>`,action)
  }
  function profile(id){
   const p=s.players[id],given=distinction(s,id)

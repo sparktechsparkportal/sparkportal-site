@@ -1,6 +1,6 @@
 // Riverlight · first visit, daily itinerary and a return visit with the same companions.
 import {days} from './lessons.js'
-import {classroom} from './courtyard.js'
+import {classroom} from './courtyard.js?rooms=3'
 let recording,decay,interrupted=false
 export function music(s,cue){
  if(!s.sound||cue==='mute'){clearInterval(decay);recording?.pause();interrupted=false;return}

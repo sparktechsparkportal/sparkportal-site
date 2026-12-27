@@ -37,7 +37,8 @@ function firstTeams(ids,api){
 }
 function load(ids,api){
  let data
- try{data=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
+ if(api.eventScope)data=api.eventMemory.cup
+ else try{data=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
  if(data&&data.date===api.state.date&&Array.isArray(data.ids)&&data.ids.length===ids.length&&data.ids.every((id,i)=>id===ids[i])&&
   Array.isArray(data.teams)&&data.teams.length===ids.length&&data.teams.every(h=>api.letters.includes(h))&&
   Array.isArray(data.points)&&data.points.every(n=>n===1||n===2)&&data.points.length<=ids.length*Math.ceil(15/ids.length)&&
@@ -51,6 +52,7 @@ function load(ids,api){
 
 export function mount(root,api){
  const {letters,houses,icon,crest,hero,go,chime,escape:esc}=api
+ const seat=id=>api.roleName?api.roleName(id):'Seat '+(id+1)
  const ids=api.present(),size=ids.length,rounds=Math.ceil(15/(size||1))
  const event=load(ids,api)
  const deck=new Map(api.decks[0].words.map(([word,meaning])=>[word,meaning]))
@@ -78,10 +80,10 @@ export function mount(root,api){
  function setup(){
   const n=active().length
   const counts=active().map(h=>event.teams.filter(x=>x===h).length)
-  return head('5-3CM2',link('leave','Back to lesson'))+
+  return head(api.classLabel||'5-3CM2',link('leave',api.eventScope?'Back to class':'Back to lesson'))+
    '<section class="hc-panel"><h1>The Runaway Castle</h1><p>Pick teams for this story. Everyone gets '+rounds+' turns. Every point counts toward the team total.</p>'+
-   '<div class="hc-players">'+ids.map((id,i)=>'<label>'+hero(api.state.players[id],42)+'<span>Seat '+(id+1)+'</span>'+crest(house(id),28)+
-   '<select aria-label="Seat '+(id+1)+' team" data-team="'+i+'">'+letters.map(h=>'<option value="'+h+'" '+(house(id)===h?'selected':'')+'>'+houses[h].name+'</option>').join('')+'</select></label>').join('')+'</div>'+
+   '<div class="hc-players">'+ids.map((id,i)=>'<label>'+hero(api.state.players[id],42)+'<span>'+seat(id)+'</span>'+crest(house(id),28)+
+   '<select aria-label="'+seat(id)+' team" data-team="'+i+'">'+letters.map(h=>'<option value="'+h+'" '+(house(id)===h?'selected':'')+'>'+houses[h].name+'</option>').join('')+'</select></label>').join('')+'</div>'+
    '<div class="hc-note">'+(n===1?'One team · Try for '+Math.ceil(1.5*scenes.length)+' points.':new Set(counts).size>1?'Teams of '+counts.join(', ')+' · Larger teams get more turns.':n+' teams · '+counts[0]+' per team.')+' House membership stays the same.</div>'+
    row((size>1?b('shuffle','Shuffle teams'):'')+gold('story','Open the story '+icon('right')))+'</section>'
  }
@@ -91,7 +93,7 @@ export function mount(root,api){
    '<h1>“Just as we began to <em>savor</em> our lunch, the castle grew wings and flew away!”</h1>'+
    '<p>Retell the last line. Add a new twist using the next word. Give two full sentences.</p>'+
    '<p class="hc-note">Earn 1 point for both sentences. Use the previous word from memory for 1 more.</p>'+
-   row(gold('play','Pass the story to Seat '+(seats()[0]+1)+' '+icon('right')))+'</section>'
+   row(gold('play','Pass the story to '+seat(seats()[0])+' '+icon('right')))+'</section>'
  }
  function scoreboard(){
   const score=totals()
@@ -103,16 +105,16 @@ export function mount(root,api){
   const [word,cue]=scenes[i],last=i?scenes[i-1][0]:'savor'
   return head('Line '+(i+1)+' of '+scenes.length,b('pause',icon('pause')+' Pause'))+
    scoreboard()+'<section class="hc-panel hc-turn" data-cup-seat="'+id+'">'+
-   '<h2>'+crest(house(id),40)+' Seat '+(id+1)+' · '+houses[house(id)].name+'</h2>'+
+   '<h2>'+crest(house(id),40)+' '+seat(id)+' · '+houses[house(id)].name+'</h2>'+
    '<p>'+(event.hint?'Retell the last line using <strong>'+esc(last)+'</strong>.':'Retell the last line from memory.')+'</p>'+
    '<div class="hc-word">'+tag('Now add a sentence with')+'<h1>'+esc(word)+'</h1><p>'+esc(cue)+'</p></div>'+
    (event.hint?'<p class="hc-note">'+esc(word)+' means “'+esc(deck.get(word))+'”.</p>':'')+
    row((event.hint?'':gold('two','Remembered it +2'))+(event.hint?gold:b)('one','With help +1'))+
    row((event.hint?'':link('hint','Show a hint'))+undo())+'</section>'+
-   (i+1<scenes.length&&size>1?'<div class="hc-next">Seat '+(next+1)+', listen closely. You’re next.</div>':'')
+   (i+1<scenes.length&&size>1?'<div class="hc-next">'+seat(next)+', listen closely. You’re next.</div>':'')
  }
  function paused(){
-  return head('The Runaway Castle',link('leave','Back to lesson'))+scoreboard()+
+  return head('The Runaway Castle',link('leave',api.eventScope?'Back to class':'Back to lesson'))+scoreboard()+
    '<section class="hc-panel hc-opening"><h1>'+(confirm?'Start a new event?':'Story paused')+'</h1>'+
    (confirm?'<p>Clearing this scoreboard lets you rearrange the teams. This cannot be undone.</p>'+row(gold('resumePause','Keep this game')+link('setup','Clear scores')):
     '<p>'+event.points.length+' of '+scenes.length+' lines told</p>'+row(gold('play','Resume story')+link('confirm','New event')))+'</section>'
@@ -125,12 +127,13 @@ export function mount(root,api){
    '<section class="hc-finale">'+tag('The castle lands just in time for lunch.')+
    '<div class="hc-winners">'+wins.map(h=>'<div>'+crest(h,96)+'<b>'+houses[h].name+'</b></div>').join('')+'</div>'+
    '<h1>'+headline+'</h1><p>'+top+(wins.length>1?' points each':' points')+' · All 15 words used</p></section>'+
-   scoreboard()+row(gold('leave','Back to lesson')+b('setup','New event')+undo())
+   scoreboard()+row(gold('leave',api.eventScope?'Back to class':'Back to lesson')+b('setup','New event')+undo())
  }
  function draw(preserveScroll=false){
-  const content=size?({setup,story,live,paused,end})[event.phase]():'<section class="hc-panel"><h1>House Cup</h1><p>Mark at least one seat present to play.</p>'+row(gold('leave','Back to lesson'))+'</section>'
+  const content=size?({setup,story,live,paused,end})[event.phase]():'<section class="hc-panel"><h1>House Cup</h1><p>Mark at least one seat present to play.</p>'+row(gold('leave',api.eventScope?'Back to class':'Back to lesson'))+'</section>'
   root.innerHTML='<div class="hc-cup">'+content+'</div>'
-  if(size)try{sessionStorage.setItem(storageKey,JSON.stringify(event))}catch{}
+  if(size&&api.eventScope)api.eventMemory.cup=event
+  else if(size)try{sessionStorage.setItem(storageKey,JSON.stringify(event))}catch{}
   if(!preserveScroll)window.scrollTo(0,0)
  }
  function assign(e){

@@ -1,0 +1,369 @@
+// This page never opens the practice book. All school records live in the
+// verified visit and the existing school service. Only short labels reach games.
+import {signInTeacher} from '../school-access.js?v=220'
+import {createActors} from '../cast.js?v=18'
+import {lookFor} from '../show.js?v=181'
+import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
+import {manage} from './manage.js'
+import {houseBook,voyage} from './voyage.js'
+import {icon,crest} from './art.js'
+import {wallet} from './give.js'
+
+const $=id=>document.getElementById(id)
+const access=$('access'),root=$('screen'),desk=$('desk'),toast=$('toast')
+const local=file=>new URL(file,import.meta.url).href
+const clean=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const btn=(id,label,style='rl-btn',disabled=false)=>`<button type="button" data-do="${id}" class="${style}" ${disabled?'disabled':''}>${label}</button>`
+const emblem='<img src="assets/wordmark.webp" alt="SPARKADE">'
+const today=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',weekday:'long',day:'numeric',month:'long'}).format(new Date())
+const home=local('./my.html')
+const studentURL=code=>home+'?class='+encodeURIComponent(code)
+const isLive=r=>!closed&&r===room&&!!r&&access.contains(root)
+let staffBack,stopSignIn,owner,room,revision=0,closed=false,loading=false,busy=false,stopGame,paintTimer,alertTimer,expiry,offSince,game='',sound=true
+function announce(t){
+ clearTimeout(alertTimer);toast.textContent=t;toast.classList.add('shown')
+ alertTimer=setTimeout(()=>{toast.textContent='';toast.classList.remove('shown')},3000)
+}
+function dismiss(){
+ if(desk.open)desk.close()
+ desk.replaceChildren()
+}
+function popup(title,body){
+ desk.innerHTML=`<div class="au-dialog court-sheet"><header class="au-dialog-head"><h2 id="desk-title">${clean(title)}</h2>${btn('close',icon('close')+'<span>Close</span>','room-x',busy)}</header>${body}</div>`
+ if(!desk.open)desk.showModal()
+ desk.scrollTop=0
+}
+function stop(){
+ stopGame?.();stopGame=null;game=''
+ clearTimeout(paintTimer)
+ document.body.className='immersive'
+ document.body.dataset.page='classes'
+}
+function clear(){
+ if(!document.hidden)document.documentElement.classList.remove('room-hidden')
+ ++revision;stop();dismiss();room=null;busy=false;loading=false
+ toast.replaceChildren();toast.classList.remove('shown');root.replaceChildren()
+}
+function dispose(){
+ if(closed)return
+ closed=true;clear();clearTimeout(expiry)
+ stopSignIn?.();owner=null;access.replaceChildren()
+}
+function lock(){
+ dispose()
+ document.documentElement.classList.remove('room-hidden')
+ document.body.classList.add('immersive')
+ access.innerHTML=`<div class="school-wrap"><article class="school-card"><h1>Class closed</h1><p>Open My classes to check your access again.</p><a class="au-primary" href="${local('classes.html')}">My classes</a></article></div>`
+}
+function activity(){
+ if(!owner&&!room)return
+ clearTimeout(expiry)
+ expiry=setTimeout(()=>busy?activity():lock(),15*60000)
+}
+function status(title,copy,actions=''){
+ root.innerHTML=`<section class="school-wrap"><article class="school-card">${emblem}<h1>${clean(title)}</h1><p role="status">${clean(copy)}</p>${actions}</article></section>`
+}
+function listButton(){
+ return btn('list',icon('left')+' My classes')
+}
+function failure(){
+ if(closed)return
+ clear()
+ status('Check your register','This class could not be verified. No student information is displayed.',
+  owner?btn('list','Refresh my classes','au-primary'):btn('reload','Check access','au-primary'))
+}
+async function data(classId){
+ const d=await owner.run('portalPointsData',classId?{classId}:{})
+ if(!d||d.ok===false||d.ready===false)throw Error('Unavailable')
+ return d
+}
+async function list(){
+ if(closed||busy)return
+ clear();const version=revision;loading=true
+ activity()
+ status('My classes','Checking your school register…')
+ try{
+  const d=await data()
+  if(closed||version!==revision)return
+  const all=classList(d.classes)
+  const selected=all
+  if(!selected.length){
+   status('No active classes','Create a class to add your first students.',btn('create','Create a class','au-primary')+btn('list','Refresh')+`<a href="${local('./#trail')}" class="rl-btn">Practice</a>`);return
+  }
+  const label=n=>n===null?'Open class':n+' student'+(n===1?'':'s')
+  root.innerHTML=`<section class="school-wrap"><header><div>${emblem}</div>${btn('exit','Sign out')}</header>
+   <section class="school-list"><div class="rl-eyebrow">${today()}</div><h1>My classes</h1>
+   <div class="school-groups">${selected.map((c,i)=>btn('load',`<span><strong>${clean(c.title||c.code)}</strong><small>${c.title&&c.title!==c.code?clean(c.code)+' · ':''}${label(c.count)}</small></span>${icon('right')}`,'room-group')).join('')}${btn('create',icon('plus')+' Create a class','room-group new-room')}</div>
+   <footer>${btn('list',icon('refresh')+' Refresh','room-link')}<a href="${local('./#trail')}">Practice courtyard</a><a href="${home}">Student sign-in</a></footer>
+   </section></section>`
+  root.querySelectorAll('[data-do=load]').forEach((b,i)=>b.onclick=()=>{if(!busy&&!loading&&version===revision)load(selected[i])})
+ }catch{if(version===revision)failure()}
+ finally{if(version===revision)loading=false}
+}
+async function load(chosen,afterSave=false){
+ if(busy||closed)return
+ const absent=room?.cls.classId===chosen.classId?new Set(room.kids.filter((_,i)=>!room.present[i]).map(s=>s.studentId)):null
+ clear();const version=revision;loading=true
+ status(afterSave?'Saved':chosen.code,'Opening the courtyard…')
+ try{
+  const d=await data(chosen.classId)
+  if(closed||version!==revision)return
+  const rows=classList(d.classes)
+  const found=rows.find(c=>c.classId===chosen.classId)
+  if(!found||!afterSave&&found.code!==chosen.code)throw Error('No class')
+  chosen=found
+  await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent)
+ }catch{if(version===revision)failure()}
+ finally{if(version===revision)loading=false}
+}
+async function enter(cls,options,version,absent){
+ const kids=activeClass(cls,options.chosen),code=classCode(cls.code)
+ if(!kids.length&&!owner){status(code,'This class has no active students.',listButton());return}
+ const scope=await rosterScope(cls,kids)
+ if(version!==revision||closed)return
+ const book=await houseBook(cls,kids)
+ if(version!==revision||closed)return
+ const r=room={kids,code,cls,book,scope,options,names:labels(kids),students:[],present:kids.map(s=>!absent?.has(s.studentId)),awards:new Map(),uncertain:new Set(),pending:null}
+ r.students=kids.map((s,i)=>{
+  const c=s.companion,pet=['dragon','wolf','sunbird','otter','grove'].indexOf(c?.species)
+  const stage=pet<0?-1:c.state==='egg'?0:Number.isInteger(c.stage)&&c.stage>0&&c.stage<=5?c.stage:-1
+  const house=typeof s.house==='string'&&/^[SPARK]$/.test(s.house)?s.house:book.read(i)
+  return {name:r.names[i],pet:Math.max(0,pet),stage,house}
+ })
+ r.wallet=wallet({cls,...options,valid:id=>isLive(r)&&!document.hidden&&r.present[kids.findIndex(k=>k.studentId===id)]===true})
+ activity();draw()
+}
+function staff(cls,back,logout,controls){
+ if(closed)return ()=>{}
+ clear();staffBack=back
+ access.append(root)
+ const version=revision
+ loading=true
+ enter(cls,{back,logout,controls},version).catch(()=>{if(version===revision)failure()}).finally(()=>{if(version===revision)loading=false})
+ return ()=>{clear();root.remove();staffBack=null}
+}
+async function signedIn(auth){
+ if(closed)return
+ owner=auth;access.replaceChildren(root)
+ await list()
+}
+const portrait=(i,px)=>`<canvas aria-hidden="true" class="school-actor" data-actor="${i}" style="width:${Math.max(32,+px||220)}px;aspect-ratio:1" width="360" height="360"></canvas>`
+function paint(c){
+ const i=+c.dataset.actor,student=room?.kids[i]
+ if(!student||!Number.isInteger(i)||!c.isConnected||c.dataset.drawn)return
+ c.dataset.drawn='yes'
+ const model=room.students[i],seen=room,actor=createActors(c)
+ const withPet=model.stage>=0,gear=student.petGear
+ const small=parseInt(c.style.width)<80
+ actor.update({...lookFor(student),x:withPet&&!small?.325:.5,y:.93,size:withPet&&!small?.68:.86,showChild:true,showPet:withPet&&!small,
+    pet:student.companion?.species,stage:model.stage,petGear:gear,scene:'wardrobe',closeUp:true,reducedMotion:true,moving:false,action:'idle'})
+ let tries=0
+ function frame(){
+  if(!isLive(seen)||!c.isConnected)return
+  if(actor.frame(0,285,285)!==Infinity&&++tries<90)setTimeout(frame,160)
+ }
+ frame()
+}
+const artWatch=new MutationObserver(mutations=>{
+ if(!room)return
+ for(const m of mutations)for(const n of m.addedNodes)if(n.nodeType===1){
+  if(n.matches('canvas[data-actor]'))paint(n)
+  n.querySelectorAll('canvas[data-actor]').forEach(paint)
+ }
+})
+const present=()=>room.present.flatMap((ok,i)=>ok?[i]:[])
+function draw(){
+ if(!room||closed)return
+ stop();dismiss()
+ const r=room,ids=present(),n=ids.length
+ document.body.dataset.page='trail'
+ const canPlay=n>0&&r.kids.length<=10
+ const title=String(r.cls.name||'').trim()
+ if(!r.kids.length){
+  status(title||r.code,'Add students or restore a name from the archive.',btn('students','Add students','au-primary')+btn('edit','Edit class')+listButton());return
+ }
+ const hero=i=>btn('kid'+i,`<span class="court-figure">${portrait(i,226)}</span><span class="court-tag">${r.students[i].house?crest(r.students[i].house,24):''}${clean(r.names[i])}${r.awards.has(i)?icon('sparkle'):''}</span>`,'court-seat')
+ root.innerHTML=`<section class="court-shell school-room">
+  <header><div>${listButton()}</div><nav>${n?btn('journey',icon('shield')+' House ceremony','room-link ceremony-entry'):''}${btn('attendance',icon('team')+' '+n+' here','room-link')}${btn('tools','Class tools')}</nav></header>
+  <div class="court-intro"><p>${today()}${title&&title!==r.code?' · '+clean(r.code):''}</p><h1>${clean(title||r.code)}</h1><div>${r.pending?'Check the last award before giving another.':n?r.wallet.reasons.length?'Choose a student to give a Sparkle.':'Choose a student to see their companion.':'Take attendance to begin.'}</div></div>
+  <div class="court-cast ${n>5?'crowd':''}" style="--columns:${Math.min(5,n>5?Math.ceil(n/2):n)}" data-size="${n}">
+   ${n?ids.map(hero).join(''):btn('attendance','Take attendance','au-primary')}</div>
+  <footer>${canPlay?btn('vault','Word Detective','au-primary')+btn('cup','House Cup')+btn('mission','January mystery'):n?'<p>Speaking games support classes of up to ten students.</p>':''}</footer>
+ </section>`
+}
+function tools(){
+ const r=room
+ popup('Class tools',`<div class="court-links">
+  ${owner?btn('students','Edit students','au-row')+btn('edit','Edit class','au-row')+btn('access','Private student PINs','au-row')+btn('create','Create a class','au-row'):`<a href="${local('classes.html?manage=1')}" class="au-row">Sign in as owner to manage classes</a>`}
+  ${btn('attendance','Attendance','au-row')}
+  ${r.kids.length<=10&&present().length?btn('activities','Skyway Rally & more','au-row'):''}
+  ${btn('copy','Copy student sign-in link','au-row')}
+  <a class="au-row" href="${studentURL(r.code)}" target="_blank" rel="noopener">Student sign-in</a>
+  ${btn('refresh','Refresh school records','au-row')}
+  ${btn('sound','Sound · '+(sound?'On':'Off'),'au-row')}
+  ${btn('exit','Sign out','au-row')}</div>
+  <p class="room-hint">Students open their clue egg at home. In class, the teacher runs the game. Game scores stay separate from school XP and Sparkles.</p><p role="status"></p>`)
+}
+function attendance(){
+ popup('Who’s here?',`<div class="attend">${room.names.map((name,i)=>`<label><input type="checkbox" data-person="${i}" ${room.present[i]?'checked':''}>${clean(name)} <small>Seat ${i+1}</small></label>`).join('')}</div>
+ <p class="room-hint">Attendance applies to this visit. Absent children keep their clue numbers.</p>${btn('apply','Done','au-primary')}`)
+}
+function profile(i){
+ const r=room,s=r.kids[i],p=r.students[i],won=r.awards.has(i)
+ if(!s||!r.present[i])return
+ const kind=PointsCore.SPARKADE.companion(s.companion?.species)
+ const desc=p.stage<0?'No companion yet':kind?.name+(p.stage===0?' · Egg':' · Stage '+p.stage)
+ const allow=r.wallet.reasons.length&&(!owner||Number.isFinite(s.points))
+ const award=r.pending?(i===r.pending.i?btn('retry','Check same change','au-primary'):'<p>Check the previous award first.</p>'):
+  r.uncertain.has(i)?btn('refresh','Check school records','au-primary'):
+  won?'<p>One Sparkle awarded.</p>'+(r.awards.get(i)?btn('undo'+i,'Undo this award','au-mini'):''):
+  allow?`<select aria-label="Award reason" required><option value="">Choose a reason</option>${r.wallet.reasons.map((v,j)=>`<option value="${j}">${clean(v.label)}</option>`).join('')}</select>
+  ${btn('give'+i,'Award 1 Sparkle','au-primary',true)}<small>Saves to the school record.</small>`:'<p>No award controls for this visit.</p>'
+ popup(r.names[i]+' · Seat '+(i+1),`<div class="court-profile">${portrait(i,172)}<h3>${clean(desc)}</h3>${owner&&p.stage<=0?btn('pet'+i,icon('egg')+(p.stage<0?' Give egg':' Hatch egg'),'au-mini egg-control'):''}${award}<p role="status"></p></div>`)
+ const select=desk.querySelector('select')
+ if(select)select.onchange=()=>{desk.querySelector('[data-do^=give]').disabled=select.value===''}
+}
+async function issue(i,task,reversing=false){
+ const r=room
+ if(busy||!isLive(r)||!r.present[i]||document.hidden||!task)return
+ busy=true
+ popup(r.names[i],'<p role="status">Checking with school…</p>')
+ let result
+ try{result=await task()}catch{result={ok:false}}
+ if(!isLive(r))return
+ busy=false;r.pending=null
+ if(result.ok){
+  // The wallet has verified the exact one-point change and the owner.
+  // Eligibility is always rechecked at the service before committing an egg.
+  if(owner&&Number.isFinite(r.kids[i].balance))r.kids[i].balance+=reversing?-1:1
+  if(reversing)r.awards.delete(i)
+  else r.awards.set(i,result.undo)
+  draw();announce(reversing?'Sparkle returned':r.names[i]+' · +1 Sparkle')
+  return
+ }
+ if(result.retry)r.pending={i,reversing,task:result.retry}
+ else r.uncertain.add(i)
+ profile(i)
+ const status=desk.querySelector('[role=status]')
+ if(status)status.textContent=result.message||'Refresh before making another change.'
+}
+function edit(mode,student){
+ if(!owner||busy||loading||closed)return
+ const version=revision,r=room
+ if(r?.pending)return popup('Check the last award',btn('retry','Check same change','au-primary'))
+ const current=()=>!closed&&version===revision&&!!owner&&access.contains(root)
+ const valid=()=>current()&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')
+ manage({mode,cls:mode==='create'?null:r?.cls,student,run:owner.run,popup,dismiss,valid,
+  lock:value=>{if(current()){busy=value;const x=desk.querySelector('.room-x');if(x)x.disabled=value}},
+  onSaved:async id=>{
+   if(!current())return
+   if(!id)return list()
+   await load({classId:id},true)
+   if(mode==='create'&&isLive(room)&&room.cls.classId===id&&!room.kids.length&&!document.hidden)edit('students')
+  }})
+}
+async function play(mode){
+ const r=room
+ if(!r||loading||busy||!present().length||r.kids.length>10)return
+ dismiss();loading=true
+ try{
+  const mod=await import('./events.js')
+  if(!isLive(r))return
+  stop();game=mode
+  stopGame=mod.openEvent(root,{mode,code:r.code,players:r.students,present:present(),onLeave:draw,onAttendance:()=>{draw();attendance()},sound,scope:r.scope,portrait})
+ }catch{
+  if(isLive(r)){draw();announce('The activity could not open. Please try again.')}
+ }finally{if(isLive(r))loading=false}
+}
+async function action(e){
+ const b=e.target.closest('[data-do]')
+ if(!b||b.disabled||busy||loading||closed||document.hidden||access.style.visibility==='hidden'||document.documentElement.classList.contains('room-hidden'))return
+ const id=b.dataset.do,cmd=id.replace(/\d+$/,''),i=+id.slice(cmd.length)
+ if(id==='list')return room?room.options.back():owner?list():staffBack?.()
+ if(id==='exit'){const logout=room?.options.logout||owner?.logout;clear();logout?.();return}
+ if(id==='reload')return location.reload()
+ if(id==='close')return dismiss()
+ if(id==='create')return edit('create')
+ if(!room)return
+ const r=room
+ if(id==='edit'||id==='students'||id==='access')return edit(id)
+ if(cmd==='pet'&&r.kids[i]&&r.present[i])return edit('pet',r.kids[i])
+ if(id==='journey'&&present().length){
+  dismiss();stop();game='journey';document.body.dataset.page='voyage'
+  stopGame=voyage(root,{people:r.students,ids:present(),portrait,sound,leave:draw,
+   setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r))return false;r.students[i].house=k;return r.book.write(i,k)}})
+  return
+ }
+ if(cmd==='kid')return profile(i)
+ if(id==='tools')return tools()
+ if(id==='attendance')return attendance()
+ if(id==='apply'){
+  const boxes=[...desk.querySelectorAll('input[data-person]')]
+  if(boxes.length!==r.present.length)return
+  if(r.pending&&!boxes[r.pending.i].checked){popup('Check the last award',btn('retry','Check same change','au-primary'));return}
+  r.present=boxes.map(box=>box.checked);return draw()
+ }
+ if(id==='refresh')return owner?load(r.options.chosen):location.reload()
+ if(id==='sound'){sound=!sound;return tools()}
+ if(id==='copy'){
+  const status=desk.querySelector('[role=status]')
+  try{await navigator.clipboard.writeText(studentURL(r.code));status.textContent='Class sign-in link copied.'}
+  catch{status.textContent='Student link · '+studentURL(r.code)}return
+ }
+ if(cmd==='give'){
+  const choice=desk.querySelector('select')
+  if(!choice?.value||r.awards.has(i)||r.pending||r.uncertain.has(i))return
+  const reason=r.wallet.reasons[+choice.value]
+  if(reason)return issue(i,()=>r.wallet.give(r.kids[i].studentId,reason.key))
+ }
+ if(cmd==='undo'&&!r.pending)return issue(i,r.awards.get(i),true)
+ if(cmd==='retry'&&r.pending)return issue(r.pending.i,r.pending.task,r.pending.reversing)
+ if(['vault','cup','activities','mission'].includes(id))return play(id)
+}
+let visibilityId=0
+async function visibility(){
+ const check=++visibilityId
+ if(closed||(!room&&!owner))return
+ if(document.hidden){
+  offSince=Date.now();if(!busy)dismiss();document.documentElement.classList.add('room-hidden')
+  return
+ }
+ if(offSince==null)return
+ if(Date.now()-offSince>=300000)return lock()
+ offSince=null
+ const r=room
+ try{
+ if(owner&&!r&&!busy){await list()}
+ else if(r&&owner){
+  try{
+   const d=await data(r.options.chosen.classId)
+   if(check!==visibilityId||!isLive(r))return
+   const kids=activeClass(d.cls,r.options.chosen)
+   const scope=await rosterScope(d.cls,kids)
+   if(check!==visibilityId||!isLive(r))return
+   if(!classList(d.classes).some(c=>c.classId===r.cls.classId&&c.code===r.code)||scope!==r.scope||kids.some((s,i)=>s.name!==r.kids[i].name))return failure()
+  }catch{if(check===visibilityId&&isLive(r))failure()}
+ }
+ }finally{if(check===visibilityId&&!document.hidden)document.documentElement.classList.remove('room-hidden')}
+}
+function start(){
+ if(window.self!==window.top){access.textContent='Open My classes in a new tab.';return}
+ document.addEventListener('visibilitychange',visibility)
+ for(const k of ['pointerdown','keydown'])document.addEventListener(k,activity,true)
+ document.addEventListener('click',action)
+ desk.oncancel=e=>{if(busy)e.preventDefault()}
+ window.addEventListener('pagehide',dispose,{once:true})
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ artWatch.observe(document.body,{childList:true,subtree:true})
+ const ownerOnly=new URLSearchParams(location.search).has('manage')
+ stopSignIn=signInTeacher(access,signedIn,'',staff,false,ownerOnly)
+ // The shared sign-in uses hash links meant for the original single-page app.
+ const gate=access.querySelector('.schoolGate')
+ if(gate){
+  const routes={'#student':'my.html','#practice':'./#trail','#classes':'classes.html','#teacher':'classes.html'}
+  for(const link of gate.querySelectorAll('a'))if(routes[link.getAttribute('href')])link.href=local(routes[link.getAttribute('href')])
+  const note=gate.querySelector('[data-note]')
+  if(gate.classList.contains('teacherGate')&&note)note.textContent=ownerOnly?'Sign in as the owner to manage classes and pets.':'Open your SPARK classes with your school account.'
+ }
+}
+start()

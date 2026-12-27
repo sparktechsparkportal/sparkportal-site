@@ -120,10 +120,10 @@ export function mount(root,api){
    return api.save()
  }
  function lobby(){
-   return '<div class="ar-lobby"><div class="ar-topline"><div><p class="ar-tag">'+(soloView?'Solo practice':'Speaking practice · '+ids().length+' present')+'</p><h1>Activities</h1></div>'+(soloView?'':'<div class="rl-activity-actions">'+b('vault','Word Detective')+b('teacher',icon('team')+' Class setup')+'</div>')+'</div>'+
+   return '<div class="ar-lobby"><div class="ar-topline"><div><p class="ar-tag">'+(soloView?'Solo practice':(api.classLabel||'Speaking practice')+' · '+ids().length+' present')+'</p><h1>Activities</h1></div>'+(soloView?'':'<div class="rl-activity-actions">'+b('vault','Word Detective')+b('teacher',icon('team')+(api.eventScope?' Attendance':' Class setup'))+(api.eventScope?b('exit','Back to class'):'')+'</div>')+'</div>'+
    '<div class="ar-deck"><label for="arc-deck">15 words</label><select id="arc-deck">'+api.decks.map((d,i)=>'<option '+(i===s.deck?'selected':'')+' value="'+i+'">'+escape(d.name)+'</option>').join('')+'</select></div>'+
    '<div class="ar-lanes">'+modes.map(([title,subtitle],i)=>b('start'+i,hero(i)+'<span class="ar-copy"><strong>'+title+'</strong><span>'+subtitle+'</span></span>'+icon('play'),'ar-tile'+(mode()===i?' ar-picked':''))).join('')+'</div>'+
-   '<p class="ar-meta">Choose an Activity to begin · 18 min · Practice only</p></div>'
+   '<p class="ar-meta">Choose an Activity to begin · 18 min · '+(api.eventScope?'Game points only':'Practice only')+'</p></div>'
  }
  function start(i){
    if(!ids().length){api.toast('Mark a seat present first.');return}
@@ -131,7 +131,7 @@ export function mount(root,api){
    r=fresh(s,ids());active=true;paused=false;sheet='';now=performance.now()
    schedule(r,ids());save();api.immersive(true);draw()
  }
- const controls=()=>'<header class="ar-bar">'+b('pause',icon('pause')+' Pause','ar-pause','aria-keyshortcuts="Space"')+'<div class="ar-timing"><strong>'+modes[mode()][0]+'</strong><time>'+clock(r.remaining)+'</time></div>'+ (soloView?'':b('screen',icon('sun')+' '+(display&&!display.closed?'Close view':'Project'),'ar-view'))+'</header>'
+ const controls=()=>'<header class="ar-bar">'+b('pause',icon('pause')+' Pause','ar-pause','aria-keyshortcuts="Space"')+'<div class="ar-timing"><strong>'+modes[mode()][0]+'</strong><time>'+clock(r.remaining)+'</time></div>'+ (soloView||api.eventScope?'':b('screen',icon('sun')+' '+(display&&!display.closed?'Close view':'Project'),'ar-view'))+'</header>'
  const progress=()=>'<div class="ar-progress"><b>'+rounds()+' / 15 words</b><div aria-hidden="true">'+r.order.map((_,i)=>'<i class="'+(i<rounds()?'on':'')+'"></i>').join('')+'</div></div>'
  const showRetry=()=>r.phase==='clue'?r.turn.clueTry:r.turn.replyTry
  const current=()=>r.phase==='clue'?r.turn.clue:r.turn.reply
@@ -199,7 +199,7 @@ export function mount(root,api){
  // credits, the capped receipts can safely be replayed after reopening.
  function flush(){
   if(!r.pending?.length)return
-  if(!soloView){
+  if(!soloView&&!api.eventScope){
    save()
    for(const [id,skill,amount] of r.pending)api.xp(id,skill,'vocabulary',amount)
   }
@@ -245,7 +245,7 @@ export function mount(root,api){
    return '<div class="ar-finish">'+piece('All 15 words used · '+r.turns.reduce((x,y)=>x+y,0)+' speaking turns',true)+
    '<h2>'+(mode()===5?'The bell rings again!':winners.length>1?'A shared victory':winners[0]+(winners[0]==='You'?' win!':' wins!'))+'</h2>'+
    (mode()===5?'<p>'+stories[r.culprit][3]+'</p>':scoreline())+
-   (projected?'':soloView?'<p>Great practice! Your school record stays unchanged.</p>'+b('menu','More Activities','ar-main'):'<p>Practice XP · One credit per skill per seat across vocabulary rematches.</p><div class="ar-marks">'+b('finish',mode()===0&&r.deck===0?'See my rewards':'See class','ar-main')+b('menu','More Activities')+'</div>')+'</div>'
+   (projected?'':api.eventScope?'<p>Points count for this game only.</p><div class="ar-marks">'+b('finish','Back to class','ar-main')+b('menu','More Activities')+'</div>':soloView?'<p>Great practice! Your school record stays unchanged.</p>'+b('menu','More Activities','ar-main'):'<p>Practice XP · One credit per skill per seat across vocabulary rematches.</p><div class="ar-marks">'+b('finish',mode()===0&&r.deck===0?'See my rewards':'See class','ar-main')+b('menu','More Activities')+'</div>')+'</div>'
  }
  function caseView(projection=false){
    return '<div class="ar-case">'+piece('15 clues · The Silent Bell',true)+'<h2>Who took the bell?</h2>'+
@@ -256,14 +256,14 @@ export function mount(root,api){
  }
  function hold(){
    const expired=r.remaining<=0
-   if(sheet==='stop')return section('End practice','<h2>Close this round?</h2><p>Completed turns stay in the practice record. This round cannot be resumed.</p><div class="ar-marks">'+b('back','Keep round','ar-main')+b('menu','End round')+'</div>')
+   if(sheet==='stop')return section('End practice','<h2>Close this round?</h2><p>'+(api.eventScope?'The class will lose this round’s progress.':'Completed turns stay in the practice record. This round cannot be resumed.')+'</p><div class="ar-marks">'+b('back','Keep round','ar-main')+b('menu','End round')+'</div>')
    const nobody=!ids().length
    return section('Practice · '+clock(r.remaining),'<h2>'+(nobody?'No one is present':expired?'Time is up':'Paused')+'</h2><p>'+
-     (expired?'Keep your progress and add time to finish.':nobody?'Choose at least one seat in Class.':'Your place is saved. Resume when everyone is ready.')+'</p>'+progress()+
-     '<div class="ar-marks">'+ (nobody?'':b('resume',expired?'Add 2 min & resume':'Resume','ar-main'))+(soloView?'':b('teacher','Class & teams'))+'</div>'+
-     '<div class="ar-lower">'+b('exit','Save & leave')+b('stop','End round')+'</div>'+
+     (expired?'Keep your progress and add time to finish.':nobody?'Choose at least one seat in Class.':api.eventScope?'Resume in this tab when everyone is ready.':'Your place is saved. Resume when everyone is ready.')+'</p>'+progress()+
+     '<div class="ar-marks">'+ (nobody?'':b('resume',expired?'Add 2 min & resume':'Resume','ar-main'))+(soloView?'':b('teacher',api.eventScope?'Attendance':'Class & teams'))+'</div>'+
+     '<div class="ar-lower">'+b('exit',api.eventScope?'Leave for now':'Save & leave')+b('stop','End round')+'</div>'+
      (mode()===5&&r.phase==='reply'?'<p class="ar-meta">Story clue '+Math.min(15,rounds()+1)+' · '+(rounds()?findings()[rounds()-1]:'A bell vanished from the tower. Use your word to describe what might have happened.')+'</p>':'')+
-     (soloView?'<p>Say each word in a sentence. Give a reason and add a detail for extra points.</p>':'<details><summary>How to play</summary><p>Show the clue only to the first speaker. Everyone else looks away or watches the projector. Let the speaker hide it. The listener gives a full sentence with a reason. Add an example or consequence to earn more.</p><p>Missing a word? Repeat the whole sentence. A retry lowers only that speaker’s points. Wrong after a retry returns the word later. A correct answer restores lost practice XP.</p><p>'+modes[mode()][1]+' Team score is the average per present seat. Recap turns keep speaking opportunities fair.</p><p>Space pauses. Use C to hide a clue, R to retry, 1 or 2 to mark, Z to undo the latest uncommitted mark.</p></details>'))
+     (soloView?'<p>Say each word in a sentence. Give a reason and add a detail for extra points.</p>':'<details><summary>How to play</summary><p>Show the clue only to the first speaker. Everyone else looks away'+(api.eventScope?'':' or watches the projector')+'. Let the speaker hide it. The listener gives a full sentence with a reason. Add an example or consequence to earn more.</p><p>Missing a word? Repeat the whole sentence. A retry lowers only that speaker’s points. Wrong after a retry returns the word later.'+(api.eventScope?'':' A correct answer restores lost practice XP.')+'</p><p>'+modes[mode()][1]+' Team score is the average per present seat. Recap turns keep speaking opportunities fair.</p><p>Space pauses. Use C to hide a clue, R to retry, 1 or 2 to mark, Z to undo the latest uncommitted mark.</p></details>'))
  }
  function content(projected=false){
    if(r.phase==='done')return endView(projected)
@@ -299,7 +299,7 @@ export function mount(root,api){
  }
  function draw(){
    if(dead)return
-   if(active&&!soloView&&r.phase==='done'&&mode()===0&&r.deck===0&&!r.logged){
+   if(active&&!soloView&&!api.eventScope&&r.phase==='done'&&mode()===0&&r.deck===0&&!r.logged){
     r.logged=true
     const day=api.daily()
     day.rally={seats:r.turns.slice(),words:r.coverage.slice(),scores:scores(),at:Date.now()}
@@ -342,12 +342,12 @@ export function mount(root,api){
     return
    }
    const stamp=performance.now()
-   if(a==='screen'){screen();draw();return}
+   if(a==='screen'){if(api.eventScope)return;screen();draw();return}
    if(a==='pause'){suspend();return}
    if(a==='stop'||a==='back'){sheet=a==='stop'?'stop':'';draw();return}
    if(a==='menu'||a==='finish'){
      const rewards=r?.logged&&a==='finish'
-     s.arcLaunch=false;s.round=r=null;active=false;api.save();api.go(rewards?'recap':a==='finish'?'teacher':a==='menu'&&sheet==='stop'&&!soloView?'trail':'activities');return
+     s.arcLaunch=false;s.round=r=null;active=false;api.save();api.go(rewards?'recap':a==='finish'?api.eventScope?'trail':'teacher':a==='menu'&&sheet==='stop'&&!soloView?'trail':'activities');return
    }
    if(a==='resume'){
     if(!ids().length)return

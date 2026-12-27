@@ -1,0 +1,110 @@
+/* The House Ceremony · one illustrated chapter at a time */
+.v-stage{isolation:isolate;min-height:100svh;position:relative;display:grid;grid-template-columns:48% 52%;align-items:center;background:radial-gradient(ellipse at right top,#142e50,#0b1b38 49%,#080e24 90%);color:#fffbeb;overflow:clip}
+.v-stage>header{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:clamp(12px,3vh,30px) 3vw;z-index:2;pointer-events:none}
+.v-stage>header button{pointer-events:all;display:flex;gap:8px;align-items:center;background:#08132fce;border:1px solid #e8ca8766;color:#fff3d2;border-radius:99px;padding:8px 17px;box-shadow:0 5px 16px #05091920}
+.v-stage>header button:hover,.v-stage .v-link:hover{color:#fff;background:#1e3857}
+.v-scene{align-self:stretch;position:relative;overflow:hidden;isolation:isolate;min-height:100%;margin-right:-6vw}
+.v-picture{position:absolute;top:50%;left:50%;width:max(100svh,55vw);aspect-ratio:1;transform:translate(-50%,-50%);background-image:url('./voyage.webp');background-size:301.2% 200.8%;background-position:var(--col) var(--row);z-index:-3;animation:v-open .95s ease-out}
+.v-scene:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent 63%,#0b193400 68%,#0b1934a6 86%,#0b1934 99.6%),linear-gradient(0deg,#06112c 1%,#071127cf 12%,transparent 42%,transparent 80%,#050e2930)}
+.v-scene{mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.v-fire{position:absolute;inset:0;z-index:0;pointer-events:none}
+.v-fire i{position:absolute;left:var(--x);bottom:var(--y);width:var(--glint);height:var(--glint);background:#fff7c0;box-shadow:0 0 6px 1px #ffae4b,0 0 16px 3px #ffb433;border-radius:50%;animation:v-flight 5.6s ease-in-out infinite;animation-delay:var(--delay)}
+.v-caption{position:absolute;inset:auto 16% 8% 9%;color:#ffefd2;text-shadow:0 2px 6px #02142a,0 3px 19px #02142a;animation:v-caption .7s ease-out both}
+.v-caption p{font:600 clamp(21px,2.1vw,34px)/1.28 var(--serif);max-width:24em;text-wrap:balance;margin-top:9px}
+.v-stage article{box-sizing:border-box;display:flex;flex-direction:column;width:100%;max-width:780px;align-items:stretch;justify-self:start;outline:none;position:relative;gap:clamp(11px,2.1svh,24px);padding:clamp(80px,11.5svh,110px) clamp(23px,5vw,105px) max(23px,5svh) 3vw;animation:v-in .6s ease-out both}
+.v-stage article>p,.v-stage article>small{font-size:clamp(17px,1.5vw,22px);text-wrap:balance;color:#f6ebd6}
+.v-stage .v-label{font:900 clamp(13px,1.03vw,17px)/1.45 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.18em;color:#fbd38d}
+.v-stage article>small,.v-edit small{color:#c9d8eb;font-size:14px}
+.v-stage h1{font:500 clamp(36px,min(4.9vw,8.6vh),82px)/1.13 var(--serif);letter-spacing:-.04em;overflow-wrap:anywhere}
+.v-stage h1 em{color:#ffda96;display:inline-block;font-style:italic}
+.v-guests h1{font-size:clamp(56px,min(6.4vw,10svh),108px)}
+.v-stage article>.au-primary{align-self:flex-start;min-width:200px;max-width:100%;font-size:clamp(17px,1.5vw,22px);padding:14px 26px;margin-top:3px}
+.v-stage .au-primary:disabled{opacity:.53;box-shadow:none}
+.v-person{display:flex;align-items:center;justify-content:center;align-self:center;position:relative;width:min(220px,26vh);aspect-ratio:1;background:radial-gradient(ellipse closest-side,#feb74860,transparent)}
+.v-person canvas,.v-person .au-hero{width:100%!important;height:auto!important;aspect-ratio:1}
+.v-person:after{content:"";position:absolute;bottom:4%;left:19%;right:19%;height:7%;box-shadow:0 0 26px #ffc051,inset 0 0 10px #ffcd6f;border-radius:50%;border-bottom:1px solid #fff8ce}
+.v-stage article footer,.v-path{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+.v-stage .v-link{display:inline-flex;gap:7px;align-self:flex-start;align-items:center;font-size:15px;color:#d4e2f1;padding:5px 7px;border-radius:10px}
+.v-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 13px}
+.v-guest,.v-answer{display:flex;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere;border:1px solid #9fbfda55;background:linear-gradient(115deg,#ffffff12,#38476527);color:#fff9e9;padding:6px 14px;border-radius:15px;font-size:clamp(17px,1.4vw,23px);transition:background .22s,border .22s}
+.v-guest{padding:0 9px 3px;gap:7px;min-height:58px}
+.v-guest>*:last-child{margin-left:auto;flex:none;color:#fadc9c}
+.v-guest canvas,.v-guest .au-hero{flex-shrink:0}
+.v-guest:is(:hover,:focus-visible),.v-answer:is(:hover,:focus-visible),.v-houses button:is(:hover,:focus-visible){border-color:#e3c28a;background:#294567;box-shadow:inset 0 0 23px #ffc36918}
+.v-path span{display:flex;gap:10px;padding:3px}
+.v-path b{width:11px;height:11px;transform:rotate(45deg);background:#202f4a;border:1px solid #afbfddaa}
+.v-path .on{background:#ffd681;box-shadow:0 0 11px #ffbc54}
+.v-path .now{background:#e9ffc9;box-shadow:0 0 12px #a6ffe7;outline:1px solid #fdf4c6;outline-offset:2px}
+.v-ask h1,.v-edit h1,.v-houses h1{font-size:clamp(29px,min(3.15vw,5.3vh),55px);line-height:1.19}
+.v-options{display:grid;gap:clamp(6px,1.2vh,15px)}
+.v-answer{min-height:clamp(47px,7.7svh,75px);padding:9px 16px;font-weight:700;line-height:1.3}
+.v-answer span{width:31px;height:31px;border:1px solid #dfc1849c;color:#ffdc9b;border-radius:50%;flex:none;display:grid;place-items:center;font:600 18px var(--serif)}
+.v-stage article>.v-speak{color:#ffdb93;font-weight:800;font-size:clamp(16px,1.37vw,23px)}
+.v-edit form{display:grid;gap:9px}
+.v-edit label{display:block;color:#ffdc97;font-size:14px}
+.v-edit input{margin-top:3px;width:100%;padding:10px 13px;border:1px solid #7e96b0;border-radius:12px;background:#0c182f;color:#fffaf0;min-height:42px;font:600 17px Nunito,sans-serif}
+.v-stage div.v-houses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.v-houses button[data-act=choose]{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 2px;border-radius:14px;border:1px solid #a7badd36;font-size:clamp(12px,1.1vw,18px);background:#09172d}
+.v-houses button[data-act=choose][aria-pressed=true]{border-color:#ffdb90;box-shadow:0 0 20px #ffda6c39,inset 0 0 15px #fbe38c40;background:#334463}
+.v-houses button small,.v-stage article .v-motto{color:#ffdb8a}
+.v-sigil{position:absolute;top:39%;left:48%;transform:translate(-50%,-50%);width:min(36%,250px);border-radius:50%;filter:drop-shadow(0 0 25px var(--glow));animation:v-sigil 1.55s ease-out both}
+.v-sigil .au-crest{width:100%!important;height:auto!important}
+.v-welcome h2{color:#ffdb96;font-weight:500;margin-top:-8px}
+.v-welcome .v-person{width:min(170px,19svh)}
+.v-welcome h1{font-size:clamp(35px,min(4vw,7.3vh),76px)}
+.v-welcome .v-quote{font:italic 500 clamp(18px,1.8vw,25px) var(--serif)}
+.v-welcome .v-fire i{animation-duration:3.2s}
+@keyframes v-sigil{0%,15%{opacity:0;transform:translate(-50%,-50%) scale(.3)}65%{opacity:1;transform:translate(-50%,-50%) scale(1.11)}100%{transform:translate(-50%,-50%)}}
+@keyframes v-caption{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes v-open{from{opacity:.36}to{opacity:1}}
+@keyframes v-in{from{opacity:.24}to{opacity:1}}
+@keyframes v-flight{0%,100%{opacity:0;transform:translate(0,10px)}36%{opacity:.92}90%{opacity:.1;transform:translate(15px,-74px)}}
+@media(max-width:1050px){
+ .v-stage{grid-template-columns:43% 57%}
+ .v-stage article{padding-right:3vw}
+ .v-stage .v-guest{font-size:16px}
+ .v-guest .au-hero,.v-guest canvas{width:42px!important;height:42px!important}
+}
+@media(max-width:760px){
+ .v-stage{display:flex;flex-direction:column;align-items:stretch;justify-content:start;background:linear-gradient(#0b1b38 40%,#07132b)}
+ .v-stage article{padding:10px max(18px,5vw) 20px;gap:12px}
+ .v-stage>header{padding:11px 12px}
+ .v-stage>header button{font-size:13px;padding:7px 12px;min-height:40px}
+ .v-scene{height:clamp(217px,35svh,342px);mask-image:none;min-height:0;margin-right:0}
+ .v-picture{width:max(101vw,350px)}
+ .v-scene:after{background:linear-gradient(0deg,#0b1b38 1%,#0b1b38dc 13%,transparent 55%,transparent 83%,#06152b77)}
+ .v-caption{inset:auto 5vw 3%}
+ .v-caption .v-label{font-size:11px}
+ .v-caption p{font-size:18px;line-height:1.16;margin-top:2px}
+ .v-stage article>.v-label,.v-path .v-label{font-size:12px}
+ .v-guests h1{font-size:clamp(44px,12vw,65px)}
+ .v-guest{min-height:52px;font-size:15px}
+ .v-guest canvas,.v-guest .au-hero{width:35px!important;height:35px!important}
+ .v-guest>svg:last-child{width:16px}
+ .v-stage article>.au-primary{width:100%;padding:13px}
+ .v-ask h1,.v-edit h1,.v-houses h1{font-size:clamp(24px,5vw,32px)}
+ .v-options{gap:7px}
+ .v-answer{padding:8px 10px;min-height:47px;font-size:16px;gap:10px}
+ .v-answer span{width:25px;height:25px;font-size:15px}
+ .v-stage div.v-houses{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .v-houses button[data-act=choose]{padding:5px;gap:4px;font-size:14px}
+ .v-houses .au-crest{width:51px;height:auto}
+ .v-sigil{top:43%;left:50%;width:min(27vw,125px)}
+ .v-welcome .v-person{width:134px}
+}
+@media(max-width:365px){.v-names{grid-template-columns:1fr}.v-stage .v-label{letter-spacing:.1em}}
+@media(prefers-reduced-motion:reduce){.v-stage *{animation:none!important;transition:none!important}}
+
+
+.v-constellation{position:absolute;inset:-34%;width:168%;max-width:none;height:168%;overflow:visible;filter:drop-shadow(0 0 4px #fff5b7)}
+.v-constellation polygon{stroke-dasharray:100;animation:v-connect 1.8s 1s ease-out backwards}
+.v-constellation g{animation:v-pulse 2s alternate infinite ease}
+.v-sigil .au-crest{position:relative}
+@keyframes v-connect{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes v-pulse{from{opacity:.64}to{opacity:1}}
+@media(min-width:761px){
+ .v-scene{container-type:size}
+ .v-picture{width:max(101cqh,101cqw)}
+}
+@media(prefers-reduced-motion:reduce){.v-constellation polygon,.v-constellation g{animation:none}}
+

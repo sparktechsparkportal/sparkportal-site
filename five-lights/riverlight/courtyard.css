@@ -135,3 +135,11 @@ body[data-page=cup]{--foot:0px}
  .court-cast.crowd .court-tag{font-size:13px;padding:4px 9px}
  .court-tag{font-size:15px;padding:6px 12px}
 }
+.live-classes{font-weight:850;color:#ffe5a2;text-underline-offset:4px;text-shadow:0 1px 5px #071128;display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:760px){
+ .court-shell:has(.live-classes) header{display:grid;grid-template-columns:auto 1fr}
+ .court-shell:has(.live-classes) nav{justify-content:flex-end;font-size:14px}
+ .court-shell:has(.live-classes) [data-trip=guide]{display:none}
+}
+@media(max-width:375px){.court-shell:has(.live-classes) nav{gap:6px;font-size:13px}.court-shell:has(.live-classes) nav button{font-size:13px;padding-inline:7px}}
+@media(min-width:761px){.court-sheet .room-plan{display:none}}

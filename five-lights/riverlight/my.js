@@ -3,14 +3,16 @@ import {visitGuard} from '../visit-guard.js?v=220'
 import {createLookMemory} from '../look-memory.js?v=18'
 import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
+import {classCode,position} from './roster.js'
 import {egg} from './art.js'
 import {decodePass} from './pass.js'
 import {getCase} from './clues.js'
 
 const root = document.getElementById('visit')
+const preset=classCode(new URLSearchParams(location.search).get('class'))
 const fragment = location.hash.slice(1)
 const assignment = decodePass(fragment)
-history.replaceState(null, '', location.pathname + (assignment ? '#' + fragment : ''))
+history.replaceState(null, '', location.pathname + (preset?'?class='+encodeURIComponent(preset):'') + (assignment ? '#' + fragment : ''))
 
 // A numbered clue assignment is independent of the school account. Never
 // substitute the practice portrait or save anything from this visit.
@@ -97,14 +99,13 @@ function offerClues(find, {roster, seat, week},storageKey,friend) {
 
 function start() {
   let stopped = false, stopGate, drawTimer, statusTimer
-  // The school chooser shows one option per child in register order. Retain
+  // The chooser lists the active class. Match the teacher's ordering and retain
   // only its position and count in memory. The school verifies identity.
   let order=null
   function chooseSeat(event){
     const select=event.target
     if(!select.matches('select[name=studentId]'))return
-    const seat=select.selectedIndex-1,size=select.options.length-1
-    order=seat>=0&&seat<size&&size<=10?{seat,roster:Array.from({length:size},(_,i)=>i)}:null
+    order=position(select)
   }
   root.addEventListener('change',chooseSeat)
   function dispose() {
@@ -144,9 +145,10 @@ function start() {
     }
     // Use the authenticated roster when signing in directly. An optional
     // practice handout can still be opened separately on phone.html.
-    const assigned=/^5-3CM2$/i.test(String(board.className||'').replace(/\s/g,''))&&order
+    const assigned=order && board.me.studentId===studentId
     if(assigned){
-      const matches=assignment?.seat===order.seat&&assignment.roster.join(',')===order.roster.join(',')
+      const matches=classCode(board.className)==='5-3CM2'&&assignment?.seat===order.seat&&assignment.roster.join(',')===order.roster.join(',')
+      find('.kicker').textContent=(classCode(board.className)||'Riverlight')+' · Seat '+(order.seat+1)
       const task={...order,week:Math.max(januaryWeek(),matches?assignment.week:1)}
       const key=await pocketKey(studentId,personal,task.seat,task.roster.length)
       if(stopped)return
@@ -210,7 +212,7 @@ function start() {
     guard.signedIn()
     title.focus({preventScroll:true})
   }
-  stopGate = signInStudent(root, open, '5-3CM2')
+  stopGate = signInStudent(root, open, preset||(assignment?'5-3CM2':''))
 }
 
 if (window.self === window.top) start()

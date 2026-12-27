@@ -1,0 +1,79 @@
+/* The school page only renders after the existing teacher gate verifies access. */
+.room-hidden #access,.room-hidden #desk,.room-hidden #toast,.room-hidden #screen{visibility:hidden!important}
+#access:empty{display:none}
+body[data-page=classes] #landscape{background-image:url('../sky/horizon.webp');background-position:70% 50%}
+body[data-page=classes] #landscape:after{background:linear-gradient(100deg,#02102dd9 4%,#0816336b 70%,#08163566),linear-gradient(180deg,transparent 72%,#06132db0)}
+.school-wrap{width:min(1300px,100%);margin:auto;min-height:100svh;display:flex;flex-direction:column;padding:max(24px,4vh) 5vw}
+.school-wrap>header,.school-wrap footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.school-wrap img{width:clamp(140px,16vw,234px);display:block}
+.school-card,.school-list{margin:auto 0;max-width:650px;padding:clamp(28px,5vh,60px) 0}
+.school-card h1,.school-list h1{font-size:clamp(44px,6vw,76px);letter-spacing:-.045em;font-weight:600;line-height:1.1;margin:12px 0 32px;text-shadow:0 3px 16px #130c27b0}
+.school-card p{font-size:20px;margin:15px 0}
+.school-card a{margin:10px;text-decoration:none}
+.school-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.room-group{background:#0b1e3bed;color:#fff9ed;box-shadow:0 6px 16px #06132d46;border-radius:18px;border:1px solid #efca8291;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;padding:clamp(16px,2.4vw,24px)}
+.room-group strong,.room-group small{display:block}
+.room-group strong{font:600 clamp(21px,3vw,30px)/1.13 var(--serif)}
+.room-group small{font-size:16px;margin-top:6px;font-weight:700;color:#ffe5b1}
+.room-group:hover,.room-group:focus-visible{background:#1d3c60;border-color:#ffdf9a}
+.room-group svg{color:var(--gold)}
+.school-list footer{margin-top:18px;justify-content:start;gap:22px;font-size:15px;text-shadow:0 2px 5px #07183c}
+.school-list footer a,.room-link{font-weight:800;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+.school-room .court-figure{display:flex;justify-content:center;align-items:flex-end}
+.school-room .court-figure canvas.school-actor{width:108%!important;max-width:none;height:auto;flex:none;position:relative;top:2%;filter:drop-shadow(0 4px 6px #05102163)}
+.school-room .court-tag{max-width:99%;white-space:normal;overflow-wrap:anywhere}
+.school-room nav button{padding:0;min-width:40px}
+.school-room header .rl-btn{font-size:16px}
+.school-room .court-tag svg{color:#ffe29e}
+#desk{border-radius:24px;border:1px solid #ffca5a;padding:0;width:min(94vw,430px);max-height:91dvh;margin:auto;color:#122344;background:#fff7e5}
+#desk::backdrop{background:#07122dc4}
+#desk .room-hint{font-size:15px;color:#44546d}
+.attend{display:grid;gap:5px}
+.attend label{cursor:pointer;display:flex;align-items:center;gap:12px;min-height:45px;padding:4px 9px;background:#fffdf7;border-radius:12px}
+.attend input{width:22px;height:22px;accent-color:#145456}
+.attend small{margin-left:auto;color:#374960}
+#desk .au-primary{display:flex;width:100%;margin:14px 0 8px}
+#desk .au-primary:disabled{opacity:.55;box-shadow:none}
+#desk .room-x{width:44px;height:44px;font-size:0;border-radius:50%;background:#102847;color:#fff1c6;flex-shrink:0}
+#desk .au-row{text-align:left}
+#desk select{width:100%;min-height:46px;padding:0 12px}
+#desk [role=status]:empty{display:none}
+#desk .court-profile h3{margin:0 auto 18px}
+#desk .court-profile canvas{display:block;margin:auto}
+.school-actor{vertical-align:middle;height:auto}
+@media(max-width:640px){
+ .school-wrap{padding:18px 5vw}
+ .school-card h1,.school-list h1{margin-bottom:23px}
+ .school-groups{gap:10px}
+ .room-group{padding:15px 10px}
+ .room-group svg{width:17px}
+ .room-group small{font-size:14px}
+ .school-list footer{gap:10px 15px}
+ .school-room header .rl-btn{font-size:14px;padding:8px 11px}
+ .school-room header .rl-btn svg{width:16px}
+ .school-room .court-cast .court-tag{font-size:14px}
+}
+@media(max-width:370px){
+ .school-room header .rl-btn{font-size:13px;gap:4px;padding:7px 8px}
+ .school-wrap footer{font-size:14px}
+ .room-group strong{font-size:18px}
+ .room-group svg{display:none}
+ .school-groups{gap:7px}
+}
+.new-room{background:#092039a6;border:1px dashed #f4d292;color:#ffe3aa;justify-content:center;gap:12px;font-size:19px}
+.room-group span{overflow-wrap:anywhere;min-width:0}
+.school-room .court-intro h1{max-width:90vw;overflow-wrap:anywhere}
+.school-room nav .ceremony-entry{color:#ffdf99}
+#desk .egg-control{display:flex;margin:10px auto 22px}
+#desk .room-x{display:grid;place-items:center}
+#desk .room-x span{display:none}
+@media(max-width:720px){
+ .school-room header{flex-wrap:wrap}
+ .school-room nav{display:contents}
+ .school-room nav .ceremony-entry{order:4;width:100%;justify-content:center;font-size:16px}
+ .new-room{font-size:16px}
+}
+@media(min-width:661px){
+ .school-room .court-cast.crowd{max-width:calc(var(--columns) * 27svh);margin-inline:auto}
+ .school-room .court-cast.crowd .court-seat{width:calc(100% / var(--columns) - .1px)}
+}

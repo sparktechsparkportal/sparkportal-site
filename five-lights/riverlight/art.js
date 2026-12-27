@@ -77,7 +77,7 @@ function paint(n){
  n.dataset.painted=1
  const [i,s,t,head,frames,collar,color]=n.dataset.gear.split(','),id=+i,stage=+s,pose=+t%3
  const slot=stage===1?'companions':'elders'
- if(!images[slot]){let im=images[slot]=new Image();im.src='../aurora/'+slot+'.webp'}
+ if(!images[slot]){let im=images[slot]=new Image();im.src=new URL('../aurora/'+slot+'.webp',import.meta.url).href}
  const im=images[slot]
  const draw=()=>{
   if(!n.isConnected)return
@@ -91,4 +91,3 @@ function paint(n){
  else im.addEventListener('load',draw,{once:true})
 }
 export function watchArt(){new MutationObserver(changes=>{for(const change of changes) for(const el of change.addedNodes){if(el.nodeType!==1)continue;if(el.matches('canvas.au-pet'))paint(el);else el.querySelectorAll('canvas.au-pet').forEach(paint)}}).observe(document.body,{childList:true,subtree:true})}
-

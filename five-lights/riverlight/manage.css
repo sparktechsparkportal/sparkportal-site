@@ -1,0 +1,30 @@
+#desk .mg-wrap{overflow-wrap:anywhere;font-size:16px;line-height:1.4}
+#desk .mg-field{display:grid;gap:5px;margin:12px 0 0;font-weight:850}
+#desk .mg-wrap :is(input,textarea){display:block;min-width:0;width:100%;min-height:44px;padding:9px 11px;border:1px solid #bfab81;background:white;color:#122344;border-radius:12px;font:600 16px/1.4 Nunito,system-ui;user-select:text}
+#desk .mg-wrap textarea{resize:vertical;max-height:30dvh}
+#desk .mg-wrap .room-hint{margin:8px auto 14px}
+#desk .mg-wrap :focus-visible{outline:3px solid #1f68a4;outline-offset:1px}
+#desk .mg-access{margin-top:8px}
+#desk .mg-access summary{cursor:pointer;padding:11px 0;color:#294e79;font-weight:800}
+#desk .mg-access[open] .room-hint{margin:0}
+#desk .mg-count{display:block;margin-bottom:12px;color:#29517c;font-size:17px}
+#desk .mg-list{display:grid;gap:8px;padding:4px;max-height:31dvh;overflow:auto;overscroll-behavior:contain}
+#desk .mg-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#desk .mg-toggle{background:#f8e6cf;color:#793c22;border-radius:12px;min-width:80px;font-size:15px}
+#desk .mg-archived .mg-toggle{background:#d9f0eb;color:#146056}
+#desk .mg-archived input{color:#52637a;background:#edece5;border-style:dashed}
+#desk .mg-secondary{display:block;width:100%;color:#294e79}
+#desk .mg-review{background:#fffdf7;padding:8px 14px;list-style:none;border:1px solid #dfc995;border-radius:14px;margin:12px 0;max-height:45dvh;overflow:auto}
+#desk .mg-review li{padding:7px 0}
+#desk .mg-review li:first-child{font-weight:900}
+#desk .mg-review li+li{border-top:1px solid #e3d9c4}
+#desk .mg-note{color:#8c321e;margin-bottom:2px;text-align:center}
+#desk .mg-art{display:block;width:min(160px,36dvh);height:auto;margin:auto}
+#desk .mg-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;padding:4px}
+#desk .mg-tile{background:radial-gradient(circle at 50% 32%,#37648e,#132b4b 78%);color:#fff1c9;border-radius:16px;padding:8px 3px 10px;font-size:14px}
+#desk .mg-tile .mg-art{width:min(92px,18dvh);margin-bottom:5px}
+#desk .mg-tile:not(:disabled):hover{box-shadow:0 0 0 3px #dda444}
+#desk .mg-tile:disabled{opacity:.78}
+#desk .mg-wrap select{min-width:0;width:100%;border:1px solid #bfab81;background:white;color:#122344;border-radius:12px;font-size:16px}
+#desk .mg-private{width:min(240px,100%);display:block;margin:16px auto 0;background:#fff;border:1px solid #bfab81;border-radius:14px}
+#desk .mg-private[hidden]{display:none}
