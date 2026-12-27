@@ -1,0 +1,172 @@
+/* Layer the class adventure over the existing Five Houses art. */
+.rl-welcome,.rl-cinema{position:relative;isolation:isolate;background:#101f44;min-height:max(560px,100svh);overflow:hidden;color:#fffaec}
+.rl-welcome{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:0 5vw}
+.rl-welcome:before,.rl-approach,.rl-castle,.rl-clouds,.rl-sparkles,.rl-doors{content:"";position:absolute;inset:0;pointer-events:none}
+.rl-welcome:before{background:linear-gradient(90deg,#08132bec,#1512348c 40%,transparent 70%),linear-gradient(0deg,#071433e8,transparent 38%,transparent 85%,#06143277),url('../sky/horizon.webp') 73% 50%/cover;z-index:-2}
+.rl-welcome header,.rl-welcome footer,.rl-desk header,.rl-instructions footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.rl-logo{width:clamp(144px,16vw,234px);filter:drop-shadow(0 4px 6px #18103677)}
+.rl-welcome header{padding-top:4vh}
+.rl-welcome footer{padding-bottom:max(20px,4vh);font-size:14px;position:relative;z-index:3}
+.rl-invite{max-width:58%;position:relative;z-index:2;padding-left:2vw}
+.rl-eyebrow{font:900 14px/1.4 Nunito,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#ffdda1}
+.rl-invite h1{font-size:clamp(64px,7.2vw,112px);line-height:1.05;letter-spacing:-.047em;font-weight:600;text-shadow:0 5px 22px #110c29a0;margin:18px 0}
+.rl-invite h1 i{display:block;font-style:normal;font-weight:500;font-size:.78em;color:#ffe2a0}
+.rl-invite p{font-size:clamp(18px,1.8vw,24px);max-width:21em;text-shadow:0 1px 4px #030918;font-weight:700}
+.rl-inviteactions,.rl-strip,.rl-activity-actions,.rl-shortcuts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rl-inviteactions{margin:28px 0 12px;gap:18px}
+.rl-inviteactions .au-primary{font-size:clamp(18px,1.5vw,22px);min-height:58px}
+.rl-btn,.rl-count{display:inline-flex;justify-content:center;align-items:center;border:1px solid #ffde9680;background:#0c1b3dd9;gap:9px;border-radius:32px;color:#ffefc2;line-height:1.22;font-weight:800;padding:10px 18px;min-height:44px;text-decoration:none}
+.rl-btn:hover,.rl-count:hover{background:#1c3762}
+.rl-count select{background:#122344;color:white;border:none;font-weight:800;font-size:17px}
+.rl-shortcuts{gap:6px;text-shadow:0 2px 6px #090c25}
+.rl-greeters{position:absolute;pointer-events:none;bottom:14%;right:2vw;width:50vw;aspect-ratio:1.88;max-width:880px;filter:drop-shadow(0 10px 9px #381f4d66)}
+.rl-greeters:before{content:"";position:absolute;left:14%;bottom:-1%;width:73%;height:8%;border-radius:100%;background:#80619375;filter:blur(9px)}
+.rl-greeters>*{position:absolute;bottom:0;animation:rl-lift 3.1s infinite alternate ease-in-out}
+.rl-greeters .au-hero{width:56%!important;height:auto!important;aspect-ratio:1/1}
+.rl-greeters .au-pet{width:33%!important;height:auto!important;z-index:1}
+.rl-greeters>:nth-child(1){left:-1%;bottom:1%;animation-delay:-1s}
+.rl-greeters>:nth-child(2){left:9%;bottom:3%}
+.rl-greeters>:nth-child(3){right:7%;animation-delay:-2.2s}
+.rl-greeters>:nth-child(4){right:-1%;bottom:-3%;animation-delay:-2.7s}
+@keyframes rl-lift{to{translate:0 -6px}}
+.rl-sparkles{overflow:hidden;z-index:-1}
+.rl-sparkles i{position:absolute;width:var(--w);height:var(--w);border-radius:50%;background:#fff8c8;box-shadow:0 0 8px 2px #ffde91;animation:rl-firefly 5s ease-in-out infinite var(--lag)}
+@keyframes rl-firefly{0%,100%{opacity:0}50%{opacity:.93}to{transform:translate(20px,-100px)}}
+.rl-cinema{min-height:100svh;display:grid;place-items:center;text-align:center}
+.rl-approach{background:url('../sky/horizon.webp') center/cover;transform-origin:77% 50%;animation:rl-approach 6s ease-in forwards}
+@keyframes rl-approach{0%{transform:scale(1);filter:brightness(.48)}100%{transform:scale(2.6);filter:brightness(1.3)}}
+.rl-castle{opacity:0;background:url('../assets/court-night-v2.webp') center/cover;animation:rl-castle 6s 3.5s both}
+@keyframes rl-castle{0%{opacity:0}25%{opacity:1}100%{opacity:1;transform:scale(2.2)}}
+.rl-clouds{opacity:0;background:radial-gradient(ellipse at bottom,#fff9df 0%,#fff3dc90 30%,#d887a500 74%);animation:rl-clouds 5s 1s ease-in both}
+@keyframes rl-clouds{58%{opacity:1;transform:scaleY(3)}}
+.rl-doors{filter:drop-shadow(0 0 12px #fff3ac88);perspective:900px;opacity:0;animation:rl-show 1s 4.7s forwards}
+@keyframes rl-show{to{opacity:1}}
+.rl-door{position:absolute;inset:0 50% 0 0;transform-origin:left center;background:repeating-linear-gradient(90deg,#102443 0%,#0f1a32 11%,#403a4c 12%,#0d152c 12.5%);border:6px double #ca9555;animation:rl-open 2.6s 6.4s ease-in both;--turn:-96deg}
+.door1{inset:0 0 0 50%;transform-origin:right;--turn:96deg}
+.rl-door span{position:absolute;inset:8% 10%;border:9px double #b79959;border-radius:60% 60% 9px 9px;box-shadow:inset 0 0 45px #020518}
+.rl-door i{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;transform:translate(-50%,-50%) rotate(45deg);border:1vmin double #fec770;box-shadow:0 0 25px #f8d47e,inset 0 0 20px #ffea79}
+@keyframes rl-open{to{transform:rotateY(var(--turn))}}
+.rl-flightcopy{z-index:1;font-size:clamp(20px,3vw,40px);text-shadow:0 2px 17px #090726;animation:rl-copy 4.6s both}
+@keyframes rl-copy{0%,100%{opacity:0}25%,80%{opacity:1}to{translate:0 -20px}}
+.rl-skip{position:absolute;bottom:4vh;right:4vw;z-index:2}
+body:is([data-page=trail],[data-page=boarding],[data-page=guide],[data-page=recap],[data-page=return]) #landscape:after{background:linear-gradient(0deg,#061632de,#0d194585 60%,#091532da)}
+.rl-center,.rl-desk{margin:auto;max-width:1160px;min-height:var(--space);padding:clamp(14px,3.5vh,42px) max(14px,3vw)}
+.rl-center{display:grid;place-items:center}
+.rl-intake,.rl-result,.rl-instructions,.rl-plan nav,.rl-portraitbox{border:1px solid #f7cf7c88;border-radius:24px;background:linear-gradient(140deg,#172f55f5,#101833f7);box-shadow:0 14px 36px #0b0b2544,inset 0 0 0 5px #09122850}
+.rl-intake{text-align:center;display:grid;justify-items:center;gap:14px;padding:clamp(20px,3vw,38px);max-width:740px}
+.rl-intake h1,.rl-desk h1{font-size:clamp(28px,3.1vw,48px);letter-spacing:-.03em}
+.rl-intake p{font-size:18px}
+.rl-portraits{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:7px 0}
+.rl-portrait{background:#2a4262;border:2px solid #7793b563;border-radius:15px;padding:4px 0;transition:transform .18s}
+.rl-portrait[aria-pressed=true],.rl-portrait:hover{background:radial-gradient(#fde0a961,#31386a);border-color:#ffde87;transform:translateY(-4px)}
+.rl-portrait .au-hero{width:min(13vw,101px)!important;height:auto!important;aspect-ratio:1}
+.rl-desk header{margin-bottom:clamp(14px,2.9vh,28px);text-shadow:0 2px 6px #0c102a}
+.rl-desk header h1{margin-top:5px}
+.rl-layout{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(14px,2vw,26px)}
+.rl-portraitbox{position:relative;overflow:hidden;display:grid;isolation:isolate;background:linear-gradient(#081632cf,transparent 45%,#091835 88%),url('../assets/court-night-v2.webp') center/cover;padding:19px;align-content:space-between;gap:12px}
+.rl-profile,.rl-stats,.rl-pair{display:flex;align-items:center;justify-content:center;gap:10px}
+.rl-profile{text-shadow:0 2px 8px #110d2a}
+.rl-pair .au-hero{width:min(18vw,195px)!important;height:auto!important;aspect-ratio:1;animation:rl-lift 3s infinite alternate}
+.rl-pair :is(canvas,svg){width:min(13vw,135px)!important;height:auto!important;align-self:end;margin-left:-15%;animation:rl-lift 2s -1s infinite alternate}
+.rl-stats{gap:0;justify-content:space-around}
+.rl-stats span{text-align:center;font-size:14px}
+.rl-stats b{display:block;color:var(--gold);font-size:20px}
+.rl-portraitbox .rl-strip,.rl-result .rl-strip{justify-content:center}
+.rl-track{display:grid;gap:10px}
+.rl-task{background:linear-gradient(115deg,#152848f7,#132340f7);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;text-align:left;border:1px solid #adc4da61;border-radius:18px;padding:15px 20px;box-shadow:0 4px 12px #0a17322b}
+.rl-task strong{display:block;font:700 clamp(18px,1.7vw,25px)/1.28 var(--serif)}
+.rl-task small{font-size:15px;color:#c6ddeb;display:block;margin-top:3px;font-weight:700}
+.rl-task i{font:700 19px var(--serif);color:#f5da8c;border:1px solid #e8c786a0;border-radius:100%;display:grid;place-items:center;width:44px;height:44px}
+.rl-task.done i{background:#18635a;color:#afface;border-color:#91e8ca}
+.rl-task.current,.rl-task:hover{background:linear-gradient(110deg,#ffefbb,#fff7df);color:#112342;border-color:#ffe4a2}
+.rl-task:is(.current,:hover) small,.rl-task:is(.current,:hover) i{color:#624623}
+.rl-task:is(.current,:hover) i{border-color:#a8824c}
+.rl-desk>footer{justify-content:center;margin-top:14px;gap:10px 23px;text-shadow:0 2px 6px #09162b}
+.rl-desk footer a{font-weight:800}
+.rl-result,.rl-instructions{padding:clamp(16px,3vw,36px);display:grid;gap:16px}
+.rl-result{max-width:810px;margin:auto;text-align:center}
+.rl-ledger{display:grid;gap:4px}
+.rl-row{display:flex;align-items:center;text-align:left;gap:12px;background:#203857;padding:3px 15px 3px 5px;border-radius:13px}
+.rl-row:hover{background:#2f4e70}
+.rl-row small{margin-right:auto}
+.rl-row span:not(.au-hero){color:#ffdfac}
+.rl-plan{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.rl-plan nav{display:grid;padding:10px}
+.rl-index{display:flex;align-items:center;gap:12px;padding:4px 14px}
+.rl-index small{min-width:55px;text-align:left}
+.rl-index svg{margin-left:auto}
+.rl-index[aria-current=step],.rl-index:hover{background:#fbe3a0;color:#162743;border-radius:12px}
+.rl-instructions{font-size:clamp(18px,1.55vw,23px)}
+.rl-instructions article{background:#fff5d9;color:#162642;border-radius:15px;padding:23px;display:grid;gap:16px}
+.rl-instructions article h2{font-size:clamp(24px,2.65vw,39px)}
+.rl-instructions article .rl-eyebrow{color:#855229}
+.rl-instructions footer{font-size:16px}
+button:disabled{opacity:.55}
+.rl-activity-actions{justify-content:flex-end}
+.auArc .ar-lane span img{animation:rl-lift 1s infinite alternate}
+@media(max-width:790px){
+ .rl-layout,.rl-plan{grid-template-columns:1fr}.rl-portraitbox{padding:10px 15px;grid-template-columns:1fr auto;align-items:center}.rl-profile{justify-content:start}.rl-pair{display:none}.rl-stats{order:3;grid-column:span 2}.rl-stats b{display:inline;font-size:15px;margin-right:4px}.rl-desk header .rl-strip{gap:8px}
+ .rl-welcome{padding:0 5vw 16px;justify-content:flex-start;gap:0;min-height:100svh}
+ .rl-welcome:before{background:linear-gradient(180deg,#081532b3,#09132e35 53%,#0d1b3ad9),url('../sky/horizon.webp') 76% 50%/cover}
+ .rl-invite{text-align:center;max-width:none;padding:0;margin:5vh 0 0;text-shadow:0 3px 11px #0a122d}
+ .rl-invite h1{font-size:clamp(45px,11vw,70px);margin:12px 0}
+ .rl-invite p{margin:auto;max-width:330px}.rl-inviteactions,.rl-shortcuts{justify-content:center}
+ .rl-inviteactions{margin-top:18px;gap:11px}
+ .rl-greeters{position:relative;bottom:auto;right:auto;align-self:center;width:min(93vw,46vh);margin:auto 0}
+ .rl-welcome footer{font-size:12px;justify-content:center;gap:8px}.rl-welcome header{padding-top:16px}
+ .rl-plan nav{display:flex;overflow:auto;max-width:100%;padding:6px;border-radius:14px}.rl-index{flex-shrink:0;white-space:nowrap}
+ .rl-portrait .au-hero{width:min(13vw,95px)!important}
+ .rl-row{font-size:14px;gap:7px;flex-wrap:wrap;justify-content:center}.rl-row small{margin:0}.rl-row>svg,.rl-row>canvas,.rl-row>.au-empty{display:none}
+}
+@media(max-width:530px){
+ .rl-greeters{margin-block:18px}.rl-count,.rl-btn{padding:10px 13px}
+ .rl-portraitbox{display:flex;flex-direction:column}.rl-profile h2{font-size:21px}
+ .rl-task{padding:11px;gap:10px}.rl-task i{width:33px;height:33px}.rl-task small{font-size:13px}.rl-desk>footer{gap:2px 12px}
+ .rl-row > span:not(.au-hero){font-size:12px}.rl-row>.au-hero{width:42px!important;height:42px!important}
+ #dock button{font-size:12px;min-width:0}
+ .rl-inviteactions .au-primary{font-size:16px;min-height:50px;padding:10px 15px}
+}
+@media(max-width:375px){.rl-inviteactions{gap:8px}.rl-count{font-size:13px;padding:8px}.rl-shortcuts{font-size:13px}.rl-welcome header{gap:6px}.rl-logo{width:126px}.rl-eyebrow{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+.au-lite *{animation:none!important}
+
+@media(min-width:761px) and (max-height:860px){
+ .rl-center,.rl-desk{padding-block:16px}
+ .rl-desk header{margin-bottom:15px}
+ .rl-task{padding-block:12px}
+ .rl-result{padding:19px;gap:11px}
+ .rl-ledger .rl-row{padding-block:0}
+ .rl-intake{padding-block:23px;gap:12px}
+ .au-ceremony{padding-block:12px}
+ .au-ceremony .au-paper{padding:23px 31px;gap:13px}
+ .au-ceremony .au-options{gap:7px}
+ .au-ceremony .au-options button{min-height:50px;padding-block:7px}
+ .au-ceremony .au-paper h1{font-size:32px}
+ .au-reveal{padding-block:14px}
+ .rl-desk>footer{margin-top:6px}
+}
+@media(max-width:610px){
+ .rl-stats{gap:9px;flex-wrap:wrap}
+ .rl-stats span{font-size:13px;text-shadow:0 2px 6px #000}
+ .rl-stats b{display:block}
+ .rl-portraitbox{padding:10px;gap:7px}
+ .rl-welcome:before{background:linear-gradient(180deg,#081532ba,#09132e67 53%,#0d1b3ada),url('../sky/horizon.webp') 76% 50%/cover}
+ .rl-portraitbox .rl-btn{padding:5px 14px;min-height:37px}
+ .rl-welcome .rl-shortcuts{background:#0c153b63;display:inline-flex;border-radius:25px;padding-inline:14px}
+ #crown .au-demo{white-space:nowrap;font-size:12px}
+ #crown button[data-top=seats]{white-space:nowrap}
+}
+@media(max-width:440px){
+ #crown .au-demo{font-size:0}
+ #crown .au-demo:before{content:'Practice';font-size:12px}
+}
+.auArc .ar-game .ar-lane img{transition:none;animation:rl-drive .53s ease-out}
+@keyframes rl-drive{from{transform:translateX(-12px) rotate(-2deg)}to{transform:none}}
+.auArc .ar-panel .ar-art.ar-m0 img{animation:rl-race .9s alternate ease-in-out infinite}
+@keyframes rl-race{to{translate:0 4%;rotate:-3deg}}
+.auArc .ar-panel .ar-art.ar-m0:before{animation:rl-road 17s alternate ease-in-out infinite}
+@keyframes rl-road{from{background-position:80% center}to{background-position:20% center}}
+.rl-meteor{position:fixed;pointer-events:none;z-index:40;background:#ffefb3;border-radius:100%;width:10px;height:10px;box-shadow:0 0 9px #fff,0 0 19px 4px #ffb052}
+.rl-glory{position:fixed;pointer-events:none;z-index:40;width:13px;height:19px;background:linear-gradient(90deg,#ffc354,#fff7ad,#ffa948);border:1px solid #b24727;box-shadow:0 0 12px 4px #ffb6548f;border-radius:4px 4px 6px 6px}
+.rl-glory:after{content:"";width:60%;background:#ffea9b;height:4px;position:absolute;bottom:-4px;left:20%}
+@media(prefers-reduced-motion:reduce){body *{animation:none!important}}

@@ -1,0 +1,49 @@
+/* Keep school controls and data out of the public practice layout. */
+.rs-hidden{visibility:hidden!important}
+.rs-shell{width:min(830px,100%);margin:auto;padding:max(14px,env(safe-area-inset-top)) clamp(14px,4vw,37px) max(38px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.rs-top,.rs-actions,.rs-brief{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.rs-top{justify-content:space-between;border-bottom:1px solid #ecd5a23f;min-height:50px;padding-bottom:7px}
+.rs-top span,.rs-label{font-size:.79rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.rs-top span{color:#f6e3b0}
+.rs-mast{padding:clamp(23px,5vh,54px) 3px 22px;text-shadow:0 2px 8px #071325}
+.rs-mast h1{font-size:clamp(2rem,5vw,3rem);color:#fff5db;margin-top:8px;outline:none}
+.rs-mast .rs-label{color:#ffdb86}
+.rs-paper,.rs-stack{display:grid;gap:15px}
+.rs-paper{padding:clamp(17px,3.1vw,30px);margin-bottom:18px;border:1px solid #fee4ab;border-radius:20px;color:#172c4a;background:#fff8e7;box-shadow:0 9px 28px #040c2380;font-size:1.05rem;grid-template-columns:minmax(0,1fr);line-height:1.5}
+.rs-paper h2{font-size:clamp(1.5rem,3.5vw,2.1rem);color:#102949}
+.rs-paper .rs-label{color:#78521d}
+.rs-quiet{color:#47586b;font-size:.98rem}
+.rs-warning{color:#803329;background:#ffebe0;border-left:4px solid #b84633;padding:12px 14px}
+.rs-btn,.rs-link{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:46px;line-height:1.25;border-radius:24px;padding:10px 19px;text-align:center;border:1px solid #afbbbc;background:#fffefa;color:#133153;font-weight:800}
+.rs-btn:hover:not(:disabled),.rs-link:hover{background:#f1deaf;border-color:#cda966}
+.rs-btn:disabled{opacity:.48}
+.rs-link{text-decoration:none}
+.rs-btn.rs-go,.rs-btn[aria-pressed=true]{color:#fff7d9;background:#10365d;border-color:#0f3051}
+.rs-btn.rs-go:hover:not(:disabled),.rs-btn[aria-pressed=true]:hover{color:#ffedbe;background:#174674}
+.rs-btn.rs-back{color:#fff6da;background:#10213dd9;border:1px solid #d1b76c69;font-size:.96rem}
+.rs-btn.rs-back:hover:not(:disabled){background:#1d3a62}
+.rs-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.rs-choice{display:flex;align-items:center;gap:10px;background:#fffefa;border:1px solid #d1cbbe;border-radius:14px;padding:12px;min-height:49px;cursor:pointer}
+.rs-choice:has(:checked){border-color:#4a8274;background:#e3f5ef}
+.rs-choice input{accent-color:#0d6b57;flex:0 0 21px;width:21px;height:21px;margin:0}
+.rs-scroll{overflow:auto}
+.rs-scroll table{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+.rs-scroll td,.rs-scroll th{padding:9px 10px;text-align:center;border-bottom:1px solid #dbcfae;min-width:83px}
+.rs-scroll tr>*:first-child{text-align:left;min-width:116px}
+.rs-scroll thead th{color:#4d6178;white-space:nowrap;background:#f4ead0}
+.rs-totals summary{font-weight:800;cursor:pointer;padding-block:10px}
+.rs-totals p{padding:5px 2px;display:grid;gap:2px;font-size:.95rem}
+.rs-totals span{color:#47586b}
+.rs-secret{background:#12365b;border-radius:14px;padding:20px;text-align:center;color:#fff9e8}
+.rs-secret h2{color:#ffdb86;font-size:clamp(1.65rem,5vw,2.5rem);margin-bottom:12px}
+.rs-select{margin:0;min-width:0;display:flex;flex-wrap:wrap;gap:7px;border:1px solid #d4c293;border-radius:15px;padding:10px 13px 16px}
+.rs-select legend{font-weight:900;padding-inline:5px}
+.rs-gate .schoolGate{background-image:linear-gradient(#0b214545,#03132dbf),url(../assets/court-day-v2.webp)!important}
+@media(max-width:530px){
+ .rs-top span{width:100%;order:-1;text-align:center;font-size:.72rem}
+ .rs-top .rs-btn{padding-inline:14px}
+ .rs-paper{font-size:1rem;gap:13px}
+ .rs-actions>*,.rs-select .rs-btn{flex:1 1 100%}
+ .rs-scroll td,.rs-scroll th{padding-inline:6px}
+ .rs-scroll tr>*:first-child{position:sticky;left:0;background:#fff8e7}
+}
