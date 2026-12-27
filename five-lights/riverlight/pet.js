@@ -112,7 +112,7 @@ export function mount(root,api,view){
    const path=upcoming?'<div class="pt-meter"><meter min="0" max="'+upcoming+'" value="'+Math.max(0,p.balance)+'"></meter><b>'+p.balance+' / '+upcoming+'</b></div>':''
    return capLine('Stage '+p.stage+' · '+(name===species?level():fullName),name===species?fullName:name)+
     '<p class="pt-msg">'+(telling?'A new friend! The stars have given you 10 Sparkles.':'“'+characters[mood()].hello+'”')+'</p>'+
-    (api.student?'':(api.present().some(i=>api.state.players[i].stage<1)?act('next','Next student','pt-primary'):'')+act('lesson','Continue lesson','pt-primary'))+
+    (api.student?'':(telling&&api.present().some(i=>api.state.players[i].stage<1)?act('next','Next student','pt-primary'):'')+act('lesson','Back to class','pt-primary'))+
     '<div class="pt-care">'+[['pat','Pat'],['water','Water'],['snack','Snack']].map(([k,label])=>{
       const cool=k!=='pat'?Math.ceil(((p.care[k]||0)+30000-Date.now())/1000):0
       return act(k,icon(k)+(cool>0?label+' '+cool+'s':label),'',cool>0?'disabled':'')

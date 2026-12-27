@@ -1,11 +1,14 @@
 import * as art from './art.js'
 import {decks} from '../aurora/decks.js'
 import {mount as world,weather} from './lands.js'
-import {ceremony} from './ceremony.js'
-import {journey,music} from './trail.js'
+import {ceremony} from './ceremony.js?court=2'
+import {journey,music} from './trail.js?court=2'
+import {showPass} from './courtyard.js'
+import {isSolved,resetMission} from './mission.js'
 const $=id=>document.getElementById(id)
 const {icon,hero,pet,skills,houses,letters}=art
 const student=new URLSearchParams(location.search).has('student')
+if(student&&!location.hash)location.replace(new URL('./phone.html',location.href))
 const storageKey='sparkade.riverlight.v1.'+(student?'pupil':'class')
 const modes=['rally','comet','heist','dragon','bolt','mystery'].map((id,i)=>({id,name:['Skyway Rally','Comet Drop','Crown Heist','Dragon’s Dare','Bolt Clash','The Silent Bell'][i]}))
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -15,7 +18,7 @@ const fresh=()=>{
   return {id,name:'Seat '+(id+1),house,avatar:id,pet:id%5,stage,balance:peak,peak,lights:Object.fromEntries(skills.map((s,i)=>[s,stage>0?1+((id*2+i)%7):0])),
    memories:stage<0?[]:[{text:'Joined '+houses[house].name+' and received a companion egg.',at:Date.now()}],style:{},care:{},notes:{},discoveries:[]}
  })
- return {version:1,serial:0,selected:0,size:5,present:players.map(p=>p.id<5),teams:[[0,1,2,3,4]],classCode:'5-3CM2',date:'2027-01-11',deck:0,players,mode:'rally',round:null,teacher:{},turns:players.map(()=>0),coverage:[],receipts:{},daily:{},view:student?'home':'welcome',sound:true,time:'auto',season:'auto',light:false}
+ return {version:1,serial:0,selected:0,size:5,present:players.map(p=>p.id<5),teams:[[0,1,2,3,4]],classCode:'5-3CM2',date:'2027-01-11',deck:0,players,mode:'rally',round:null,teacher:{},turns:players.map(()=>0),coverage:[],receipts:{},daily:{},view:student?'home':'trail',sound:true,time:'auto',season:'auto',light:false}
 }
 let state=fresh(),locked=false,volatile=false,frameId=0,snapshot=''
 const valid=s=>s&&s.version===1&&s.players?.length===10&&s.players.every((p,i)=>p.id===i&&p.name===('Seat '+(i+1))&&(!p.house||letters.includes(p.house))&&Number.isInteger(p.stage)&&p.stage>=-1&&p.stage<=5&&Array.isArray(p.memories))&&s.players[s.selected]&&s.size>=1&&s.size<=10&&Array.isArray(s.teams)&&Array.isArray(s.present)&&decks[s.deck]
@@ -34,7 +37,7 @@ function conflict(){
  const button=document.createElement('button');button.textContent='Reload';button.onclick=()=>location.reload();$('saveState').append(button);button.focus()
 }
 function save(){
- if(locked)return false
+ if(locked||view==='finale-preview')return false
  try{
   const other=localStorage.getItem(storageKey)
   if((other||'')!==snapshot){conflict();return false}
@@ -85,14 +88,26 @@ function toast(text){$('toast').textContent=text;$('toast').classList.add('shown
 function immersive(on){document.body.classList.toggle('immersive',!!on)}
 function pick(i){if(Number.isInteger(i)&&i>=0&&i<state.size){state.selected=i;save();chrome()}}
 const present=()=>state.players.map(x=>x.id).filter(i=>i<state.size&&state.present[i])
-const api={...art,state,student,daily,fresh,music,modes,decks,escape,player,pick,save,chime,memory,xp,toast,go,present,immersive,settings:()=>choose('settings'),refresh:()=>go(view,true),back}
+async function printLetters(week,roster){
+ if(student)return
+ const n=frameId
+ try{
+  const letters=await import('./letters.js')
+  if(n===frameId)await letters.printLetters(api,week,roster)
+ }catch{toast('Could not open the printer. Please try again.')}
+}
+function resetEvents(){
+ resetMission()
+ try{sessionStorage.removeItem('sparkade.riverlight.cup.runaway.v1')}catch{}
+}
+const api={...art,state,resetMission:resetEvents,printLetters,showPass:(...args)=>showPass(api,...args),student,daily,fresh,music,modes,decks,escape,player,pick,save,chime,memory,xp,toast,go,present,immersive,settings:()=>choose('settings'),refresh:()=>go(view,true),back}
 function chrome(){
  const p=player(),home=view==='home'
  $('crown').innerHTML=`<div class="au-brand">${home?'':`<button class="au-round" data-top="back" aria-label="Back">${icon('left')}</button>`}<button data-top="home" aria-label="SPARKADE home"><img src="../aurora/wordmark.webp" alt="SPARKADE"></button></div>
  <div class="au-console"><span class="au-demo">5-3CM2 · Practice<span class="au-long"> · ${locked||volatile?'This tab':'This device'}</span></span>
  ${student?'':`<button data-top="seats" aria-label="Choose a practice seat">${hero(p,34)}${p.name}</button>`}
  <button class="au-round" data-top="settings" aria-label="Sound, scenery and practice settings">${icon('settings')}</button></div>`
- const links=[...(!student?[['trail','Lesson','book']]:[]),['home','Home','home'],['map','World','map'],['pet','Pet','pet'],['activities','Activities','play'],student?['journal','Journal','book']:['teacher','Class','team']]
+ const links=[...(!student?[['trail','Courtyard','team']]:[]),['home','Traveler','home'],['map','World','map'],['pet','Pet','pet'],['activities','Activities','play'],student?['journal','Journal','book']:['teacher','Class','award']]
  const aim=['pet','room','wardrobe','market','hatch','journal'].includes(view)?view==='journal'&&student?'journal':'pet':['library','garden','observatory','hall','crossing'].includes(view)?'map':view
  $('dock').innerHTML=links.map(([id,label,art])=>`<button data-nav="${id}" ${id===aim?'aria-current="page"':''}>${icon(art)}<span>${label}</span></button>`).join('')
 }
@@ -106,7 +121,7 @@ function choose(which){
  <label class="au-row">${icon('sun')} Sky<select data-env="time">${['auto','morning','day','sunset','night'].map(x=>`<option value="${x}" ${x===state.time?'selected':''}>${x==='auto'?'Seoul time':x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select></label>
  <label class="au-row">${icon('moon')} Season<select data-env="season">${['auto','spring','summer','autumn','winter'].map(x=>`<option value="${x}" ${x===state.season?'selected':''}>${x==='auto'?'Seoul season':x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select></label>
  <p>Practice progress stays in this browser while site data is available. A shared device is visible to everyone who uses it. Use numbered seats only.</p>
- ${student?'':'<a class="au-mini" href="./?student=1">Try the separate student view</a>'}`)+`</div>`
+ ${student?'':'<a class="au-mini" href="./my.html" target="_blank" rel="noopener">Student school sign-in</a>'}`)+`</div>`
  d.setAttribute('aria-labelledby','au-dialog-title');if(!d.open)d.showModal()
 }
 $('choice').onclick=e=>{
@@ -122,40 +137,43 @@ $('choice').onchange=e=>{if(['season','time'].includes(e.target.dataset.env)){st
 $('choice').addEventListener('close',()=>{if(['home','map','sort','reveal','garden','crossing'].includes(view))go(view,true)})
 $('crown').onclick=e=>{const k=e.target.closest('button')?.dataset.top;if(k==='back')back();else if(k==='home')go(student?'home':'trail');else if(k)choose(k)}
 $('dock').onclick=e=>{const k=e.target.closest('button')?.dataset.nav;if(k)go(k)}
-function back(){go(stack.pop()||'home',true)}
+function back(){go(stack.pop()||(student?'home':'trail'),true)}
 const petViews=['pet','hatch','market','room','journal','wardrobe']
-const core=['welcome','flight','trail','recap','boarding','guide','vault','return']
-const routes=[...core,'home','sort','reveal','map','library','garden','observatory','hall','crossing','activities','teacher',...petViews]
+const core=['welcome','ceremony','portrait','flight','trail','recap','boarding','guide','vault','return']
+const routes=[...core,'mission','finale-preview','starlight','cup','home','sort','reveal','map','library','garden','observatory','hall','crossing','activities','teacher',...petViews]
 async function go(next='home',replace=false,fromBrowser=false){
  if($('screen').inert)return
- if(!routes.includes(next)||student&&(next==='teacher'||core.includes(next)))next='home'
+ if(!routes.includes(next)||student&&(next==='teacher'||['mission','starlight','finale-preview','cup'].includes(next)||core.includes(next)))next='home'
+ if(next==='starlight'&&!isSolved())next='mission'
+ if(next==='welcome')next='trail'
  const advance=!replace&&view!==next
  if(advance){if(next==='home'||next==='trail')stack=[];else stack.push(view);if(stack.length>24)stack.shift()}
  if(!fromBrowser)try{
-  const target=location.pathname+location.search+(next==='home'?'':'#'+next)
+  const target=location.pathname+location.search+'#'+next
   history[advance?'pushState':'replaceState']({aurora:next},'',target)
  }catch{}
  const id=++frameId
- if(['activities','vault','trail','guide','teacher'].includes(next))music(state,'fade');if(view!==next){clearTimeout(timer);$('toast').classList.remove('shown')}
+ if(['activities','vault','trail','guide','teacher','ceremony','mission','cup','finale-preview','starlight'].includes(next))music(state,'fade');if(view!==next){clearTimeout(timer);$('toast').classList.remove('shown')}
  if(cleanup)cleanup()
  cleanup=null;immersive(false)
  if($('choice').open)$('choice').close()
- view=next;document.body.dataset.page=view;state.view=view;save()
+ view=next;document.body.dataset.page=view
+ if(view!=='finale-preview'){state.view=view;save()}
  if(id!==frameId)return
  chrome();weather(api)
  const root=$('screen')
  root.replaceChildren();window.scrollTo(0,0)
  try{
-  const part=petViews.includes(view)?'pet':['teacher','activities','vault'].includes(view)?view:''
+  const part=view==='finale-preview'?'starlight':petViews.includes(view)?'pet':['teacher','activities','vault','mission','starlight','cup'].includes(view)?view:''
   let render=core.includes(view)?journey:['sort','reveal'].includes(view)?ceremony:world
   if(part){
    root.innerHTML='<div class="au-loading">Opening…</div>'
-   if(!document.getElementById('css-'+part)){const link=document.createElement('link');link.id='css-'+part;link.rel='stylesheet';link.href=(part==='vault'?'./':'../aurora/')+part+'.css';document.head.append(link)}
-   render=(await import((part==='teacher'?'../aurora/':'./')+part+'.js')).mount
+   if(!document.getElementById('css-'+part)){const link=document.createElement('link');link.id='css-'+part;link.rel='stylesheet';link.href=(['vault','mission','starlight','cup'].includes(part)?'./':'../aurora/')+part+'.css';document.head.append(link)}
+   render=(await import((part==='teacher'?'../aurora/':'./')+part+'.js'+(part==='pet'?'?court=2':''))).mount
   }
   if(id!==frameId)return
   root.replaceChildren();cleanup=render(root,api,view)
-  document.title=({welcome:'5-3CM2 · Riverlight',flight:'First flight',trail:'5-3CM2 · Lesson',vault:'Word Detective',recap:'Flight journal',sort:'House ceremony',reveal:'Your house',home:'The Five Houses'}[view]||view[0].toUpperCase()+view.slice(1))+' · SPARKADE'
+  document.title=({ceremony:'House ceremony',mission:'The Missing Star',starlight:'The Clock Room',cup:'House Cup',portrait:'My traveler',flight:'First flight',trail:'5-3CM2 · Courtyard',vault:'Word Detective',recap:'Flight journal',sort:'House ceremony',reveal:'Your house',home:'The Five Houses'}[view]||view[0].toUpperCase()+view.slice(1))+' · SPARKADE'
  }catch(err){
   console.error(err)
   root.innerHTML='<div class="au-loading"><p>This room could not load. Your seat is still here.</p><button class="au-primary">Try again</button><a href="./">Courtyard</a></div>'
@@ -168,13 +186,12 @@ window.addEventListener('pagehide',()=>music(state,'pause'))
 document.addEventListener('pointerdown',()=>{if(state.sound)music(state,'wake')},{capture:true})
 
 const start=location.hash.slice(1)
-go(routes.includes(start)?start:!student&&daily().closed?'return':state.view==='flight'?'welcome':state.view,true)
+if(!student||start)go(routes.includes(start)?start:student?'home':daily().closed?'return':'trail',true)
 window.addEventListener('popstate',e=>{
- const target=e.state?.aurora||location.hash.slice(1)||'home'
+ const target=e.state?.aurora||location.hash.slice(1)||(student?'home':'trail')
  if(stack.at(-1)===target)stack.pop();else stack=[]
  go(target,true,true)
 })
 window.addEventListener('pagehide',()=>{if(!locked)save()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)weather(api)})
 setInterval(()=>{if(!document.hidden)weather(api)},60000)
-

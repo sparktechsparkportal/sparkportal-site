@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1a37">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; connect-src 'none'; img-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>My companion · SPARKADE</title>
+<link rel="icon" href="../star.svg">
+<link rel="preload" href="../assets/court-night-v2.webp" as="image">
+<link rel="preload" href="../aurora/cast.webp" as="image">
+<link rel="stylesheet" href="../aurora/world.css">
+<link rel="stylesheet" href="./phone.css">
+<script type="module" src="./phone.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../aurora/wordmark.webp" alt="SPARKADE" width="145">
+    <p id="balance" hidden></p>
+  </header>
+  <div id="invalid" class="letter" hidden>
+    <h1>Let’s try that again</h1>
+    <p>Scan the code on your take-home card again.</p>
+    <a href="./my.html">My school character</a>
+  </div>
+  <div id="pocket" hidden>
+    <section class="portrait" aria-label="My character and companion">
+      <p id="seat" class="eyebrow"></p>
+      <h1 id="house"></h1>
+      <div id="pair" aria-hidden="true"></div>
+      <p id="companion"></p>
+    </section>
+    <div class="mail">
+      <article class="letter">
+        <p id="week" class="eyebrow"></p>
+        <h2 id="title"></h2>
+        <p id="brief"></p>
+        <button id="weave" class="action" aria-haspopup="dialog" hidden>Star weaving</button>
+        <button id="read" class="action" aria-haspopup="dialog">Practice my clue</button>
+      </article>
+      <footer>
+        <p id="secret">Keep your clue secret until class.<br>Leave your phone at home.</p>
+        <p id="fresh"></p>
+        <a id="school" href="./my.html">My school character</a>
+      </footer>
+    </div>
+  </div>
+  <noscript>Turn on JavaScript to see your companion.</noscript>
+</main>
+<dialog id="clue" class="letter" aria-labelledby="heading">
+  <header>
+    <h2 id="heading"></h2>
+    <button id="close" aria-label="Close clue" autofocus></button>
+  </header>
+  <div aria-live="polite">
+    <div id="scene" aria-hidden="true" hidden></div>
+    <p id="fact"></p>
+    <p id="say" class="eyebrow"></p>
+    <p id="starter"></p>
+    <p id="reply"></p>
+  </div>
+  <button id="practice" class="action"></button>
+  <button id="again" class="quiet" hidden></button>
+  <nav id="more" aria-label="My other clues" hidden>
+    <button id="prev">Previous</button>
+    <span id="position"></span>
+    <button id="next">Next</button>
+  </nav>
+</dialog>
+</body>
+</html>

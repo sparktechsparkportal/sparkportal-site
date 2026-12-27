@@ -1,0 +1,32 @@
+.weave{position:relative;isolation:isolate;height:max(100svh,420px);overflow:hidden;background:#0c1c3e url('./clockroom.webp') 50% 37.3%/cover;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+.weave::before,.weave-light,.weave-sky{position:absolute;pointer-events:none;inset:0;width:100%;height:100%}
+.weave::before{content:"";z-index:-1;background:linear-gradient(#090d2699,transparent 33%,#0a143b63 57%,#0a163407 75%,#091026d9)}
+.weave-light{background:radial-gradient(ellipse at 50% 37.3%,#ffcc590a 15%,#361c715c 68%,#0b1b459c);opacity:1;transition:opacity 2s}
+.awakened .weave-light{opacity:0}
+.weave header,.weave footer{display:flex;justify-content:center;align-items:center;gap:12px;z-index:3;padding:clamp(10px,3vh,32px) 3vw;position:relative}
+.weave header{justify-content:space-between;align-items:center}
+.weave header strong{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;text-shadow:1px 1px 5px #160d1c;letter-spacing:.12em;text-transform:uppercase;color:#ffeaba}
+.weave-party{width:min(94%,1400px);position:absolute;bottom:14%;left:50%;transform:translateX(-50%);display:flex;justify-content:center;align-items:end}
+.weave-party canvas{width:min(calc(100% / var(--count)),23vh)!important;height:auto!important;filter:drop-shadow(0 5px 7px #110627ac)}
+.weave-sky{z-index:1}
+.weave-tale{position:absolute;left:0;right:0;z-index:2;top:52%;text-shadow:0 3px 6px #040624,0 0 20px #070d2a}
+.weave-tale:before{content:"";position:absolute;z-index:-1;inset:-40% 0;background:radial-gradient(ellipse,#081132a9 30%,transparent 70%)}
+.weave-tale:empty{display:none}
+.weave-tale h1{font-size:clamp(27px,min(5vw,6vh),66px)}
+.weave-tale p{font-size:clamp(15px,2.6vh,24px);font-weight:800;color:#fff4cf;margin:6px 10px 0;text-wrap:balance}
+.weave [role=status]{width:1px;height:1px;overflow:hidden;position:absolute;clip-path:inset(50%)}
+@media(max-width:640px){
+ .weave header strong{font-size:12px;max-width:42vw}
+ .weave header .rl-btn{font-size:14px;padding:6px 10px}
+ .weave-tale{top:52%}
+ .weave-party{bottom:17%;width:100%}
+ .weave footer button{font-size:15px;padding:10px 14px}
+ .weave footer{padding-block:5vh}
+}
+@media(max-height:560px){
+ .weave header,.weave footer{padding-block:6px}
+ .weave-party canvas{max-width:19vh}
+ .weave-tale h1{font-size:22px}
+ .weave-tale p{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.weave-light{transition:none}}

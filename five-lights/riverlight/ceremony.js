@@ -96,10 +96,9 @@ export function ceremony(root,api,view){
    const crestButton=root.querySelector('[data-val="'+val+'"]')
    crestButton.focus({preventScroll:true})
    const join=root.querySelector('[data-act=join]')
-   const margin=join.getBoundingClientRect().bottom-document.getElementById('dock').getBoundingClientRect().top+12
+   const margin=join.getBoundingClientRect().bottom-(document.getElementById('dock').getBoundingClientRect().top||innerHeight)+12
    if(margin>0)window.scrollBy(0,Math.max(0,Math.min(margin,crestButton.getBoundingClientRect().top-10)))
   }
  }
  root.addEventListener('click',action);draw();return ()=>root.removeEventListener('click',action)
 }
-

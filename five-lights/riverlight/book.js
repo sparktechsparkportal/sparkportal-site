@@ -10,7 +10,7 @@ const teams=['Class','Blaze','Amber','Sapphire','Jade','Ruby','Opal','Pearl','Co
 const rooms=['moon','vine','stars']
 const styles={head:['plain','bow','flower','crown','wizard'],collar:['plain','bell','scarf','charm','cape'],frames:['plain','glasses','shades'],color:['#c23e55','#187694','#dc902c','#7743bb','#3c8964'],personality:['playful','curious','calm','sleepy']}
 const checks=['Spoke in a full sentence','Completed the homework','Explained the evidence','Read with expression','Recalled a definition']
-const reasons=['Contest winner','Project excellence','Essay of the month']
+const reasons=['Major achievement','Contest winner','Project excellence','Essay of the month']
 function requireValue(ok){if(!ok)throw Error('Invalid Riverlight practice book')}
 function one(v,allowed){requireValue(allowed.includes(v));return v}
 function int(v,max=1000000,min=0){requireValue(Number.isSafeInteger(v)&&v>=min&&v<=max);return v}
@@ -294,7 +294,8 @@ export function book(api){
     }
     close()
     if(!next.sound)api.music?.(current,'mute')
-    api.go(reset?'welcome':'trail',true)
+    if(reset)api.resetMission?.()
+    api.go('trail',true)
     api.toast(reset?'Fresh practice ready.':'Practice book restored.')
   }
   function confirm(next,reset){
@@ -305,7 +306,7 @@ export function book(api){
     save.disabled=true;yes.onchange=()=>{save.disabled=!yes.checked}
     screen(reset?'Start over?':'Restore this book?',
       label('Current practice',api.state),
-      reset?note('All numbered seats, pets, lesson history and rewards for this rehearsal will be reset.'):label('Incoming book',next),
+      reset?note('All numbered seats, pets, the January mystery, lesson history and rewards for this rehearsal will be reset.'):label('Incoming book',next),
       note('This replaces rehearsal progress on this device. Save a copy first if you want to keep it. Your school and student accounts are separate.'),
       element('label','rb-check',yes,'I understand this replaces my current practice.'),
       group(save,control('Cancel','rb-btn',menu)))
@@ -343,7 +344,7 @@ export function book(api){
     file.type='file';file.accept='.json,application/json';file.hidden=true
     file.onchange=()=>{if(file.isConnected)restore(file.files?.[0])}
     screen('Save book',label('5-3CM2 · Practice',api.state),
-      note('Take the numbered seats, journals, points and completed lessons to another device. School records and custom clue text stay out of the file.'),
+      note('Take the numbered seats, journals, points and completed lessons to another device. The export excludes school records, custom clues, House Cup scores and the January mystery.'),
       group(control('Download a copy','rb-btn rb-primary',download),control('Restore a book','rb-btn',()=>file.click()),file),
       control('Reset practice…','rb-reset',()=>confirm(api.fresh(),true)))
   }

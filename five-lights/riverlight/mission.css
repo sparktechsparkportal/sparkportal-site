@@ -1,0 +1,56 @@
+body[data-page=mission] #skyfall{display:none}
+body[data-page=mission] #landscape{background-image:url('../assets/court-night-v2.webp')}
+body[data-page=mission] #landscape:after{background:linear-gradient(#081c40ae,#0718389c 33%,#071934d9)}
+.mm-case{max-width:930px;margin:auto;padding:16px clamp(12px,4vw,38px) 28px;text-align:center}
+.mm-case header,.mm-actions{display:flex;align-items:center;justify-content:center;gap:8px 18px;flex-wrap:wrap}
+.mm-case header{justify-content:space-between;gap:4px 12px}
+.mm-meta{font:900 .84rem/1.4 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--gold)}
+.mm-cover{display:grid;place-items:center;gap:16px;max-width:650px;margin:clamp(0px,4vh,60px) auto;text-shadow:0 1px 7px #071635}
+.mm-case h1{font-size:clamp(2.1rem,4.4vw,3.8rem);letter-spacing:-.038em;margin:16px auto 24px}
+.mm-cover h1{margin:0}
+.mm-cover p{max-width:32em;font-size:clamp(1.1rem,2vw,1.35rem)}
+.mm-cover small{font-size:.95rem;color:#f7e3b8}
+.mm-orbit{position:relative;width:146px;margin:auto;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#73dfef77,transparent 72%);border:1px solid #dbb671b3;border-radius:50%}
+.mm-orbit .au-pet{max-height:142px;filter:drop-shadow(0 9px 11px #0004)}
+.mm-orbit .au-icon{position:absolute;left:50%;transform:translate(-50%,-50%);top:0;color:#e5a133;fill:#fff2ac;filter:drop-shadow(0 0 8px #ffd489)}
+.mm-actions{margin:16px auto 6px}
+.mm-link{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%, transparent);text-underline-offset:5px}
+.mm-case .au-primary{font-size:clamp(1rem,1.4vw,1.18rem);text-shadow:none}
+.mm-slip{margin:20px auto 0;padding:clamp(20px,3vw,38px) clamp(14px,3.2vw,40px);border-radius:20px;background:linear-gradient(155deg,#fffdf0,#fff1d1);box-shadow:inset 0 0 0 5px #fff5db,inset 0 0 0 6px #dabe80,0 18px 44px #060f2966;color:#142948}
+.mm-slip .mm-meta{color:#855624;margin-bottom:14px}
+.mm-slip h2{font-size:clamp(1.6rem,3.1vw,2.45rem);letter-spacing:-.025em}
+.mm-slip .mm-orbit+h2{margin-top:22px}
+.mm-slip blockquote{font:600 clamp(1.25rem,2.1vw,1.65rem)/1.36 var(--serif);margin:20px auto 14px;max-width:29em}
+.mm-starter{color:#285a69;font-weight:800;font-size:1.1rem}
+.mm-listen,.mm-note{font-size:clamp(1.02rem,1.6vw,1.28rem);max-width:31em;margin:14px auto}
+.mm-listen{border-top:1px solid #d9c79e;padding-top:16px;margin-top:20px}
+.mm-options{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.mm-option,.mm-chapter{background:#fffcf3;border:1px solid #d8c799;border-radius:13px;padding:8px 10px}
+.mm-option{display:grid;place-items:center;line-height:1.15}
+.mm-option[aria-pressed=true]{color:white;background:#1b5462;box-shadow:0 0 0 2px #1b5462}
+.mm-case button:hover:not(:disabled){filter:brightness(.95)}
+.mm-chapters{display:grid;text-align:left;gap:8px;margin:20px auto;max-width:35rem}
+.mm-chapter{display:flex;align-items:center;gap:10px;text-align:left;flex-wrap:wrap;padding:14px}
+.mm-chapter b{font-weight:900;color:#725322}
+.mm-chapter em,.mm-chapter svg{margin-left:auto}
+.mm-chapter em{font-style:normal;color:#266370}
+.mm-chapter:disabled{background:#ebdfc6}
+.mm-letters{padding:0;text-align:left;list-style:none;margin:21px auto 0;max-width:40em}
+.mm-letters li{border-top:1px solid #d9c79e;padding:13px 0;display:grid;grid-template-columns:66px 1fr;gap:8px;font-size:clamp(1rem,1.5vw,1.2rem)}
+.mm-letters b{color:#805c2c;font-size:.94rem;padding-top:2px}
+@media(max-width:650px){
+ .mm-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mm-case header{justify-content:center}
+ .mm-case header .rl-btn{padding:8px 14px;font-size:.92rem}
+ .mm-meta{font-size:.72rem;letter-spacing:.11em}
+ .mm-case h1{margin-bottom:10px}
+ .mm-cover{gap:10px;margin-top:24px}
+ .mm-cover .mm-actions{margin:8px auto}
+ .mm-letters li{grid-template-columns:1fr;gap:4px}
+ .mm-slip{margin-top:12px}
+ .mm-slip .mm-meta{margin-bottom:10px}
+ .mm-actions{gap:6px 14px}
+}
+.mm-private{margin:24px auto 0;border-top:1px solid #d9c79e;padding-top:8px}
+.mm-private summary{font-weight:800;cursor:pointer;padding:12px}
+.mm-private summary:focus-visible{outline:3px solid #c38933}

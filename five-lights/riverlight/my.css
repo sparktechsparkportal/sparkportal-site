@@ -1,0 +1,121 @@
+@font-face{font-family:Nunito;src:url('../fonts/nunito.ttf') format('truetype');font-weight:200 1000;font-display:swap}
+@font-face{font-family:Lora;src:url('../fonts/lora.ttf') format('truetype');font-weight:400 700;font-display:swap}
+:root{
+  --body:Nunito,system-ui,sans-serif;
+  --gold:#ffdf96;
+  font:700 16px/1.4 var(--body);
+  color:#fff9e9;
+  background:#0c1937;
+}
+*,::before,::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,p,figure{margin:0}
+body{min-height:100svh}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(#071635db,#1724479e 52%,#071530ed),url('../sky/horizon.webp') 62% center/cover;
+}
+button,input,select,a{font:inherit;touch-action:manipulation}
+button,a{cursor:pointer}
+button{min-height:44px;border:0;background:none;color:inherit;padding:0}
+button:disabled{cursor:wait;opacity:.65}
+a{text-decoration:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#visit{display:grid;place-items:center;min-height:100svh}
+.student{
+  width:min(100%,480px);min-width:0;
+  display:grid;justify-items:center;align-content:center;
+  padding:max(16px,env(safe-area-inset-top)) 5% max(10px,env(safe-area-inset-bottom));
+  gap:clamp(12px,2.6svh,24px);
+}
+.student header,.wallet,.wallet div,#refresh,.clues,.kicker{display:flex;align-items:center}
+.student header,.wallet{justify-content:space-between;width:100%}
+.student header img{object-fit:contain;max-width:50%}
+#leave{padding:0 12px;border:1px solid #f8e7be73;border-radius:30px;background:#0a173785;font-size:15px}
+.greeting{text-align:center;text-shadow:0 3px 14px #091739}
+.kicker{color:var(--gold);font-size:13px;letter-spacing:.18em;text-transform:uppercase;justify-content:center;gap:10px}
+.kicker::before,.kicker::after{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.kicker::after{transform:scaleX(-1)}
+.greeting h1{outline:none;font:600 clamp(32px,6svh,48px)/1.2 Lora,Georgia,serif;margin-top:3px;overflow-wrap:anywhere}
+.student figure{width:100%;text-align:center}
+.arch{
+  width:100%;max-width:min(440px,54svh);
+  margin:auto;position:relative;aspect-ratio:440/344;
+  border-radius:50% 50% 22px 22px / 60% 60% 22px 22px;
+  border:2px solid #f5d188;
+  background:linear-gradient(#0914383d 2%,transparent 30%,#16214335),url('../assets/court-night-v2.webp') 50% 62%/cover;
+  box-shadow:inset 0 0 34px #0a0b29b8,0 6px 30px #0b122f8c;
+}
+.arch::before{
+  content:"";position:absolute;inset:5px;border:1px solid #ffdf9391;
+  border-radius:50% 50% 16px 16px / 60% 60% 16px 16px;
+}
+.arch::after{
+  content:"";position:absolute;top:-8px;left:calc(50% - 8px);width:16px;height:16px;
+  transform:rotate(45deg);background:#fff1bf;border:2px solid #c38f40;box-shadow:0 0 15px #f7cf80;
+}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+#loading{position:absolute;inset:auto 10px 10px;background:#101f42ed;border-radius:12px;padding:8px}
+figcaption{color:#fff4da;margin-top:13px;font-size:18px;text-shadow:0 2px 5px #0e1836}
+.wallet{border-block:1px solid #ffdf965e;padding:7px 0;gap:4px}
+.wallet div{gap:8px}
+#balance{color:var(--gold);font:600 clamp(20px,5vw,25px)/1.2 Lora,Georgia,serif;overflow-wrap:anywhere}
+#refresh{gap:5px;font-size:15px;padding:0 4px}
+.clues{
+  width:100%;justify-content:center;gap:14px;min-height:54px;
+  border-radius:18px;color:#192b4d;font-size:18px;font-weight:900;
+  border:2px solid #ffeebd;
+  background:linear-gradient(#ffe7a6,#f3c369);
+  box-shadow:0 4px 0 #ab702d,0 7px 21px #0b183c6b;
+}
+.clues span{font-size:24px;line-height:1}
+#update{min-height:22px;font-size:15px;text-align:center}
+@media(min-width:500px){.student{padding-inline:20px}}
+@media(max-height:680px){
+  .student{gap:11px;padding-block:10px}
+  .arch{max-width:47svh}
+  figcaption{margin-top:7px;font-size:16px}
+  .wallet{padding-block:2px}
+  .clues{min-height:48px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+  .student{grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(94%,820px);gap:10px 5%;padding-inline:0}
+  .student header{grid-area:1/1/2/3}
+  .student figure{grid-area:2/1/6/2}
+  .arch{max-width:72svh}
+  .student .greeting,.student .wallet,.student .clues,#update{grid-column:2}
+}
+#letter{
+  width:min(93vw,400px);max-width:none;max-height:90dvh;
+  margin:auto;padding:clamp(14px,5vw,24px);
+  border:2px solid #efc375;border-radius:26px;
+  background:linear-gradient(#fffbee,#fff2d4);
+  color:#132b50;box-shadow:0 14px 48px #0007,inset 0 0 0 4px #fff9e8;
+  font:700 17px/1.45 var(--body);overscroll-behavior:contain;
+}
+#letter::backdrop{background:#050c24ad}
+#letter :focus-visible{outline-color:#3968b9}
+.letter-top,#letter nav{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.letter-top span,.prompt{
+  text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:900;color:#795021;
+}
+#letter button{border-radius:14px;font-size:15px;padding:0 13px;color:#143566;background:#f1e0bc}
+#letter button:disabled{opacity:.5;cursor:default}
+#case-title{font:600 clamp(23px,6vw,29px)/1.22 Lora,Georgia,serif;margin:12px 0 4px}
+#seat{color:#735421;font-size:15px}
+#fact{border-top:1px solid #d9bf89;margin:13px 0 18px;padding-top:16px;font-size:19px}
+#starter{margin-top:6px;padding:13px;background:#e5edf6;border-radius:14px;color:#143566}
+#letter nav{margin-top:18px;font-size:15px}
+#next:not(:disabled),#prev:not(:disabled){background:#193866;color:white}
+.clues .au-egg{margin-top:-4px;filter:drop-shadow(0 2px 4px #64382663) drop-shadow(0 0 9px #ffffd9)}
+.clues[data-ready=true]{background:linear-gradient(#d4ffed,#7fded8);border-color:#e7fffa;box-shadow:0 4px 0 #306c75}
+.home-practice{display:grid;gap:10px;margin-top:15px}
+#letter #practice{background:#173762;color:#fff}
+#letter #ready{background:#196659;color:#fff}
+#response{font-size:15px;line-height:1.4;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+ .clues:not([data-ready=true]) .au-egg{animation:beam 3.4s ease-in-out infinite alternate}
+ @keyframes beam{to{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 13px #ffd058)}}
+ #letter.glimmer #response{animation:wink .8s ease-out}
+ @keyframes wink{from{text-shadow:0 0 15px #ffc134;color:#bf6a1c}}
+}

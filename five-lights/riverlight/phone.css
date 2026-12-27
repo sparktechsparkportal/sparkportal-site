@@ -1,0 +1,178 @@
+body {
+  background: #0a1631;
+  --gutter: clamp(12px, 4vw, 52px);
+  --avatar: min(69vw, 34svh, 355px);
+  --pet: calc(var(--avatar) * .7);
+}
+body::before {
+  content: ""; position: absolute; inset: 0 0 auto; z-index: -1;
+  height: max(420px, 68svh);
+  background: linear-gradient(#08152ee8, #0b1c4388 24%, #0b193435 60%, #0a1631 98%),
+    url('../assets/court-night-v2.webp') center 53% / cover;
+}
+main {
+  display: flex; flex-direction: column;
+  min-height: 100svh; text-align: center;
+  padding: max(14px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+  max-width: 1340px; margin: auto;
+}
+header, #more {display: flex; align-items: center; justify-content: space-between; gap: 10px}
+header img {max-width: 40vw; filter: drop-shadow(0 3px 2px #011024)}
+#balance {
+  color: var(--gold); border: 1px solid #c8ab765c; background: #0d1f3abf;
+  border-radius: 32px; font-weight: 800; font-size: .95rem; padding: 7px 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+#pocket {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr);
+  justify-items: center; align-content: space-evenly; gap: clamp(12px, 2.8svh, 32px);
+  margin-top: clamp(15px, 3svh, 32px);
+}
+.portrait {text-shadow: 0 2px 6px #061229, 0 1px 12px #061229}
+.eyebrow {
+  text-transform: uppercase; font-size: .81rem; line-height: 1.45; font-weight: 900;
+  letter-spacing: .115em; color: #795028; text-wrap: balance;
+}
+#seat {color: #ffdc94}
+#house {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: clamp(1.8rem, 8.7vw, 2.7rem); padding: 6px 0;
+}
+#pair {
+  display: flex; align-items: end; justify-content: center;
+  filter: drop-shadow(0 7px 4px #07132799);
+}
+#pair .au-hero {
+  width: var(--avatar) !important; height: var(--avatar) !important;
+  margin-left: calc(var(--avatar) * -.13); margin-right: calc(var(--avatar) * -.23);
+}
+#pair .au-pet, #pair .au-egg {
+  width: var(--pet) !important; height: var(--pet) !important;
+  position: relative; margin-right: calc(var(--pet) * -.07);
+}
+#pair .au-egg {
+  width: calc(var(--pet) * .78) !important; height: calc(var(--pet) * .78) !important;
+  margin-bottom: 12px;
+}
+#companion {font-size: 1.06rem; font-weight: 800; margin-top: 5px; text-wrap: balance}
+.mail {max-width: 445px; width: 100%}
+.letter {
+  color: var(--ink); background: linear-gradient(160deg, #fffdf3, #ffefca);
+  padding: clamp(18px, 5vw, 30px); border: 2px solid #fff8d9; border-radius: 22px;
+  box-shadow: 0 9px 24px #000e254a, inset 0 0 0 1px #c59249;
+  text-align: center;
+}
+#title, #invalid h1 {font-size: clamp(1.52rem, 6.9vw, 2rem); margin: 6px auto 9px; letter-spacing: -.025em}
+#brief, #invalid p {text-wrap: balance; line-height: 1.38; font-size: 1.03rem}
+.action {
+  margin-top: 17px; background: #133963; border-radius: 28px; width: 100%;
+  color: white; min-height: 48px; padding: 10px 12px; font-size: 1.1rem;
+  box-shadow: inset 0 2px 1px #426592, 0 2px 0 #081e3f;
+}
+.action:hover {background: #1d4b7f}
+.egg-button {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 4px 13px; border-radius: 32px; background: linear-gradient(115deg,#1e3261,#122d52);
+}
+.clue-egg {position: relative; display: inline-grid; flex: none; width: 52px; height: 52px}
+.clue-egg .au-egg {filter: drop-shadow(0 0 6px #ffbe52a6)}
+.egg-button:not(.opened) stop:nth-child(2) {stop-color: #fff0a3}
+.egg-button:not(.opened) stop:nth-child(3) {stop-color: #fba02c}
+.egg-button:not(.opened) stop:nth-child(4) {stop-color: #9e4411}
+.egg-button:not(.opened) stop:last-child {stop-color: #fff5a4}
+.egg-button:not(.opened) .au-egg >path:nth-of-type(2) {fill: #83421b}
+.clue-egg::before, .clue-egg::after {
+  position: absolute; content: ""; background: #ffe5a1;
+  clip-path: polygon(50% 0,63% 38%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 38%);
+}
+.clue-egg::before {width: 12px; height: 15px; right: 0; top: 4px}
+.clue-egg::after {width: 9px; height: 11px; left: 0; top: 15px}
+.opened .au-egg {filter: drop-shadow(0 0 7px #68f5ecb5)}
+.crack {position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 6; filter: drop-shadow(0 0 3px #afffff)}
+footer {margin-top: 14px; font-size: .88rem; color: #c5d2ea}
+#secret {font-size: .97rem; font-weight: 800; color: #fff7dc; margin-bottom: 7px}
+.quiet {margin-top: 7px; color: #25456b; text-decoration: underline; text-underline-offset: 3px}
+a {display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; text-underline-offset: 4px}
+#school {color: #ffe2a7; font-size: .97rem}
+#invalid {margin: auto; max-width: 440px}
+#invalid a {margin-top: 10px}
+body:has(dialog[open]) {overflow: hidden}
+dialog::backdrop {background: #060f27c7}
+#clue {max-height: 92svh; width: min(92vw, 440px); max-width: none; overscroll-behavior: contain}
+#close {border: 1px solid #cbb690; border-radius: 50%; min-width: 44px}
+#heading {font-size: 1.3rem; text-align: left}
+#fact {
+  font: 600 1.35rem/1.48 var(--serif); margin: 22px 0;
+  border-bottom: 1px solid #cbb690; padding-bottom: 22px; text-wrap: balance;
+}
+#starter {font-size: 1.15rem; font-weight: 700; margin-top: 6px}
+#reply {font: 600 1.2rem/1.42 var(--serif); margin-top: 10px; text-wrap: balance}
+#reply:empty, #fact:empty, #starter:empty {display: none}
+#scene {
+  margin: 12px 0 16px; overflow: hidden; height: 155px; position: relative;
+  border-radius: 14px; display: grid; place-items: end center;
+  background: radial-gradient(ellipse at 50% 78%, #35789d 0, #193e66 48%, #111e45 90%);
+}
+#scene.star {height: 204px}
+#scene .au-pet, #scene .au-egg {position: relative; margin-bottom: 5px; filter: drop-shadow(0 6px 5px #08224e)}
+.loom, .flourish {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
+.loom {height: 93%; filter: drop-shadow(0 0 7px #ffdf85)}
+.thread, .loom .star {fill: transparent; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1}
+.thread {animation: arc 1.5s ease calc(var(--i) * .16s) both}
+.loom .star {stroke: #ffefba; stroke-linejoin: round; animation: stitch 1.3s 1.42s both}
+.gleam {fill: #ffffe3; animation: shine .85s 2.14s both}
+@keyframes arc {0% {stroke-dashoffset: 1} 60% {stroke-dashoffset: 0} 100% {stroke-dashoffset: 0; opacity: .23}}
+@keyframes stitch {0% {stroke-dashoffset: 1} 72% {stroke-dashoffset: 0} 100% {stroke-dashoffset: 0; fill: #ffbe43}}
+@keyframes shine {from {opacity: 0} to {opacity: 1}}
+.flourish {filter: drop-shadow(0 0 5px currentColor)}
+.flourish i {
+  display: block; position: absolute; width: 15px; height: 15px; border-radius: 50%;
+  background: currentColor; animation: blessing .95s ease-out calc(var(--i) * .13s) both;
+}
+.flourish.Speak i {background: transparent; border: 2px solid; box-shadow: inset -2px 2px 1px #fff6}
+.flourish.Practice i {border-radius: 4px 90% 4px 90%; width: 11px}
+.flourish.Read i {border-radius: 1px; width: 11px; border-top: 4px solid #d4a34b}
+.flourish.Know i {clip-path: polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+.flourish.Analyze i {clip-path: polygon(50% 0,63% 34%,100% 37%,70% 60%,80% 100%,50% 78%,20% 100%,30% 60%,0 37%,37% 34%)}
+@keyframes blessing {
+  from {left: 50%; top: 71%; transform: translate(-50%, -50%) scale(.1); opacity: 0}
+  to {left: var(--x); top: var(--y); transform: translate(-50%, -50%) rotate(calc(26deg * var(--i))); opacity: 1}
+}
+@media(prefers-reduced-motion:reduce) {
+  .loom *, .flourish i {animation-delay: 0s !important}
+}
+#more {margin-top: 16px}
+#more button {padding: 4px 9px; min-width: 29%; border: 1px solid #cfb584; border-radius: 18px}
+#more button:disabled {opacity: .42}
+@media (max-height: 720px) {
+  body {--avatar: min(66vw, max(180px, 30svh))}
+  #pocket {gap: 14px; margin-top: 10px}
+  .mail .letter {padding: 16px}
+  footer {margin-top: 12px}
+  #house {font-size: 1.7rem; padding: 3px 0}
+  #brief {font-size: .975rem}
+  #read {margin-top: 12px}
+}
+@media (min-width: 820px) {
+  body {--avatar: min(36vw, max(210px, 53svh), 460px)}
+  body::before {
+    height: 100%; background: linear-gradient(#08152edb, #0b1c4377 24%, #0b193435 60%, #0a1631 98%),
+      url('../assets/court-night-v2.webp') center / cover;
+  }
+  #pocket {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center; margin: 28px 0 7vh;
+  }
+  .mail {margin-top: 6vh}
+  main {padding-top: max(24px, env(safe-area-inset-top))}
+  header img {width: 176px}
+  #companion {font-size: 1.3rem}
+  footer {text-shadow: 0 1px 6px #071227, 0 2px 5px #071227; color: #fff}
+}
+@media (max-width: 350px) {
+  #balance {font-size: .8rem; padding: 6px 8px}
+  .eyebrow {font-size: .74rem}
+  #more {gap: 3px; font-size: .92rem}
+  #clue {padding: 14px}
+}
