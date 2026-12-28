@@ -72,7 +72,7 @@ export function createMirror(root,{initial,accept,pet}={}){
  function paint(){
   stop()
   const token=version
-  const ready=root.querySelector('[data-voyage=ready]'),note=root.querySelector('.glass-load')
+  const ready=root.querySelector('[data-voyage=ready],[data-do=saveAvatar]'),note=root.querySelector('.glass-load')
   if(ready)ready.disabled=true
   const actors=[...root.querySelectorAll('[data-glass-actor]')].map(canvas=>{
    const i=+canvas.dataset.glassActor,look=style(i).look
@@ -120,5 +120,5 @@ export function createMirror(root,{initial,accept,pet}={}){
   holder.querySelector(`[data-glass="${key}"][data-option="${n}"]`)?.focus({preventScroll:true})
   if(key!=='tab')paint()
  }
- return {panel,portrait,paint,change,confirm:i=>accept?.(i,{...style(i).look}),dispose(){stop();styles.clear()}}
+ return {panel,portrait,controls,paint,change,look:i=>({...style(i).look}),confirm:i=>accept?.(i,{...style(i).look}),dispose(){stop();styles.clear()}}
 }

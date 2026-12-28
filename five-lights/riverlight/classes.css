@@ -66,7 +66,7 @@ body[data-page=classes] #landscape:after{background:linear-gradient(100deg,#0210
 .school-room nav .ceremony-entry{color:#ffdf99}
 #desk .egg-control{display:flex;margin:10px auto 22px}
 #desk .room-x{display:grid;place-items:center}
-#desk .room-x span{display:none}
+#desk .room-x span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:720px){
  .school-room header{flex-wrap:wrap}
  .school-room nav{display:contents}
@@ -88,3 +88,139 @@ body[data-page=classes] #landscape:after{background:linear-gradient(100deg,#0210
 #desk .nest-row b{font-size:14px;color:#34605b}
 #desk .nest-row canvas{flex:none}
 @media(max-width:360px){#desk .nest-row canvas{width:38px!important}#desk .nest-row{font-size:15px;padding:4px;gap:5px}}
+
+/* Teacher shortcuts. Keep the courtyard itself free of extra controls per seat. */
+.school-room nav .avatars-entry{border:1px solid #93d6d6;background:#103c50db;color:#e0ffff;padding:9px 16px;border-radius:24px}
+.school-room nav .avatars-entry:hover{background:#165166}
+@media(max-width:850px){
+ .school-room nav button{font-size:14px}
+ .school-room nav .avatars-entry{padding-inline:11px}
+}
+@media(max-width:720px){
+ .school-room nav .avatars-entry{order:3;width:45%;justify-content:center}
+ .school-room nav .avatars-entry+.ceremony-entry{width:53%;font-size:14px}
+ .school-room header:has(.avatars-entry){row-gap:8px}
+}
+#desk .student-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 14px}
+#desk .student-actions button{
+ display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;
+ border-radius:15px;min-height:50px;font-size:16px;line-height:1.2
+}
+#desk .avatar-entry{background:#114b54;color:#fffbe9;box-shadow:inset 0 -3px 0 #053846}
+#desk .pet-entry{background:#fffdf7;color:#193858;border:1px solid #b99d68}
+#desk .student-actions button:hover{filter:brightness(1.1)}
+#desk .court-profile h3{font-size:17px;color:#344762}
+#desk .court-profile select{border-top:1px solid #cbaf76}
+#desk:has(.avatar-list){width:min(94vw,690px)}
+#desk:has(.avatar-list) header{position:sticky;top:-20px;background:#fff7e5;padding-block:5px;z-index:1}
+.avatar-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+.avatar-card{
+ display:flex;align-items:center;text-align:left;gap:10px;padding:6px 14px 6px 6px;
+ background:linear-gradient(125deg,#f5e6bd,#fffdf7 42%);border:1px solid #dec694;border-radius:16px
+}
+.avatar-card canvas{flex:none;border-radius:12px;background:radial-gradient(#fff1c5,#e1bd75)}
+.avatar-card span{flex:1;min-width:0;overflow-wrap:anywhere}
+.avatar-card small{display:block;font-size:14px;color:#486077;margin-top:4px}
+.avatar-card svg{color:#126064}
+.avatar-card:hover,.avatar-card:focus-visible{background:#fff;border-color:#247477}
+
+#desk:has(.wardrobe){
+ width:min(94vw,929px);max-width:100vw;max-height:none;overflow:hidden;
+ color:#fff9ec;background:#0f203e;border:1px solid #d9b573;box-shadow:0 20px 80px #030e2d88
+}
+#desk:has(.wardrobe) .court-sheet{display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;max-height:94dvh}
+#desk:has(.wardrobe) .au-dialog-head{padding:10px 18px 10px 24px;margin:0;border-bottom:1px solid #ffdf9a38}
+#desk:has(.wardrobe) .room-x{background:#1d3657;border:1px solid #ecdaae4a}
+#desk:has(.wardrobe) h2{overflow-wrap:anywhere;line-height:1.15;font-size:clamp(18px,2.2vw,24px)}
+.wardrobe{
+ display:grid;grid-template-columns:39% minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ min-height:0;height:clamp(460px,70dvh,550px);max-height:calc(94dvh - 66px)
+}
+.wardrobe-stage{
+ display:grid;place-items:center;overflow:hidden;position:relative;isolation:isolate;grid-row:1/3;
+ background:linear-gradient(#1219381c,#07152d52),url('../sky/horizon.webp') 55% 46%/cover
+}
+.wardrobe-preview{
+ position:relative;width:min(78%,40dvh);aspect-ratio:4/5;border:2px solid #fedf97;
+ border-radius:50% 50% 45% 45%;box-shadow:0 0 0 4px #1b243f,0 0 0 5px #e1ae63,0 0 46px #ecc78866;
+ background:radial-gradient(ellipse,#ffe2a456,transparent 70%),url('../assets/court-night-v2.webp') 50% 53%/cover
+}
+.wardrobe-preview .glass-actor{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:122%!important;max-width:none;filter:drop-shadow(0 5px 6px #080b21a6)}
+.wardrobe .glass-controls{min-height:0;overflow:auto;padding:20px 23px 6px;scrollbar-color:#c7b278 #132945;overscroll-behavior:contain}
+.wardrobe .glass-tabs{position:sticky;top:-20px;background:#07162e;z-index:1;box-shadow:0 -12px 0 6px #0f203e}
+.wardrobe .glass-tabs button{min-height:44px}
+.wardrobe .glass-fields{padding:14px 0 6px;gap:12px}
+.wardrobe .glass-field>div:first-child{margin-bottom:6px;font-size:15px}
+.wardrobe .glass-picks button{font-size:16px;min-height:46px}
+.wardrobe .glass-picks button:not(.glass-color){padding:7px 14px}
+.wardrobe .glass-picks .glass-color{width:46px;min-width:46px;height:46px}
+.wardrobe .glass-picks button:not(.glass-color)[aria-pressed=true]{background:#fce6b6;border-color:#ffda91;color:#162647;box-shadow:none}
+.wardrobe .glass-picks button[data-glass=base]{font-size:19px;min-height:54px;flex:1;border-radius:15px}
+.wardrobe .glass-picks button[data-glass=base][aria-pressed=true]:before{content:'✓';margin-right:8px}
+.wardrobe-actions{padding:0 23px 19px;border-top:1px solid #ffdf9a38;background:#10203c}
+.wardrobe-actions>div{display:flex;align-items:center;gap:10px}
+.wardrobe-reset{display:flex;align-items:center;gap:6px;font-size:14px;color:#ffe3ad;flex-shrink:0}
+.wardrobe-reset svg{width:16px}
+.wardrobe-note small{flex:1;text-align:right;color:#c1d1e8;font-size:14px;line-height:1.25}
+.wardrobe-cancel{flex:1;border:1px solid #c4d5e78c;border-radius:32px;min-height:48px}
+#desk .wardrobe-actions .au-primary{flex:2;margin:0;padding:10px 12px}
+@media(max-width:760px){
+ .wardrobe .glass-controls{padding:12px 14px 6px}
+ .wardrobe .glass-tabs{top:-12px}
+ .wardrobe .glass-picks button:not(.glass-color){padding:6px 11px}
+ .wardrobe .glass-tabs button,.wardrobe .glass-picks button{font-size:15px}
+ .wardrobe-actions{padding-inline:14px}
+ .wardrobe-note small{font-size:12px}
+ .wardrobe-reset{font-size:13px}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #desk:has(.wardrobe){width:96vw}
+ #desk:has(.wardrobe) .court-sheet{max-height:97dvh}
+ #desk:has(.wardrobe) .au-dialog-head{padding:5px 12px}
+ .wardrobe{height:780px;max-height:calc(97dvh - 55px);grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(108px,25dvh,230px) minmax(0,1fr) auto}
+ .wardrobe-stage{grid-row:auto}
+ .wardrobe-preview{width:min(18dvh,165px)}
+ .wardrobe .glass-fields{gap:9px;padding-top:9px}
+ .wardrobe .glass-picks button[data-glass=base]{min-height:48px;font-size:17px}
+ .wardrobe .glass-controls{padding-top:8px}
+ .wardrobe .glass-tabs{top:-8px}
+ .wardrobe-actions{padding-bottom:max(13px,env(safe-area-inset-bottom))}
+ .wardrobe-actions .au-primary{font-size:16px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #desk:has(.wardrobe) .au-dialog-head{padding:3px 12px}
+ .wardrobe{grid-template-columns:32% minmax(0,1fr);max-height:calc(94dvh - 51px)}
+ .wardrobe-actions{padding-bottom:9px}
+ .wardrobe .glass-controls{padding-block:8px}
+ .wardrobe .glass-tabs{top:-8px}
+ .wardrobe .glass-fields{gap:6px;padding-top:8px}
+}
+@media(max-width:380px){
+ #desk .student-actions button{font-size:14px;gap:4px}
+ .wardrobe-reset svg{display:none}
+ .wardrobe .glass-controls,.wardrobe-actions{padding-inline:9px}
+ .wardrobe .glass-picks .glass-color{width:44px;min-width:44px;height:44px;padding:4px}
+ .wardrobe .glass-color[aria-pressed=true]:before{inset:15px 13px 17px 14px}
+}
+
+#desk:has(.class-tools){width:min(95vw,720px)}
+#desk:has(.class-tools) header{position:sticky;top:-20px;background:#fff7e5;z-index:1;padding-block:6px}
+.class-tools h3{font-size:17px;margin:17px 0 9px;color:#344767}
+.class-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.class-tools section:not(:first-child) .class-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.class-tile{
+ display:flex;align-items:center;padding:10px 12px;min-height:53px;gap:9px;background:#fffdf6;
+ border-radius:14px;border:1px solid #d5bd93;text-decoration:none;font-weight:800;line-height:1.2;text-align:left
+}
+.class-tile svg{color:#26636c}
+.class-tile:is([data-do=avatars],[data-do=pets]){background:#e4f4ed;border-color:#8dbab0}
+.class-tile:hover,.class-tile:focus-visible{border-color:#29757a;background:#fff}
+@media(max-width:590px){
+ .class-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .class-tile{padding:9px 7px;font-size:15px;gap:7px}
+ .class-tile svg{width:17px}
+}
+@media(max-width:375px){
+ #desk:has(.class-tools) header,#desk:has(.avatar-list) header{top:-15px}
+ .class-tile{font-size:14px}
+}
