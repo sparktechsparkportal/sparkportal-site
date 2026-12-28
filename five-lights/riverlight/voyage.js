@@ -114,7 +114,7 @@ function sky(answers,k){
   ${pos.map(([x,y],i)=>`<g transform="translate(${x} ${y})" fill="${houses[answers[i]].glow}"><circle r="6" opacity=".36"/><path d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9" /></g>`).join('')}</svg>`
 }
 const mark=k=>`<span class="v-stone" style="--glow:${houses[k].glow}">${crest(k,36)}</span>`
-export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{},save,preview=false,practice,projecting=false}){
+export function voyage(root,{people,ids,mirror,portrait=mirror?.portrait,sound=true,leave,setSound=()=>{},save,preview=false,practice,projecting=false}){
  let index=ids[0],phase=practice?'ask':'guests',choice=null,stored=true,gone=false,guard=0
  const drafts=new Map()
  let curtain=false,closing=false,wish=0,memory=0
@@ -125,6 +125,13 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
   drafts.clear();waiting.clear();projecting=true;index=ids[0];phase='guests';choice=null;stored=true
  }
  if(projecting)theater()
+ // Open directly on the first unassigned seat. Teachers can change the
+ // traveler before dressing them. A badge holder can start a new journey.
+ if(mirror){
+  const first=ids.find(i=>!people[i].house)
+  if(first!==undefined){index=first;phase='mirror'}
+ }
+ const travelerOnStage=()=>mirror?`<div class="v-traveler">${portrait(index,230)}</div>`:''
  let music,fx,volume
  function traveler(){return people[index]}
  function draft(){
@@ -175,7 +182,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
  }
  function hush(){music?.pause();fx?.suspend().catch(()=>{})}
  function visibility(){if(document.hidden){hush();if(projecting&&!curtain){curtain=true;render()}}else if(music&&sound&&!curtain)soundscape()}
- const chapter=()=>phase==='guests'||phase==='intro'?0:phase==='ask'||phase==='edit'||phase==='echo'?draft().answers.length:5
+ const chapter=()=>phase==='mirror'||phase==='guests'||phase==='intro'?0:phase==='ask'||phase==='edit'||phase==='echo'?draft().answers.length:5
  function wishes(){
   const selected=ids.map(i=>drafts.get(i)?.finished?drafts.get(i).answers[4]:null).filter(k=>letters.includes(k))
   return selected.length?[...new Set(selected)]:letters
@@ -205,6 +212,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
    ${header}
    <div class="v-scene"><div class="v-picture" style="--col:${memory%3*50}%;--row:${memory>2?100:0}%"></div>
     <div class="v-fire">${lightTrail()}</div>
+    ${travelerOnStage()}
     <div class="v-caption">${tag(chapters[memory])}<p>${esc(echo[memory][i])}</p></div>
    </div>
    <article tabindex="-1">
@@ -223,7 +231,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
    <h1>${closing?'Close the curtain?':'The stars will wait.'}</h1>
    <p>${closing&&!preview?'Stop sharing your screen before opening the courtyard.':'The story is paused.'}</p>
    ${action('resume','Resume story','au-primary')}
-   ${!closing&&['intro','ask','echo','houses','welcome','memory'].includes(phase)&&ids.length>1?action('switch','Call another traveler','v-link'):''}
+   ${!closing&&['mirror','intro','ask','echo','houses','welcome','memory'].includes(phase)&&ids.length>1?action('switch','Call another traveler','v-link'):''}
    ${closing?action('exit',preview?'Leave rehearsal':'Sharing is off · Return to class','v-link'):action('leave','End ceremony','v-link')}</article></section>`
   const p=traveler(),{answers,custom}=draft(),step=chapter()
   const path=!custom[0]&&paths[answers[0]]
@@ -233,24 +241,26 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
   const options=custom[step]||(path&&step>0&&step<5?[path[step],story[step][1]]:story[step])
   const line=phase==='echo'?'':phase==='intro'?buddy:phase==='guests'?'':phase==='welcome'?(answers.length===5?(path?path[5]:'Five answers. One new star in the sky.'):'The castle remembers your light.'):projecting&&phase==='ask'&&path?path[0]:prev||buddy
   const narrative=`<div class="v-scene"><div class="v-picture" style="--col:${step%3*50}%;--row:${step>2?100:0}%"></div><div class="v-fire">${lightTrail()}</div>
+   ${['ask','echo','houses'].includes(phase)?travelerOnStage():''}
    ${phase==='welcome'?`<div class="v-sigil" style="--glow:${houses[p.house].glow}">${sky(answers,p.house)}${crest(p.house,195)}</div>`:''}
    <div class="v-caption">${tag(chapters[step])}<p>${esc(line)}</p></div></div>`
   const header=`<header>${projecting?action('pause',icon('pause')+' Pause'):action('leave',icon('left')+(preview?'Practice':practice?'Travelers':'Courtyard'))}${action('audio',icon(sound?'sound':'mute')+' Sound '+(sound?'on':'off'),'','aria-pressed="'+sound+'"')}</header>`
+  if(phase==='mirror')return mirror.panel(index,header,name,lightTrail())
   if(phase==='night'||phase==='sky')return night(header)
   if(phase==='memory')return memories(header,answers)
   let panel=''
   if(phase==='guests'){
    panel=tag((preview?'Practice · ':'')+'The Five Lights')+`<h1>The House<br><em>Ceremony</em></h1>
-    <p>Whose letter shall we open?</p><div class="v-names">${ids.map(i=>action('call'+i,portrait(i,54)+esc(people[i].name)+(waiting.has(i)?'<small>Resume</small>':people[i].house?mark(people[i].house):icon('right')),'v-guest')).join('')}</div>
+    <p>Whose turn is it?</p><div class="v-names">${ids.map(i=>action('call'+i,portrait(i,54)+esc(people[i].name)+(waiting.has(i)?'<small>Resume</small>':people[i].house?mark(people[i].house):icon('right')),'v-guest')).join('')}</div>
     ${projecting&&ids.every(i=>people[i].house)?action('night','Light our sky','au-primary'):''}
-    ${projecting?'<small>Choose a traveler. Press 1–5 to answer, → to continue or Space to pause.</small>'+action('leave','End ceremony','v-link')+(preview?'<a class="v-link" href="./celebrate.html?story=0">Practice custom questions</a>':''):
+    ${projecting?'<small>Choose a traveler. Press 1–5 to answer, → to continue or Space to pause.</small>'+action('leave','End ceremony','v-link')+(preview?'<a class="v-link" href="riverlight/celebrate.html?story=0">Practice custom questions</a>':''):
     action('project',icon('play')+' Projector mode','v-link')+'<small>'+(preview?'Fictional travelers · Try any invitation.':'Numbered travelers and spoken turns. Badges stay on this browser.')+'</small>'}`
   }else if(phase==='intro'){
    panel=tag('A letter for '+name)+`<h1>Dear ${name},</h1>
     <p>The castle has been waiting for you. A star is missing from its sky. You can bring it back with five answers that only you can give.</p>
     <div class="v-person">${portrait(index,165)}</div>
     ${action('open',answers.length?'Continue the journey':'Break the seal','au-primary')}
-    ${action('guests','Call another traveler','v-link')}`
+    <footer>${mirror?action('changeLook','Change my look','v-link'):''}${action('guests','Call another traveler','v-link')}</footer>`
   }else if(phase==='echo'){
    const [prompt,starter]=replies[step-1][letters.indexOf(answers[step-1])]
    panel=tag(path[0]+' · '+step+' of 5')+`<h1>${esc(prev)}</h1>
@@ -287,7 +297,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
     ${phrase?`<p class="v-quote">“${esc(phrase)}”</p>`:''}
     <div class="v-person">${portrait(index,163)}</div>
     <p>Everyone together</p><h2>“${esc(h.motto)}”</h2>
-    ${typeof next==='number'?action('call'+next,'Next letter · '+esc(people[next].name),'au-primary'):projecting?action('night','Light our sky','au-primary'):action('leave',preview?'Finish practice':'Back to class','au-primary')}
+    ${typeof next==='number'?action('call'+next,(mirror?'Next up · ':'Next letter · ')+esc(people[next].name),'au-primary'):projecting?action('night','Light our sky','au-primary'):action('leave',preview?'Finish practice':'Back to class','au-primary')}
     <footer>${action('guests','All travelers','v-link')}${projecting&&draft().finished?action('remember','My five choices','v-link'):''}${action('restart','New journey','v-link')}</footer>
     ${stored?'':'<small>This badge lasts until you close the class.</small>'}`
   }
@@ -296,6 +306,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
  function render(focus=true){
   if(gone)return
   root.innerHTML=view()
+  mirror?.paint()
   if(focus){
    root.querySelector('article').focus({preventScroll:true})
    window.scrollTo(0,0)
@@ -315,6 +326,12 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
   phase='ask';render()
  }
  function click(e){
+  const option=e.target.closest('button[data-glass]')
+  if(option&&mirror&&phase==='mirror'&&!curtain&&!gone&&!document.hidden&&!root.closest('[inert],.room-hidden')&&root.contains(option)){
+   mirror.change(option,index)
+   if(!music)soundscape('tap')
+   return
+  }
   const b=e.target.closest('button[data-voyage]')
   if(!b||!root.contains(b)||gone||b.disabled||document.hidden||root.closest('[inert],.room-hidden'))return
   const id=b.dataset.voyage,d=draft(),a=d.answers,p=traveler()
@@ -360,6 +377,11 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
    b.innerHTML=icon(sound?'sound':'mute')+' Sound '+(sound?'on':'off')
    b.setAttribute('aria-pressed',String(sound));return
   }
+  if(id==='ready'&&phase==='mirror'){
+   mirror.confirm(index);d.dressed=true;phase='intro'
+   soundscape('bell');return render()
+  }
+  if(id==='changeLook'&&phase==='intro'&&mirror){phase='mirror';return render()}
   if(id.startsWith('call')){
    const i=Number(id.slice(4))
    if(!ids.includes(i))return
@@ -369,12 +391,15 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
     phase=saved.phase;choice=saved.choice;memory=saved.memory;stored=saved.stored
     waiting.delete(i)
    }else{
-    phase=traveler().house?'welcome':'intro'
+    phase=traveler().house?'welcome':mirror&&!draft().dressed?'mirror':'intro'
     stored=draft().stored!==false
    }
    soundscape(phase==='welcome'?'welcome':'bell')
-  }else if(id==='guests')phase='guests'
-  else if(id==='restart'){drafts.delete(index);phase='intro';choice=null}
+  }else if(id==='guests'){
+   if(mirror&&(phase==='mirror'||phase==='intro'))waiting.set(index,{phase,choice,memory,stored})
+   phase='guests'
+  }
+  else if(id==='restart'){drafts.delete(index);phase=mirror?'mirror':'intro';choice=null}
   else if(id==='open'){phase=a.length===5?'houses':'ask';if(a.length===5)choice=score().suggest;soundscape('tap')}
   else if(id==='prev'){
    if(a.length){a.pop();choice=null;phase='ask'}
@@ -425,7 +450,7 @@ export function voyage(root,{people,ids,portrait,sound=true,leave,setSound=()=>{
  document.addEventListener('visibilitychange',visibility)
  render()
  return ()=>{
-  gone=true;document.removeEventListener('keydown',keys);hush();fx?.close().catch(()=>{});drafts.clear();waiting.clear()
+  gone=true;mirror?.dispose();document.removeEventListener('keydown',keys);hush();fx?.close().catch(()=>{});drafts.clear();waiting.clear()
   root.removeEventListener('click',click);root.removeEventListener('submit',apply)
   document.removeEventListener('visibilitychange',visibility)
  }

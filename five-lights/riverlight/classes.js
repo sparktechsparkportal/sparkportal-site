@@ -5,7 +5,8 @@ import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
 import {manage} from './manage.js?story=2'
-import {houseBook,voyage} from './voyage.js?story=2'
+import {houseBook,voyage} from './voyage.js?story=4'
+import {createMirror} from './mirror.js?v=1'
 import {icon,crest} from './art.js'
 import {wallet} from './give.js'
 
@@ -129,7 +130,7 @@ async function enter(cls,options,version,absent){
  if(version!==revision||closed)return
  const book=await houseBook(cls,kids)
  if(version!==revision||closed)return
- const r=room={kids,code,cls,book,scope,options,names:labels(kids),students:[],present:kids.map(s=>!absent?.has(s.studentId)),awards:new Map(),uncertain:new Set(),pending:null}
+ const r=room={kids,code,cls,book,scope,options,looks:new Map(),names:labels(kids),students:[],present:kids.map(s=>!absent?.has(s.studentId)),awards:new Map(),uncertain:new Set(),pending:null}
  r.students=kids.map((s,i)=>{
   const c=s.companion,pet=['dragon','wolf','sunbird','otter','grove'].indexOf(c?.species)
   const stage=pet<0?-1:c.state==='egg'?0:Number.isInteger(c.stage)&&c.stage>0&&c.stage<=5?c.stage:-1
@@ -161,7 +162,7 @@ function paint(c){
  const model=room.students[i],seen=room,actor=createActors(c)
  const withPet=model.stage>=0,gear=student.petGear
  const small=parseInt(c.style.width)<80
- actor.update({...lookFor(student),x:withPet&&!small?.325:.5,y:.93,size:withPet&&!small?.68:.86,showChild:true,showPet:withPet&&!small,
+ actor.update({...(room.looks.get(i)??lookFor(student)),x:withPet&&!small?.325:.5,y:.93,size:withPet&&!small?.68:.86,showChild:true,showPet:withPet&&!small,
     pet:student.companion?.species,stage:model.stage,petGear:gear,scene:'wardrobe',closeUp:true,reducedMotion:true,moving:false,action:'idle'})
  let tries=0
  function frame(){
@@ -355,7 +356,12 @@ async function ceremony(r,projecting){
   finally{if(isLive(r))loading=false}
  }
  document.body.dataset.page='voyage'
- stopGame=voyage(root,{projecting,people:r.students,ids:present(),portrait,sound,leave:draw,
+ const mirror=createMirror(root,{
+  initial:i=>r.looks.get(i)??lookFor(r.kids[i]),
+  accept:(i,look)=>{if(isLive(r)&&r.present[i])r.looks.set(i,look)},
+  pet:i=>r.students[i].stage<0?null:{species:r.kids[i].companion.species,stage:r.students[i].stage,gear:r.kids[i].petGear}
+ })
+ stopGame=voyage(root,{projecting,people:r.students,ids:present(),mirror,sound,leave:draw,
   setSound:v=>{sound=v},save:(i,k)=>{if(!isLive(r)||!r.present[i])return false;r.students[i].house=k;return r.book.write(i,k)}})
 }
 async function action(e){
