@@ -1,4 +1,4 @@
-import {hero, pet, petNames, houses, crest, egg, icon, watchArt} from './art.js'
+import {hero, pet, petNames, houses, crest, egg, icon, watchArt} from './art.js?rooms=4'
 import {decodePass} from './pass.js'
 import {getCase} from './clues.js'
 

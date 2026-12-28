@@ -1,5 +1,5 @@
-import {voyage} from './voyage.js?story=4'
-import {createMirror} from './mirror.js?v=1'
+import {voyage} from './voyage.js?story=5'
+import {createMirror} from './mirror.js?v=2'
 const root=document.getElementById('screen')
 const people=Array.from({length:3},(_,i)=>({name:'Traveler '+(i+1),stage:-1,pet:0,house:null}))
 const mirror=createMirror(root)

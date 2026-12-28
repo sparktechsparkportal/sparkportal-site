@@ -1,12 +1,13 @@
 // This page never opens the practice book. All school records live in the
 // verified visit and the existing school service. Only short labels reach games.
 import {signInTeacher} from '../school-access.js?v=220'
+import {fitArtwork,stillFrame} from './density.js?v=1'
 import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
-import {manage,canSaveHouse} from './manage.js?story=3'
-import {houseBook,voyage} from './voyage.js?story=4'
-import {createMirror} from './mirror.js?v=1'
+import {manage,canSaveHouse} from './manage.js?story=4'
+import {houseBook,voyage} from './voyage.js?story=5'
+import {createMirror} from './mirror.js?v=2'
 import {icon,crest,houses,letters} from './art.js'
 import {wallet} from './give.js'
 
@@ -170,12 +171,13 @@ function paint(c){
  const small=parseInt(c.style.width)<80
  actor.update({...(room.looks.get(i)??lookFor(student)),x:withPet&&!small?.325:.5,y:.93,size:withPet&&!small?.68:.86,showChild:true,showPet:withPet&&!small,
     pet:student.companion?.species,stage:model.stage,petGear:gear,scene:'wardrobe',closeUp:true,reducedMotion:true,moving:false,action:'idle'})
- let tries=0
+ let tries=0,retry
  function frame(){
+  clearTimeout(retry)
   if(!isLive(seen)||!c.isConnected)return
-  if(actor.frame(0,285,285)!==Infinity&&++tries<90)setTimeout(frame,160)
+  if(stillFrame(actor)!==Infinity&&++tries<90)retry=setTimeout(frame,160)
  }
- frame()
+ fitArtwork(c,frame)
 }
 const artWatch=new MutationObserver(mutations=>{
  if(!room)return
@@ -354,7 +356,7 @@ async function play(mode){
  if(!r||loading||busy||!present().length||r.kids.length>10)return
  dismiss();loading=true
  try{
-  const mod=await import('./events.js')
+  const mod=await import('./events.js?rooms=4')
   if(!isLive(r))return
   stop();game=mode
   stopGame=mod.openEvent(root,{mode,code:r.code,players:r.students,present:present(),onLeave:draw,onAttendance:()=>{draw();attendance()},sound,scope:r.scope,portrait})

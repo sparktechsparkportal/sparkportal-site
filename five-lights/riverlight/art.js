@@ -1,3 +1,4 @@
+import {fitArtwork} from './density.js?v=1'
 import {dressCompanion} from '../companion-art.js?v=13'
 export const houses={
  S:{name:'Skyfire',skill:'Speak',trait:'courage',color:'#b4383c',glow:'#ffa98d',pet:0,description:'You help friends find the courage to speak up.',motto:'Our voices light the way.'},
@@ -81,13 +82,17 @@ function paint(n){
  const im=images[slot]
  const draw=()=>{
   if(!n.isConnected)return
-  const [x,y,w,h]=boxes[stage===1?pose:stage+1][id],g=n.getContext('2d'),k=294/Math.max(w,h)
-  g.save();g.translate(180-w*k/2,338-h*k);g.scale(k,k)
+  const [x,y,w,h]=boxes[stage===1?pose:stage+1][id],g=n.getContext('2d')
+  const k=Math.min(n.width,n.height)*(294/360)/Math.max(w,h)
+  g.clearRect(0,0,n.width,n.height)
+  g.imageSmoothingQuality='high'
+  g.save();g.translate(n.width/2-w*k/2,n.height*(338/360)-h*k);g.scale(k,k)
   g.drawImage(im,x,y,w,h,0,0,w,h)
   g.translate(-x,-y)
   dressCompanion(g,id,stage,pose,{head,frames,collar,color});g.restore()
  }
- if(im.complete&&im.naturalWidth)draw()
- else im.addEventListener('load',draw,{once:true})
+ const ready=()=>fitArtwork(n,draw)
+ if(im.complete&&im.naturalWidth)ready()
+ else im.addEventListener('load',ready,{once:true})
 }
 export function watchArt(){new MutationObserver(changes=>{for(const change of changes) for(const el of change.addedNodes){if(el.nodeType!==1)continue;if(el.matches('canvas.au-pet'))paint(el);else el.querySelectorAll('canvas.au-pet').forEach(paint)}}).observe(document.body,{childList:true,subtree:true})}

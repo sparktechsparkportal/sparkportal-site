@@ -1,6 +1,7 @@
 import {signInStudent} from '../school-access.js?v=220'
 import {visitGuard} from '../visit-guard.js?v=220'
 import {createLookMemory} from '../look-memory.js?v=18'
+import {fitArtwork,stillFrame} from './density.js?v=1'
 import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,position,rosterScope} from './roster.js'
@@ -146,13 +147,14 @@ function start() {
       const deadline = Date.now() + 20000
       function draw() {
         if (stopped) return
-        const ready = actors.frame(0,440,344) === Infinity
+        clearTimeout(drawTimer)
+        const ready = stillFrame(actors) === Infinity
         loading.hidden = ready
         if (ready) return
         if (Date.now() < deadline) drawTimer = setTimeout(draw, 140)
         else loading.textContent = 'Portrait unavailable. Try reloading this page.'
       }
-      draw()
+      fitArtwork(canvas,draw)
     }
 
     reload.onclick = async () => {

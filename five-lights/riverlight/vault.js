@@ -11,7 +11,7 @@ export const cases=[
  ['anchor','boat,heavy,stop,chain,sea','harbor','Ships come here for shelter from a storm. What place am I?','Keep the last ship from drifting away.','The crew can step safely onto the pier.']
 ].map(([word,list,bonus,hint,story,finish])=>({word,list:list.split(','),bonus,hint,story,finish}))
 const penalties=['Acting or pointing','Spelling or letter hint','Secret word or early clue','Incomplete sentence','Grammar mistake']
-export const net=r=>r.base+Number(!!r.extra)-r.fouls.length
+export const net=r=>r.base*(r.extra?2:1)-r.fouls.length
 const tag=t=>`<div class="rl-eyebrow">${t}</div>`
 const b=(id,text,cls='rl-btn',attrs='')=>`<button type="button" data-v="${id}" class="${cls}" ${attrs}>${text}</button>`
 const gold=(id,text)=>b(id,text,'au-primary')
@@ -22,6 +22,14 @@ export function mount(root,api){
  const wed=api.eventScope?api.eventMemory.ship:s.date.endsWith('13'),cards=cases.slice(wed?4:0,wed?8:4)
  const prior=wed?(api.eventScope?api.eventMemory.towerCases:s.daily['2027-01-11']):null
  let game=day.vault,overlay=game&&game.phase!=='score'?'paused':'',current=day.caseIndex||0,detective=present()[(day.attempts.length+(prior?.attempts.length||0))%present().length],deadline=0
+ // A previous build allowed unordered taps and a shortcut to the score.
+ // Carry over only consecutively confirmed words from an unfinished case.
+ if(game&&game.rules!==2){
+  const spoken=[]
+  while(spoken.length<5&&game.heard.includes(spoken.length))spoken.push(spoken.length)
+  Object.assign(game,{rules:2,heard:spoken,base:0,extra:false,phase:spoken.length===5?'invite':'clues'})
+  overlay='paused'
+ }
  // Reopen a paused case only with a detective who is here today.
  if(api.eventScope&&game){
   if(present().includes(game.detective))game.ids=present()
@@ -31,7 +39,7 @@ export function mount(root,api){
  const previous=day.lastDetective??prior?.lastDetective
  if(previous!=null)detective=present().find(i=>i>previous)??present()[0]
  const active=()=>game?.ids??present()
- const seat=id=>id===-1?'Teacher':esc(s.players[id].name)
+ const seat=id=>id===-1?'Teacher':api.eventScope?'Seat '+(id+1):esc(s.players[id].name)
  const det=()=>seat(game?.detective??detective)
  const speaker=()=>{
   const group=active().filter(i=>i!==game.detective)
@@ -42,11 +50,11 @@ export function mount(root,api){
  const clue=()=>day.cue?.[item().word]||item().hint
  const timer=()=>game?.phase==='bonus'?game.bonusMs:game?.ms
  const point=n=>n>0?'+'+n:String(n)
- const me=()=>game?net(game):0
  function header(){
-  return `<header class="v-head">${game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.eventScope?' Class':' Lesson'))}
-   <div><strong>Word Detective</strong> ${game?'<time>'+clock(timer())+'</time>':'<small>'+(api.classLabel||'5-3CM2 · '+(wed?'13':'11')+' Jan')+'</small>'}</div>
-   <div>${b('rulebook',icon('book')+' Rules')}<span class="v-score">${point(day.dojo+me())} Dojo</span></div></header>`
+  const timed=game&&!['invite','score'].includes(game.phase)
+  return `<header class="v-head">${overlay||game?.phase==='score'?'':game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.eventScope?' Class':' Lesson'))}
+   <div><strong>Word Detective</strong> ${timed?'<time>'+clock(timer())+'</time>':''}</div>
+   <div>${overlay?'':b('rulebook',icon('book')+' Rules')}<span class="v-score">${day.dojo+(game?.phase==='score'?net(game):0)} game XP</span></div></header>`
  }
  const frame=(body,cls='')=>`<div class="v-wrap ${cls}">${header()}<div class="v-body">${body}</div></div>`
  function lobby(){
@@ -58,22 +66,21 @@ export function mount(root,api){
   return frame(`<section class="v-intro"><div class="v-art">${api.pet({stage:1,pet:wed?1:0},179,2)}${api.letters.map((key,j)=>`<i style="--n:${j}">${crest(key,56)}</i>`).join('')}</div>
    <div class="v-brief">${lights}${tag((wed?'The lost ship':'The lantern tower')+' · '+day.attempts.length+' / 4 cases')}
    <h1>${complete?day.solved.length===4?'The gates are open!':'The expedition is over':'The five seals'}</h1>
-   <p>${complete?'Your class earned '+point(day.dojo)+' Dojo points. Tell your partner which clue was hardest to give.':'Detective, turn away. Listen and say all five words to light the seals. Solve the case to light a lantern.'}</p>
+   <p>${complete?'Your class earned '+day.dojo+' game XP. Which clue helped you most?':'Detective, turn away and listen for five clues. Say each answer in a full sentence. Then try the bonus word for double XP.'}</p>
    ${complete?'':`<div class="v-picks">${cards.map((_,i)=>b('case'+i,day.attempts.includes(i)?icon('check'):'Case '+(i+1),'v-choice','aria-pressed="'+(current===i)+'" '+(day.attempts.includes(i)?'disabled':''))).join('')}</div>
    <label>Detective <select aria-label="Detective" data-detective>${names.map(i=>'<option value="'+i+'" '+(i===detective?'selected':'')+'>'+seat(i)+'</option>').join('')}</select></label>`}
-   <div class="rl-strip">${complete?gold('exit',api.eventScope?'Back to class':'Continue lesson'):gold('open','Detective is facing away '+icon('right'))}
+   <div class="rl-strip">${complete?gold('exit',api.eventScope?'Back to class':'Continue lesson'):gold('open','Start case '+icon('right'))}
    ${complete?b('replay','Play again'):b('class',api.eventScope?'Attendance':'Seats')}</div>
-   <div class="v-fine">${b('edit','Edit bonuses','au-link')} ${credits} · ${api.eventScope?b('set','Switch to '+(wed?'The lantern tower':'The lost ship'),'au-link'):b('exit','Lesson menu','au-link')}</div>
+   <p class="v-game-note">Five words in one sentence · 5 XP &nbsp; / &nbsp; All six · 10 XP<br>Game XP stays in Word Detective.</p><div class="v-fine">${b('edit','Edit bonuses','au-link')} ${credits} · ${api.eventScope?b('set','Switch to '+(wed?'The lantern tower':'The lost ship'),'au-link'):b('exit','Lesson menu','au-link')}</div>
    </div></section>`)
  }
  function rules(){
-  return `<section class="v-simple v-rules">${tag('Let’s Talk · Classroom rules')}<h1>How to break the spell</h1>
-   <ol><li>The detective turns away. Give clues in full sentences. No secret word, forbidden words, gestures, spelling or letter hints.</li>
-   <li>The detective must say all five words. Tap each word when you hear it. The class then gives <b>one sentence using all five.</b></li>
-   <li>The detective says “I think it’s … because …” and explains the clue. Only after all five can the class give a bonus hint.</li></ol>
-   <p>Grammar Police, listen for articles, verb endings and <i>is</i> or <i>are</i>. Call “Word Detective!” if you hear a mistake.</p>
-   <p><b>+1</b> for the word alone or <b>+5</b> for all three steps. <b>+1</b> for the bonus. <b>−1</b> for every broken rule. The whole class shares each point.</p>
-   <small>One student? The teacher gives the clues. No microphone is needed. The teacher marks what was said. ${api.eventScope?'Dojo points are for this game only.':'Practice Dojo points stay separate from XP and Sparkles.'}</small>
+  return `<section class="v-simple v-rules">${tag('Word Detective')}<h1>How to play</h1>
+   <ol><li>The detective faces away. Take turns describing the highlighted word in a full sentence. No acting, spelling or saying the word.</li>
+   <li>The detective answers out loud. “The first forbidden word is …” Continue in order through the fifth word. The teacher confirms each answer.</li>
+   <li>Try the 20-second bonus or skip it. The detective says “The bonus word is …”</li>
+   <li>The detective turns around and makes one complete sentence using all five words for <b>5 XP</b> or all six for <b>10 XP</b>. The picture is the topic. It doesn’t count as a word.</li></ol>
+   <small>Only the teacher confirms speech. Pause to record a penalty or skip a case. In a solo game, the teacher gives clues. Game XP stays here. School XP and Sparkles are unchanged.</small>
    ${gold('dismiss','Got it')}</section>`
  }
  function modals(){
@@ -81,40 +88,53 @@ export function mount(root,api){
   if(overlay==='edit')return `<section class="v-simple v-edit">${tag('Teacher · Keep this screen private')}<h1>Bonus words</h1><p>Change the word and its spoken hint together.${api.eventScope?' Changes last until you leave Word Detective.':''}</p>
   ${cards.map((c,i)=>`<label>${c.word}<input autocomplete="off" aria-label="Bonus ${i+1}" data-word="${i}" maxlength="32" value="${esc(day.custom?.[c.word]||c.bonus)}"><textarea autocomplete="off" aria-label="Hint ${i+1}" data-hint="${i}" maxlength="180">${esc(day.cue?.[c.word]||c.hint)}</textarea></label>`).join('')}
   <div class="rl-strip">${gold('update','Save changes')}${b('dismiss','Cancel')}</div></section>`
-  if(overlay==='replay')return `<section class="v-simple"><h1>Play the four cases again?</h1><p>${api.eventScope?'This restarts the Dojo score for this set at zero.':'This restarts today’s practice Dojo score at zero. Your pets and XP stay as they are.'}</p>${gold('again','Restart cases')}${b('dismiss','Cancel')}</section>`
-  if(overlay==='foul')return `<section class="v-simple">${tag('Grammar Police')}<h1>What did you catch?</h1><p>Subtract one class point. Repeat the whole sentence correctly.</p>${penalties.map((v,i)=>b('mistake'+i,v+' · −1')).join('')}${b('dismiss','Cancel','au-link')}</section>`
-  if(overlay==='stop')return `<section class="v-simple"><h1>Close this case?</h1><p>Only the current attempt and its points will be discarded.</p>${gold('discard','Discard attempt')}${b('pause','Keep playing')}</section>`
-  if(overlay==='shortcut')return `<section class="v-simple"><h1>Word alone?</h1><p>The detective already guessed the secret word. Award one point instead of five for this case.</p>${gold('single','Confirm word only · +1')}${b('dismiss','Go back')}</section>`
-  return `<section class="v-simple">${tag((api.eventScope?'Word Detective':det())+' · '+game.heard.length+' / 5 seals')}<h1>${timer()<=0?'Time’s up':'Time stands still'}</h1><p>${game.phase==='bonus'?'The bonus timer is paused.':'Keep the detective facing away until the secret word is solved.'}</p>
+  if(overlay==='replay')return `<section class="v-simple"><h1>Play the four cases again?</h1><p>${api.eventScope?'This resets game XP for these four cases.':'This resets game XP for today’s four cases.'}</p>${gold('again','Restart cases')}${b('dismiss','Cancel')}</section>`
+  if(overlay==='foul')return `<section class="v-simple">${tag('Grammar Police')}<h1>What did you catch?</h1><p>Subtract 1 game XP. Repeat the whole sentence correctly.</p>${penalties.map((v,i)=>b('mistake'+i,v+' · −1')).join('')}${b('dismiss','Cancel','au-link')}</section>`
+  if(overlay==='stop')return `<section class="v-simple"><h1>Close this case?</h1><p>Only the current attempt and its points will be discarded.</p>${gold('discard','Discard attempt')}${b('resume','Keep playing')}</section>`
+  if(overlay==='pass')return `<section class="v-simple"><h1>Skip this case?</h1><p>No sentence XP. Any recorded penalties still count.</p>${gold('skip','Skip this case')}${b('pause','Go back')}</section>`
+  return `<section class="v-simple">${tag((api.eventScope?'Word Detective':det())+' · '+game.heard.length+' / 5 seals')}<h1>${timer()<=0?'Time’s up':'Time stands still'}</h1><p>${game.phase==='bonus'?'The bonus timer is paused.':game.phase==='sentence'?'The detective can face the screen for the final sentence.':'Keep the detective facing away until it’s time to make the sentence.'}</p>
   ${gold('resume',timer()<=0?'Add time & resume':'Resume case')}
-  ${timer()<=0&&game.phase==='bonus'?b('miss','No bonus'):''}
+  ${game.phase==='bonus'?b('miss','Skip bonus · Use five'):''}
+  <div class="rl-strip">${b('foul','Record penalty · −1 XP')}${game.fouls.length?b('undoFoul','Undo penalty ('+game.fouls.length+')'):''}${b('pass','Skip case')}</div>
   ${b('exit',api.eventScope?'Leave for now':'Save & leave')}${b('stop','Close case','au-link')}</section>`
  }
  function play(){
   const c=item(),g=game,n=g.heard.length,phase=g.phase,full=n===5
-  const roster=`<div class="v-badges">${tag('Detective · '+det())}${phase==='clues'||phase==='sentence'?'<b>'+seat(speaker())+' gives the '+(phase==='clues'?'next':'final')+' clue</b>':''}</div>`
-  const image=`<div class="v-image" style="--glow:${n*4}px"><img src="${api.eventScope?new URL('./photos/'+c.word+'.webp',import.meta.url).href:'./photos/'+c.word+'.webp'}" style="object-position:${c.word==='shadow'?'72%':'50%'} center" alt="${c.word==='echo'?'A cave where voices carry':c.word}"><span>${c.word}</span></div>`
-  const seals=`<div class="v-orbit" aria-label="${n} of 5 seals lit">${api.letters.map((k,i)=>`<i class="${g.heard.includes(i)?'v-lit'+(g.heard.at(-1)===i?' recent':''):''}">${crest(k,42)}</i>`).join('')}</div>`
-  const inks=`<div class="v-words">${c.list.map((v,i)=>b('heard'+i,`<span>${g.heard.includes(i)?icon('check'):i+1}</span>${v}`,'v-word','aria-pressed="'+g.heard.includes(i)+'" '+(phase!=='clues'?'disabled':''))).join('')}</div>`
-  const controls=`<div class="v-foot">${b('foul','Rule broken −1')}${g.fouls.length?b('undoFoul','Undo penalty ('+g.fouls.length+')'):''}${phase==='clues'||phase==='sentence'?b('shortcut','Word only +1','au-link'):''}</div>`
+  const words=g.extra?[...c.list,bonus()]:c.list
+  const photo=new URL('./photos/'+c.word+'.webp',import.meta.url).href
+  const image=`<div class="v-image" style="--glow:${n*4}px"><img src="${photo}" style="object-position:${c.word==='shadow'?'72%':'50%'} center" alt="${c.word==='echo'?'A cave where voices carry':c.word}"><span>${c.word}</span></div>`
+  const seals=`<div class="v-orbit" aria-label="${n} of 5 seals lit">${api.letters.map((k,i)=>`<i class="${i<n?'v-lit'+(i===n-1?' recent':''):''}">${crest(k,42)}</i>`).join('')}</div>`
+  const ordinal=['first','second','third','fourth','fifth']
+  const tiles=`<ol class="v-words" aria-label="Words for this case">${c.list.map((w,i)=>
+   `<li class="v-word ${i<n?'said':i===n?'current':''}"><span>${i<n?icon('check'):i+1}</span>${w}</li>`).join('')}
+   ${phase==='sentence'&&!g.extra?'':`<li class="v-word v-sixth ${g.extra?'said':full?'current':''}"><span>${g.extra?icon('check'):'★'}</span>${full?esc(bonus()):'Bonus · 2×'}</li>`}</ol>`
   if(phase==='score')return `<section class="v-simple v-won">${tag('Case '+(g.index+1)+' · '+det())}
-   <div class="v-photo">${image}${api.pet(s.players[g.detective].stage>0?s.players[g.detective]:{stage:1,pet:wed?1:0},115,2)}</div><h1>${g.base===5?c.finish:g.base===1?'You found the word!':'A clue for next time'}</h1>
-   <p>${g.base===5?'All three steps +5':g.base===1?'Word only +1':'No correct guess'}${g.extra?' · Bonus +1':''}${g.fouls.length?' · Penalties −'+g.fouls.length:''}</p>
-   <strong class="v-total">${point(net(g))} Dojo for everyone</strong>
+   <div class="v-photo">${image}${api.pet(s.players[g.detective].stage>0?s.players[g.detective]:{stage:1,pet:wed?1:0},115,2)}</div><h1>${g.base?c.finish:'Save the mystery for next time.'}</h1>
+   <p>${g.base?(g.extra?'All six in one sentence · 5 × 2':'All five in one sentence · 5'):'Case skipped · 0'}${g.fouls.length?' · Penalties −'+g.fouls.length:''}</p>
+   <strong class="v-total">${point(net(g))} game XP</strong>
    <p>“The clue that helped me most was … because …”</p>
-   <div class="rl-strip">${gold('bank',day.attempts.length===3?'Finish the adventure':'Save & rotate detective')}${b('back','Correct score')}</div></section>`
+   <div class="rl-strip">${gold('bank',day.attempts.length===3?'Finish all four cases':'Next detective')}${b('back','Go back')}</div></section>`
   let content
-  if(phase==='clues')content=`<h1>${c.story}</h1><p>Describe each word without saying it. Tap only the words you hear <b>${det()}</b> say.</p>
-    ${inks}<div class="rl-strip"><span class="v-count">${n} / 5 spoken</span>${n?b('undo','Undo last word'):''}${b('pass','Pass case','au-link')}</div>`
-  if(phase==='sentence')content=`<h1>One sentence. All five words.</h1><p>Put the words together in one final clue. Keep the secret word to yourself.</p>${inks}<div class="rl-strip">${gold('sentence','Heard all five in one sentence')}${b('undo','Undo last word')}</div>`
-  if(phase==='guess')content=`<h1>What’s the secret word?</h1><p>${det()}, answer in a full sentence. Explain which clue helped.</p><blockquote>“I think it’s … because …”</blockquote>
-   <div class="rl-strip">${gold('correct','All three steps +5')}${b('shortcut','Word only +1')}${b('back','Try the clue again')}${b('pass','No correct guess','au-link')}</div>`
-  if(phase==='invite')content=`<h1>The bonus seal is open.</h1><p>Keep ${det()} facing away. The class has 20 seconds to help the detective say one more word.</p>
-   <div class="rl-strip">${gold('beginBonus','Reveal bonus to clue givers')}${b('miss','Skip bonus')}${b('back','Go back')}</div>`
-  if(phase==='bonus')content=`<h1>${esc(bonus())}</h1><p>Help ${det()} say the bonus word. Use your own hint or read this one aloud.</p><blockquote>${esc(clue())}</blockquote>
-   <div class="rl-strip">${gold('extra','Heard the bonus +1')}${b('miss','No bonus')}${b('back','Go back')}</div>`
-  return `<section class="v-case ${full?'v-open':''}"><div class="v-left">${tag('Case '+(g.index+1)+' · For clue givers')}${image}${seals}</div>
-   <div class="v-right">${roster}${content}${controls}</div></section>`
+  if(phase==='clues')content=`<h1>Give a clue for <em>${c.list[n]}</em>.</h1>
+    <p>${seat(speaker())}, describe it without saying it.</p>${tiles}
+    <div class="v-line">${tag(det()+' says')}<blockquote>“The ${ordinal[n]} forbidden word is <b>${c.list[n]}</b>.”</blockquote></div>
+    <div class="rl-strip">${gold('heard'+n,(n===4?'Confirm line & unlock bonus':'Confirm full line')+' '+icon('right'))}${n?b('undo','Undo last word','au-link'):''}</div>`
+  if(phase==='invite')content=`<h1>Bonus word · <em>${esc(bonus())}</em></h1>
+   <p>Make one sentence with five words for 5 XP, or try all six for 10 XP.</p>${tiles}
+   <div class="rl-strip">${gold('beginBonus','Try bonus · 20s')}${b('miss','Skip bonus · Use five')}</div>
+   ${b('undo','Undo fifth word','au-link')}`
+  if(phase==='bonus')content=`<h1>Help ${det()} say <em>${esc(bonus())}</em>.</h1>
+   <p>${seat(speaker())}, read this clue aloud.</p><blockquote>“${esc(clue())}”</blockquote>
+   <div class="v-line">${tag(det()+' says')}<blockquote>“The bonus word is <b>${esc(bonus())}</b>.”</blockquote></div>
+   <div class="rl-strip">${gold('extra','Confirm bonus line '+icon('right'))}${b('miss','Skip bonus · Use five')}</div>`
+  if(phase==='sentence')content=`<h1>One sentence. All ${g.extra?'six':'five'} words.</h1>
+    <p>${det()}, turn around. Use every word below in one complete sentence.</p>${tiles}
+    <p class="v-check">Teacher, check the grammar and all ${words.length} words. If one is missing, have the detective start again.</p>
+    <div class="rl-strip">${gold('sentence','Confirm all '+words.length+' · '+point((g.extra?10:5)-g.fouls.length)+' XP')}${b('back','Change bonus choice','au-link')}</div>`
+  return `<section class="v-case ${full?'v-open':''}"><div class="v-left">${tag('Case '+(g.index+1)+' · '+(phase==='sentence'?'Face the screen':'Clue givers only'))}${image}${seals}
+   <p class="v-story">${c.story}</p></div>
+   <div class="v-right"><div class="v-badges">${tag('Detective · '+det())}<b>${phase==='clues'?n+' / 5 spoken':phase==='sentence'?(g.extra?'Bonus · 2× XP':'5 XP'):phase==='bonus'?'Bonus · 2× XP':'5 / 5 spoken'}</b></div>
+   ${content}</div></section>`
  }
  function draw(){
   if(disposed)return
@@ -122,9 +142,7 @@ export function mount(root,api){
   last=performance.now();window.scrollTo(0,0)
  }
  function win(base){
-  game.base=base;game.extra=false;game.returnPhase=game.phase
-  if(game.heard.length===5&&base){game.phase='invite';return}
-  game.phase='score'
+  game.base=base;game.returnPhase=game.phase;game.phase='score'
  }
  function pause(){if(game&&!overlay&&game.phase!=='score'){overlay='paused';save();draw()}}
  function tick(){
@@ -140,16 +158,16 @@ export function mount(root,api){
  function event(e){
   const el=e.target.closest('[data-v]');if(!el||el.disabled||!root.contains(el)||root.inert)return
   const k=el.dataset.v,now=performance.now()
-  if(now<deadline)return
+  if(now<deadline||document.hidden)return
   deadline=now+110
   const phase=game?.phase,source=el.getBoundingClientRect()
   let sound='tap'
   if(k==='exit'){save();go('trail');return}
   if(k==='class'){go('teacher');return}
   if(k==='set'&&api.eventScope&&!game){api.eventMemory.ship=!wed;save();go('vault');return}
-  if(k==='rulebook'||k==='edit'||k==='foul'||k==='stop'||k==='replay'||k==='shortcut')overlay=k
+  if(k==='rulebook'||k==='edit'||k==='foul'||k==='stop'||k==='replay'||k==='pass')overlay=k
   else if(k==='pause')overlay='paused'
-  else if(k==='dismiss')overlay=game&&timer()<=0&&game.phase!=='score'?'paused':''
+  else if(k==='dismiss')overlay=overlay==='foul'||(game&&timer()<=0&&game.phase!=='score')?'paused':''
   else if(k==='resume'){
    if(timer()<=0){if(phase==='bonus')game.bonusMs=20000;else game.ms=60000}overlay=''
   }else if(k==='again'){
@@ -164,32 +182,33 @@ export function mount(root,api){
    day.custom=custom;day.cue=cue;overlay=''
   }else if(k.startsWith('case')){current=+k.slice(4);day.caseIndex=current}
   else if(k==='open'&&!game&&active().includes(detective)&&!day.attempts.includes(current)){
-   day.vault=game={ids:present(),index:current,detective,heard:[],fouls:[],ms:130000,bonusMs:20000,phase:'clues',base:0,extra:false}
+   day.vault=game={rules:2,ids:present(),index:current,detective,heard:[],fouls:[],ms:130000,bonusMs:20000,phase:'clues',base:0,extra:false}
    sound='magic'
   }else if(k==='discard'){delete day.vault;game=null;overlay=''}
   else if(!game)return
   else if(k.startsWith('heard')&&phase==='clues'){
    const i=+k.slice(5)
-   if(game.heard.includes(i))return
+   if(i!==game.heard.length||i>=5)return
    game.heard.push(i);sound='good'
-   if(game.heard.length===5){game.phase='sentence';sound='magic'}
-  }else if(k==='undo'){
+   if(game.heard.length===5){game.phase='invite';sound='magic'}
+  }else if(k==='undo'&&['clues','invite'].includes(phase)&&game.heard.length){
    game.heard.pop();game.phase='clues';sound='undo'
-  }else if(k.startsWith('mistake')){
-   game.fouls.push(+k.slice(7));sound='undo';overlay=''
-  }else if(k==='undoFoul')game.fouls.pop()
-  else if(k==='sentence'&&phase==='sentence'&&game.heard.length===5)game.phase='guess'
-  else if(k==='pass')win(0)
-  else if(k==='single'){overlay='';win(1)}
-  else if(k==='correct'&&phase==='guess'&&game.heard.length===5){win(5);sound='magic'}
+  }else if(k.startsWith('mistake')&&overlay==='foul'){
+   game.fouls.push(+k.slice(7));sound='undo';overlay='paused'
+  }else if(k==='undoFoul'&&overlay==='paused')game.fouls.pop()
+  else if(k==='skip'&&overlay==='pass'){overlay='';win(0)}
+  else if(k==='sentence'&&phase==='sentence'&&game.heard.length===5){win(5);sound='magic'}
   else if(k==='beginBonus'&&phase==='invite'){game.phase='bonus';game.bonusMs=20000;sound='egg'}
-  else if(k==='miss'||k==='extra'){
-   game.extra=k==='extra'&&phase==='bonus';game.phase='score';overlay='';sound=game.extra?'magic':'tap'
-  }else if(k==='back'){
-   game.phase=game.phase==='guess'?'sentence':game.phase==='bonus'?'invite':game.returnPhase
-   if(game.phase!=='invite'){game.base=0;game.extra=false}
+  else if((k==='miss'&&['invite','bonus'].includes(phase)||k==='extra'&&phase==='bonus')&&game.heard.length===5){
+   game.extra=k==='extra';game.phase='sentence';overlay=''
+   game.ms=Math.max(45000,game.ms);sound=game.extra?'magic':'tap'
+  }else if(k==='back'&&(phase==='score'||phase==='sentence')){
+   game.phase=phase==='score'?game.returnPhase:'invite'
+   game.base=0
+   if(game.phase==='invite')game.extra=false
+   if(timer()<=0)overlay='paused'
   }else if(k==='bank'&&phase==='score'){
-   day.lastDetective=game.detective;day.dojo+=net(game);day.attempts.push(current);if(game.base)day.solved.push(current)
+   day.lastDetective=game.detective;day.dojo+=net(game);day.attempts.push(game.index);if(game.base)day.solved.push(game.index)
    const order=active(),pos=order.indexOf(game.detective)
    detective=order[(pos+1)%order.length]
    if(!present().includes(detective))detective=present()[0]
@@ -198,8 +217,8 @@ export function mount(root,api){
   }else return
   save();chime(sound);draw()
   if(k.startsWith('heard'))light(source,root.querySelector('.recent'),game.heard.length===5)
-  if(game?.phase==='score'&&game.base>0){lanterns();api.music(s,'hatch')}
-  if(k==='bank')api.music(s,'fade')
+  if(k==='sentence'&&game?.phase==='score'&&game.base>0){lanterns();api.music(s,'hatch')}
+  if(k==='bank'||phase==='score'&&k==='back')api.music(s,'fade')
  }
  const change=e=>{if(e.target.hasAttribute('data-detective'))detective=+e.target.value}
  const key=e=>{if(e.altKey||e.ctrlKey||e.repeat||e.metaKey||!game)return

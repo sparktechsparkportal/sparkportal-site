@@ -1,4 +1,5 @@
 // Decorative light paths only. The student and companion portraits stay anchored.
+import {fitArtwork} from './density.js?v=1'
 import {currentMission} from './mission.js'
 const colors=['#ff9b65','#79ccff','#d795ff','#72ffdc','#eff989']
 const tau=Math.PI*2, clamp=x=>Math.max(0,Math.min(1,x))
@@ -28,9 +29,10 @@ export function mount(root,api,view){
   scene.querySelector('.weave-party').innerHTML=party.map(p=>pet(p.stage>0?p:{...p,stage:1},196,pose)).join('')
  }
  function fit(){
-  const box=scene.getBoundingClientRect(),scale=Math.min(2,devicePixelRatio||1,1920/Math.max(1,box.width))
+  const box=scene.getBoundingClientRect()
+  if(!box.width||!box.height)return
   w=box.width;h=box.height;size=Math.min(w,h)
-  sky.width=w*scale;sky.height=h*scale;g.setTransform(scale,0,0,scale,0,0)
+  g.setTransform(sky.width/w,0,0,sky.height/h,0,0)
   points=Array.from(scene.querySelectorAll('.weave-party canvas'),(node,i)=>{
    const r=node.getBoundingClientRect()
    return {x:r.x-box.x+r.width*.48,y:r.y-box.y+r.height*.43,c:colors[party[i].pet]}
@@ -144,9 +146,9 @@ export function mount(root,api,view){
   if(document.hidden)hiddenAt=performance.now()
   else if(hiddenAt!=null){epoch+=performance.now()-hiddenAt;hiddenAt=null}
  }
- arrange(0);fit()
- const observer=new ResizeObserver(fit);observer.observe(scene)
+ arrange(0)
+ const stopSizing=fitArtwork(sky,fit,9000000)
  scene.addEventListener('click',click)
  document.addEventListener('visibilitychange',visibility)
- return ()=>{observer.disconnect();cancelAnimationFrame(frame);api.music(state,'fade');document.removeEventListener('visibilitychange',visibility)}
+ return ()=>{stopSizing();cancelAnimationFrame(frame);api.music(state,'fade');document.removeEventListener('visibilitychange',visibility)}
 }

@@ -1,3 +1,4 @@
+import {fitArtwork,stillFrame} from './density.js?v=1'
 import {createActors} from '../cast.js?v=18'
 import {normalizeLook,hairNames,outfits,colors,names,pinOptions,pinNames,glassOptions,glassNames} from '../avatar.js?v=18'
 
@@ -85,10 +86,11 @@ export function createMirror(root,{initial,accept,pet}={}){
   const start=performance.now()
   function tick(){
    if(token!==version)return
+   clearTimeout(timer)
    let pending=false
    for(const item of actors){
     if(!item.done&&item.canvas.isConnected){
-     item.done=item.actor.frame(0,400,400)===Infinity
+     item.done=stillFrame(item.actor)===Infinity
      if(!item.done)pending=true
     }
    }
@@ -97,6 +99,12 @@ export function createMirror(root,{initial,accept,pet}={}){
    if(pending&&performance.now()-start<18000)timer=setTimeout(tick,100)
    else if(pending&&note)note.textContent='Picture unavailable. Try a different style.'
   }
+  let started=false
+  for(const item of actors)fitArtwork(item.canvas,()=>{
+   item.done=false
+   if(started)tick()
+  })
+  started=true
   tick()
  }
  function change(button,i){

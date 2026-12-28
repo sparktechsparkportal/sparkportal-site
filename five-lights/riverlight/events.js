@@ -1,13 +1,13 @@
 // Teacher-run events. Only the monthly casebook can outlive this document.
 // Keep the authorized display labels and companions out of every game record.
-import * as art from './art.js?rooms=3'
+import * as art from './art.js?rooms=4'
 import {classCode} from './roster.js'
 import {decks} from '../aurora/decks.js'
 import {mount as activities,modes as games} from './activities.js?rooms=3'
-import {mount as vault} from './vault.js?rooms=3'
+import {mount as vault} from './vault.js?rooms=4'
 import {mount as cup} from './cup.js?rooms=3'
 import {mount as mission,isSolved} from './mission.js?rooms=3'
-import {mount as starlight} from './starlight.js'
+import {mount as starlight} from './starlight.js?rooms=4'
 
 const events={activities,vault,cup,mission,starlight}
 const modes=['rally','comet','heist','dragon','bolt','mystery'].map((id,i)=>({id,name:games[i][0]}))
@@ -83,7 +83,11 @@ export function openEvent(root,{mode,code,players,present,onLeave,onAttendance,s
   recording?.pause();context?.close().catch(()=>{})
   for(const day of [visit.towerCases,visit.shipCases]){
    // Never resume a timed bonus halfway through with a different word.
-   if(day.custom&&day.vault?.phase==='bonus')day.vault.phase='invite'
+   const g=day.vault
+   if(day.custom&&g&&(g.phase==='bonus'||g.extra&&g.phase==='sentence')){
+    g.phase='invite';g.extra=false
+   }
+   if(day.custom&&g?.phase==='score'&&g.extra)g.returnPhase='invite'
    delete day.custom;delete day.cue
   }
   clearToast();root.replaceChildren()

@@ -16,6 +16,11 @@ export async function houseBook(cls,kids){
  }
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const scenes=['lake','stowaway','bridge','library','bell','stars'].map(name=>
+ new URL('./journey-'+name+'.webp',import.meta.url).href)
+function landscape(step){
+ return `<div class="v-picture" style="--col:${step%3*50}%;--row:${step>2?100:0}%"><img src="${scenes[step]}" alt="" fetchpriority="high"></div>`
+}
 const chapters=['A letter on the lake','The little stowaway','The sky bridge','The living library','The bell above the clouds','The chamber of stars']
 const story=[
  ['{name}, what do you wish you could do?',[
@@ -210,7 +215,7 @@ export function voyage(root,{people,ids,mirror,portrait=mirror?.portrait,sound=t
   const line=story[memory][1][i]
   return `<section class="v-stage v-projecting v-memory">
    ${header}
-   <div class="v-scene"><div class="v-picture" style="--col:${memory%3*50}%;--row:${memory>2?100:0}%"></div>
+   <div class="v-scene">${landscape(memory)}
     <div class="v-fire">${lightTrail()}</div>
     ${travelerOnStage()}
     <div class="v-caption">${tag(chapters[memory])}<p>${esc(echo[memory][i])}</p></div>
@@ -240,7 +245,7 @@ export function voyage(root,{people,ids,mirror,portrait=mirror?.portrait,sound=t
   const name=esc(p.name)
   const options=custom[step]||(path&&step>0&&step<5?[path[step],story[step][1]]:story[step])
   const line=phase==='echo'?'':phase==='intro'?buddy:phase==='guests'?'':phase==='welcome'?(answers.length===5?(path?path[5]:'Five answers. One new star in the sky.'):'The castle remembers your light.'):projecting&&phase==='ask'&&path?path[0]:prev||buddy
-  const narrative=`<div class="v-scene"><div class="v-picture" style="--col:${step%3*50}%;--row:${step>2?100:0}%"></div><div class="v-fire">${lightTrail()}</div>
+  const narrative=`<div class="v-scene">${landscape(step)}<div class="v-fire">${lightTrail()}</div>
    ${['ask','echo','houses'].includes(phase)?travelerOnStage():''}
    ${phase==='welcome'?`<div class="v-sigil" style="--glow:${houses[p.house].glow}">${sky(answers,p.house)}${crest(p.house,195)}</div>`:''}
    <div class="v-caption">${tag(chapters[step])}<p>${esc(line)}</p></div></div>`
@@ -306,6 +311,18 @@ export function voyage(root,{people,ids,mirror,portrait=mirror?.portrait,sound=t
  function render(focus=true){
   if(gone)return
   root.innerHTML=view()
+  const image=root.querySelector('.v-picture img')
+  if(image){
+   const fallback=()=>{image.parentElement?.classList.add('v-fallback');image.remove()}
+   image.onerror=fallback
+   if(image.complete&&!image.naturalWidth)fallback()
+  }
+  // Only warm the next illustration. The mirror leads to the lake.
+  const next=phase==='mirror'?0:phase==='ask'?chapter()+1:-1
+  if(!curtain&&scenes[next]&&!navigator.connection?.saveData){
+   const ahead=new Image()
+   ahead.fetchPriority='low';ahead.src=scenes[next]
+  }
   mirror?.paint()
   if(focus){
    root.querySelector('article').focus({preventScroll:true})

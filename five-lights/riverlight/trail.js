@@ -71,7 +71,7 @@ export function journey(root,api,view){
  function recap(){
    const history=day.rally
    return `<div class="rl-desk"><header><div>${subtitle('5-3CM2 · '+todayLabel(s)+' · Practice')}<h1>Flight journal</h1></div>${btn('trail','Back to class')}</header>
-   <div class="rl-result">${subtitle('Class Dojo &nbsp; '+(day.dojo>0?'+':'')+day.dojo+' &nbsp; · &nbsp; '+day.attempts.length+' of 4 cases') }
+   <div class="rl-result">${subtitle('Word Detective · Game XP &nbsp; '+(day.dojo>0?'+':'')+day.dojo+' &nbsp; · &nbsp; '+day.attempts.length+' of 4 cases') }
     <h2>${history?'All 15 words spoken!':(s.round?s.round.coverage.length+' of 15 words spoken':wed?'Your second visit':'Your first adventure')}</h2>
     <p>Tap a traveler to try Bubble rings for Speak or Sun sparks for Know. XP carries over between visits.</p>
     <div class="rl-ledger">${s.players.slice(0,s.size).map((x,i)=>btn('see'+i,hero(x,56)+`<strong>${x.name}</strong><small>${s.present[i]?(history?.seats[i]??s.turns[i])+' rally turns':'Absent'}</small><span>${x.lights.Know} Know · ${x.lights.Speak} Speak</span>${pet(x,54)}${icon('right')}`,'rl-row')).join('')}</div>

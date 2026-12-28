@@ -1,5 +1,6 @@
 // The signed-in owner supplies run. Restricted staff and student sessions have no such capability.
 import {letters,houses,crest} from './art.js'
+import {fitArtwork} from './density.js?v=1'
 import {drawPetPortrait} from '../cast.js?v=18'
 import {classCode,classList,activeClass,labels as seatLabels} from './roster.js'
 
@@ -323,7 +324,7 @@ export function manage({mode,cls,student,house,run,popup,dismiss,valid,lock,onSa
   function art(kind,stage=1){
    const canvas=Object.assign(el('canvas','mg-art'),{width:220,height:220})
    canvas.setAttribute('aria-hidden','true')
-   drawPetPortrait(canvas,kind.id,stage,student.petGear)
+   fitArtwork(canvas,()=>drawPetPortrait(canvas,kind.id,stage,student.petGear))
    return canvas
   }
   function choose(kind){

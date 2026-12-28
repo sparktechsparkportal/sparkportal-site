@@ -1,9 +1,9 @@
-import * as art from './art.js'
+import * as art from './art.js?rooms=4'
 import {decks} from '../aurora/decks.js'
 import {mount as world,weather} from './lands.js'
-import {practiceJourney} from './voyage.js'
+import {practiceJourney} from './voyage.js?story=5'
 import {ceremony} from './ceremony.js?court=3'
-import {journey,music} from './trail.js?court=3'
+import {journey,music} from './trail.js?court=4'
 import {showPass} from './courtyard.js?rooms=3'
 import {isSolved,resetMission} from './mission.js'
 const $=id=>document.getElementById(id)
@@ -169,8 +169,8 @@ async function go(next='home',replace=false,fromBrowser=false){
   let render=view==='sort'&&!api.student&&!player().house&&player().stage<0?practiceJourney:core.includes(view)?journey:['sort','reveal'].includes(view)?ceremony:world
   if(part){
    root.innerHTML='<div class="au-loading">Opening…</div>'
-   if(!document.getElementById('css-'+part)){const link=document.createElement('link');link.id='css-'+part;link.rel='stylesheet';link.href=(['vault','mission','starlight','cup'].includes(part)?'./':'../aurora/')+part+'.css';document.head.append(link)}
-   render=(await import((part==='teacher'?'../aurora/':'./')+part+'.js'+(part==='pet'?'?court=3':''))).mount
+   if(!document.getElementById('css-'+part)){const link=document.createElement('link');link.id='css-'+part;link.rel='stylesheet';link.href=(['vault','mission','starlight','cup'].includes(part)?'./':'../aurora/')+part+'.css'+(part==='vault'?'?rooms=4':'');document.head.append(link)}
+   render=(await import((part==='teacher'?'../aurora/':'./')+part+'.js'+(part==='pet'?'?court=3':['vault','starlight'].includes(part)?'?rooms=4':''))).mount
   }
   if(id!==frameId)return
   root.replaceChildren();cleanup=render(root,api,view)
