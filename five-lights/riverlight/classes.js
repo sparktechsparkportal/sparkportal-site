@@ -105,10 +105,9 @@ async function list(){
   if(!selected.length){
    status('No active classes','Create a class to add your first students.',btn('create','Create a class','au-primary')+btn('list','Refresh')+`<a href="${local('./#trail')}" class="rl-btn">Practice</a>`);return
   }
-  const label=n=>n===null?'Open class':n+' student'+(n===1?'':'s')
   root.innerHTML=`<section class="school-wrap"><header><div>${emblem}</div>${btn('exit','Sign out')}</header>
    <section class="school-list"><div class="rl-eyebrow">${today()}</div><h1>My classes</h1>
-   <div class="school-groups">${selected.map((c,i)=>btn('load',`<span><strong>${clean(c.title||c.code)}</strong><small>${c.title&&c.title!==c.code?clean(c.code)+' · ':''}${label(c.count)}</small></span>${icon('right')}`,'room-group')).join('')}${btn('create',icon('plus')+' Create a class','room-group new-room')}</div>
+   <div class="school-groups">${selected.map(c=>btn('load',`<span><strong>${clean(c.title||c.code)}</strong>${c.title&&c.title!==c.code?`<small>${clean(c.code)}</small>`:''}</span>${icon('right')}`,'room-group')).join('')}${btn('create',icon('plus')+' Create a class','room-group new-room')}</div>
    <footer>${btn('list',icon('refresh')+' Refresh','room-link')}<a href="${local('./#trail')}">Practice courtyard</a><a href="${home}">Student sign-in</a></footer>
    </section></section>`
   root.querySelectorAll('[data-do=load]').forEach((b,i)=>b.onclick=()=>{if(!busy&&!loading&&version===revision)load(selected[i])})
