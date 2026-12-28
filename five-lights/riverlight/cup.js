@@ -35,16 +35,16 @@ function firstTeams(ids,api){
  for(const h of api.letters)if(options.length<size&&!options.includes(h))options.push(h)
  return known.map((h,i)=>api.letters.includes(h)?h:options[i%options.length])
 }
-function load(ids,api){
+function load(ids,api,count){
  let data
  if(api.eventScope)data=api.eventMemory.cup
  else try{data=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
  if(data&&data.date===api.state.date&&Array.isArray(data.ids)&&data.ids.length===ids.length&&data.ids.every((id,i)=>id===ids[i])&&
   Array.isArray(data.teams)&&data.teams.length===ids.length&&data.teams.every(h=>api.letters.includes(h))&&
-  Array.isArray(data.points)&&data.points.every(n=>n===1||n===2)&&data.points.length<=ids.length*Math.ceil(15/ids.length)&&
+  Array.isArray(data.points)&&data.points.every(n=>n===1||n===2)&&data.points.length<=ids.length*Math.ceil(count/ids.length)&&
   ['setup','story','live','paused','end'].includes(data.phase)&&typeof data.hint==='boolean'){
   if(data.phase==='story'||data.phase==='setup'){data.points=[];data.hint=false}
-  else data.phase=data.points.length===ids.length*Math.ceil(15/ids.length)?'end':'paused'
+  else data.phase=data.points.length===ids.length*Math.ceil(count/ids.length)?'end':'paused'
   return data
  }
  return {date:api.state.date,ids,teams:firstTeams(ids,api),points:[],phase:'setup',hint:false}
@@ -53,10 +53,16 @@ function load(ids,api){
 export function mount(root,api){
  const {letters,houses,icon,crest,hero,go,chime,escape:esc}=api
  const seat=id=>api.roleName?api.roleName(id):'Seat '+(id+1)
- const ids=api.present(),size=ids.length,rounds=Math.ceil(15/(size||1))
- const event=load(ids,api)
+ const entries=api.decks[0].words,count=api.lesson?entries.length:15
+ const ids=api.present(),size=ids.length,rounds=Math.ceil(count/(size||1))
+ const event=load(ids,api,count)
  const deck=new Map(api.decks[0].words.map(([word,meaning])=>[word,meaning]))
- const scenes=[...sparks,...detours.slice(0,size*rounds-15),...ending]
+ const beats=['What do we see below the castle?','Someone sends a warning. What does it say?',
+  'What goes wrong with the rescue?','An unlikely friend arrives. How can they help?',
+  'What does the castle do next?','How can we change course?']
+ const scenes=api.lesson&&entries[0][0]!=='mount'
+  ?Array.from({length:size*rounds},(_,i)=>[entries[i%count][0],i===size*rounds-1?'Bring the castle home. How does it land?':beats[i%beats.length]])
+  :[...sparks,...detours.slice(0,size*rounds-15),...ending]
  const active=()=>letters.filter(h=>event.teams.includes(h))
  // Rotate through teams, giving every seat one turn before the next lap.
  function seats(){
@@ -80,7 +86,7 @@ export function mount(root,api){
  function setup(){
   const n=active().length
   const counts=active().map(h=>event.teams.filter(x=>x===h).length)
-  return head(api.classLabel||'5-3CM2',link('leave',api.eventScope?'Back to class':'Back to lesson'))+
+  return head(api.classLabel||'5-3CM2',link('leave',api.eventScope&&!api.lesson?'Back to class':'Back to lesson'))+
    '<section class="hc-panel"><h1>The Runaway Castle</h1><p>Pick teams for this story. Everyone gets '+rounds+' turns. Every point counts toward the team total.</p>'+
    '<div class="hc-players">'+ids.map((id,i)=>'<label>'+hero(api.state.players[id],42)+'<span>'+seat(id)+'</span>'+crest(house(id),28)+
    '<select aria-label="'+seat(id)+' team" data-team="'+i+'">'+letters.map(h=>'<option value="'+h+'" '+(house(id)===h?'selected':'')+'>'+houses[h].name+'</option>').join('')+'</select></label>').join('')+'</div>'+
@@ -90,7 +96,7 @@ export function mount(root,api){
  function story(){
   return head('The Runaway Castle',link('setup','Edit teams'))+'<section class="hc-panel hc-opening">'+
    crest(house(seats()[0]),68)+tag('Read aloud together')+
-   '<h1>“Just as we began to <em>savor</em> our lunch, the castle grew wings and flew away!”</h1>'+
+   (api.lesson?'<h1>“At <em>midnight</em>, the castle grew wings and flew away!”</h1>':'<h1>“Just as we began to <em>savor</em> our lunch, the castle grew wings and flew away!”</h1>')+
    '<p>Retell the last line. Add a new twist using the next word. Give two full sentences.</p>'+
    '<p class="hc-note">Earn 1 point for both sentences. Use the previous word from memory for 1 more.</p>'+
    row(gold('play','Pass the story to '+seat(seats()[0])+' '+icon('right')))+'</section>'
@@ -102,7 +108,7 @@ export function mount(root,api){
  }
  function live(){
   const i=event.points.length,order=seats(),id=order[i%size],next=order[(i+1)%size]
-  const [word,cue]=scenes[i],last=i?scenes[i-1][0]:'savor'
+  const [word,cue]=scenes[i],last=i?scenes[i-1][0]:api.lesson?'midnight':'savor'
   return head('Line '+(i+1)+' of '+scenes.length,b('pause',icon('pause')+' Pause'))+
    scoreboard()+'<section class="hc-panel hc-turn" data-cup-seat="'+id+'">'+
    '<h2>'+crest(house(id),40)+' '+seat(id)+' · '+houses[house(id)].name+'</h2>'+
@@ -114,7 +120,7 @@ export function mount(root,api){
    (i+1<scenes.length&&size>1?'<div class="hc-next">'+seat(next)+', listen closely. You’re next.</div>':'')
  }
  function paused(){
-  return head('The Runaway Castle',link('leave',api.eventScope?'Back to class':'Back to lesson'))+scoreboard()+
+  return head('The Runaway Castle',link('leave',api.eventScope&&!api.lesson?'Back to class':'Back to lesson'))+scoreboard()+
    '<section class="hc-panel hc-opening"><h1>'+(confirm?'Start a new event?':'Story paused')+'</h1>'+
    (confirm?'<p>Clearing this scoreboard lets you rearrange the teams. This cannot be undone.</p>'+row(gold('resumePause','Keep this game')+link('setup','Clear scores')):
     '<p>'+event.points.length+' of '+scenes.length+' lines told</p>'+row(gold('play','Resume story')+link('confirm','New event')))+'</section>'
@@ -126,11 +132,11 @@ export function mount(root,api){
   return head('The Runaway Castle','')+
    '<section class="hc-finale">'+tag('The castle lands just in time for lunch.')+
    '<div class="hc-winners">'+wins.map(h=>'<div>'+crest(h,96)+'<b>'+houses[h].name+'</b></div>').join('')+'</div>'+
-   '<h1>'+headline+'</h1><p>'+top+(wins.length>1?' points each':' points')+' · All 15 words used</p></section>'+
-   scoreboard()+row(gold('leave',api.eventScope?'Back to class':'Back to lesson')+b('setup','New event')+undo())
+   '<h1>'+headline+'</h1><p>'+top+(wins.length>1?' points each':' points')+' · All '+count+' words used</p></section>'+
+   scoreboard()+row(gold('leave',api.eventScope&&!api.lesson?'Back to class':'Back to lesson')+b('setup','New event')+undo())
  }
  function draw(preserveScroll=false){
-  const content=size?({setup,story,live,paused,end})[event.phase]():'<section class="hc-panel"><h1>House Cup</h1><p>Mark at least one seat present to play.</p>'+row(gold('leave',api.eventScope?'Back to class':'Back to lesson'))+'</section>'
+  const content=size?({setup,story,live,paused,end})[event.phase]():'<section class="hc-panel"><h1>House Cup</h1><p>Mark at least one seat present to play.</p>'+row(gold('leave',api.eventScope&&!api.lesson?'Back to class':'Back to lesson'))+'</section>'
   root.innerHTML='<div class="hc-cup">'+content+'</div>'
   if(size&&api.eventScope)api.eventMemory.cup=event
   else if(size)try{sessionStorage.setItem(storageKey,JSON.stringify(event))}catch{}

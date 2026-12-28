@@ -115,6 +115,7 @@ async function list(){
  }catch{if(version===revision)failure()}
  finally{if(version===revision)loading=false}
 }
+const lessonEntry=new URLSearchParams(location.search).get('lesson')==='1'
 async function load(chosen,afterSave=false){
  if(busy||closed)return
  const sameClass=room?.cls.classId===chosen.classId
@@ -124,7 +125,7 @@ async function load(chosen,afterSave=false){
  const outfits=new Map()
  if(sameClass)for(const [i,look] of room.looks)outfits.set(room.kids[i].studentId,look)
  clear();const version=revision;loading=true
- status(afterSave?'Checking school records':chosen.code,'Opening the courtyard…')
+ status(afterSave?'Checking school records':lessonEntry?'Lesson plan':chosen.code,lessonEntry&&!afterSave?'Opening the teaching schedule…':'Opening the courtyard…')
  try{
   const d=await data(chosen.classId)
   if(closed||version!==revision)return
@@ -132,11 +133,12 @@ async function load(chosen,afterSave=false){
   const found=rows.find(c=>c.classId===chosen.classId)
   if(!found||!afterSave&&found.code!==chosen.code)throw Error('No class')
   chosen=found
-  await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent,outfits)
+  await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent,outfits,lessonEntry&&!afterSave)
+  if(lessonEntry&&!afterSave&&version===revision&&room){loading=false;await play('lesson')}
  }catch{if(version===revision)failure()}
  finally{if(version===revision)loading=false}
 }
-async function enter(cls,options,version,absent,outfits){
+async function enter(cls,options,version,absent,outfits,planning=false){
  const kids=activeClass(cls,options.chosen),code=classCode(cls.code)
  if(!kids.length&&!owner){status(code,'This class has no active students.',listButton());return}
  const scope=await rosterScope(cls,kids)
@@ -152,7 +154,7 @@ async function enter(cls,options,version,absent,outfits){
   return {name:r.names[i],pet:Math.max(0,pet),stage,house}
  })
  r.wallet=wallet({cls,...options,valid:id=>isLive(r)&&!document.hidden&&r.present[kids.findIndex(k=>k.studentId===id)]===true})
- activity();draw()
+ activity();if(!planning)draw()
 }
 function staff(cls,back,logout,controls){
  if(closed)return ()=>{}
@@ -203,7 +205,7 @@ function draw(){
  const canPlay=n>0&&r.kids.length<=10
  const title=String(r.cls.name||'').trim()
  if(!r.kids.length){
-  status(title||r.code,'Add students or restore a name from the archive.',btn('students','Add students','au-primary')+btn('edit','Edit class')+listButton());return
+  status(title||r.code,'Add students or restore a name from the archive.',btn('students','Add students','au-primary')+btn('lesson','Teach lesson')+btn('edit','Edit class')+listButton());return
  }
  const hero=i=>btn('kid'+i,`<span class="court-figure">${portrait(i,226)}</span><span class="court-tag">${r.students[i].house?crest(r.students[i].house,24):''}${clean(r.names[i])}${r.awards.has(i)?icon('sparkle'):''}</span>`,'court-seat')
  root.innerHTML=`<section class="court-shell school-room">
@@ -211,7 +213,7 @@ function draw(){
   <div class="court-intro"><p>${today()}${title&&title!==r.code?' · '+clean(r.code):''}</p><h1>${clean(title||r.code)}</h1><div>${r.pending?'Check the last award before giving another.':n?owner?(r.wallet.reasons.length?'Tap a portrait to edit the avatar, manage a pet or give a Sparkle.':'Tap a portrait to edit the avatar or manage a pet.'):r.wallet.reasons.length?'Choose a student to give a Sparkle.':'Choose a student to see their companion.':'Take attendance to begin.'}</div></div>
   <div class="court-cast ${n>5?'crowd':''}" style="--columns:${Math.min(5,n>5?Math.ceil(n/2):n)}" data-size="${n}">
    ${n?ids.map(hero).join(''):btn('attendance','Take attendance','au-primary')}</div>
-  <footer>${canPlay?btn('vault','Word Detective','au-primary')+btn('cup','House Cup')+btn('mission','January mystery'):n?'<p>Speaking games support classes of up to ten students.</p>':''}</footer>
+  <footer>${btn('lesson',icon('book')+' Teach lesson','au-primary')}${canPlay?btn('activities','Games'):''}</footer>
  </section>`
 }
 function setup(){
@@ -220,6 +222,7 @@ function setup(){
  const n=present().length
  popup('Class ready',`<p class="room-hint">${n} here · ${r.kids.length} active. Check who’s here before sharing the screen.</p>
   <div class="court-links">
+   ${btn('lesson',icon('book')+' Teach lesson','au-row')}
    ${btn('attendance','Check attendance','au-row')}
    ${btn('avatars',icon('edit')+' Edit avatars','au-row')}
    ${btn('pets',icon('egg')+' Pets & eggs','au-row')}
@@ -416,13 +419,17 @@ function edit(mode,student,house){
 }
 async function play(mode){
  const r=room
- if(!r||loading||busy||!present().length||r.kids.length>10)return
+ if(!r||loading||busy||game)return
  dismiss();loading=true
+ clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
+ status('Lesson plan','Checking this class…')
  try{
-  const mod=await import('./events.js?rooms=4')
+  const [mod,ok]=await Promise.all([import('./lesson.js?v=1'),owner?verifyRoom(r).catch(()=>false):true])
   if(!isLive(r))return
-  stop();game=mode
-  stopGame=mod.openEvent(root,{mode,code:r.code,players:r.students,present:present(),onLeave:draw,onAttendance:()=>{draw();attendance()},sound,scope:r.scope,portrait})
+  if(!ok||document.hidden)return failure()
+  stop();game='lesson'
+  stopGame=mod.openLessons(root,{mode,session:owner||r.options,code:r.code,players:r.students,present:present(),onLeave:draw,
+   onAttendance:()=>{draw();attendance()},sound,scope:r.scope})
  }catch{
   if(isLive(r)){draw();announce('The activity could not open. Please try again.')}
  }finally{if(isLive(r))loading=false}
@@ -513,7 +520,7 @@ async function action(e){
  }
  if(cmd==='undo'&&!r.pending)return issue(i,r.awards.get(i),true)
  if(cmd==='retry'&&r.pending)return issue(r.pending.i,r.pending.task,r.pending.reversing)
- if(['vault','cup','activities','mission'].includes(id))return play(id)
+ if(['lesson','activities'].includes(id))return play(id)
 }
 let visibilityId=0
 async function visibility(){

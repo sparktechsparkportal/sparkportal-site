@@ -52,7 +52,7 @@ export function mount(root,api){
  const point=n=>n>0?'+'+n:String(n)
  function header(){
   const timed=game&&!['invite','score'].includes(game.phase)
-  return `<header class="v-head">${overlay||game?.phase==='score'?'':game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.eventScope?' Class':' Lesson'))}
+  return `<header class="v-head">${overlay||game?.phase==='score'?'':game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.lesson?' Lesson':api.eventScope?' Class':' Lesson'))}
    <div><strong>Word Detective</strong> ${timed?'<time>'+clock(timer())+'</time>':''}</div>
    <div>${overlay?'':b('rulebook',icon('book')+' Rules')}<span class="v-score">${day.dojo+(game?.phase==='score'?net(game):0)} game XP</span></div></header>`
  }
@@ -69,7 +69,7 @@ export function mount(root,api){
    <p>${complete?'Your class earned '+day.dojo+' game XP. Which clue helped you most?':'Detective, turn away and listen for five clues. Say each answer in a full sentence. Then try the bonus word for double XP.'}</p>
    ${complete?'':`<div class="v-picks">${cards.map((_,i)=>b('case'+i,day.attempts.includes(i)?icon('check'):'Case '+(i+1),'v-choice','aria-pressed="'+(current===i)+'" '+(day.attempts.includes(i)?'disabled':''))).join('')}</div>
    <label>Detective <select aria-label="Detective" data-detective>${names.map(i=>'<option value="'+i+'" '+(i===detective?'selected':'')+'>'+seat(i)+'</option>').join('')}</select></label>`}
-   <div class="rl-strip">${complete?gold('exit',api.eventScope?'Back to class':'Continue lesson'):gold('open','Start case '+icon('right'))}
+   <div class="rl-strip">${complete?gold('exit',api.lesson?'Back to lesson':api.eventScope?'Back to class':'Continue lesson'):gold('open','Start case '+icon('right'))}
    ${complete?b('replay','Play again'):b('class',api.eventScope?'Attendance':'Seats')}</div>
    <p class="v-game-note">Five words in one sentence · 5 XP &nbsp; / &nbsp; All six · 10 XP<br>Game XP stays in Word Detective.</p><div class="v-fine">${b('edit','Edit bonuses','au-link')} ${credits} · ${api.eventScope?b('set','Switch to '+(wed?'The lantern tower':'The lost ship'),'au-link'):b('exit','Lesson menu','au-link')}</div>
    </div></section>`)

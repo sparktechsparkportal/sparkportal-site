@@ -85,23 +85,24 @@ export function classroom(root,api,{date,handle}){
   api.immersive(true)
   const count=ids.length
   const active=s.round&&api.modes.find(m=>m.id===s.round.mode)
-  const rally=active?'Resume '+active.name:wed?'Test & preview':'Skyway Rally'
-  const lead=day.attempts.length<4||day.vault
+  const lessonURL='./lesson.html?day='+(wed?2:1)+'&seats='+Math.max(1,count)
   root.innerHTML=`<section class="court-shell">
    <header><div><img src="../aurora/wordmark.webp" alt="SPARKADE"><small>Practice · This device</small></div><nav>
-    <a class="live-classes" href="./classes.html">My classes</a>${trip('guide','Lesson plan','book')}${button('tools','Class tools','settings')}</nav></header>
+    <a class="live-classes" href="./classes.html">My classes</a>${button('tools','Class tools','settings')}</nav></header>
    <div class="court-intro"><p>${date} · January 2027</p><h1>5-3CM2</h1>
     <div>${count?'Choose a student to give a Sparkle.':'Choose who is here today.'}</div></div>
    <div class="court-cast ${count>5?'crowd':''} ${count===1?'single':''}" data-size="${count}" style="--columns:${count>5?Math.ceil(count/2):count}">
     ${count?ids.map(i=>card(s.players[i])).join(''):button('attendance','Take attendance','team','au-primary')}
    </div>
    <footer>
-   ${count?trip('vault',day.vault?'Resume Word Detective':'Word Detective','light',lead?'au-primary':'rl-btn')+trip(!active&&wed?'guideTest':'rally',rally,'play',lead?'rl-btn':'au-primary'):''}
+   ${button('lesson','Rehearse lesson','book','au-primary')}
+   ${count?(day.vault?trip('vault','Resume Word Detective','light','rl-btn'):active?trip('rally','Resume '+active.name,'play','rl-btn'):button('activities','Games','play','rl-btn')):''}
    ${trip('mission','January mystery','star','rl-btn')}
    </footer>
   </section>`
   root.querySelector('.court-shell').onclick=e=>{
    const el=e.target.closest('[data-court]')
+   if(el?.dataset.court==='lesson')return location.assign(lessonURL)
    if(el)action(el.dataset.court)
   }
  }
@@ -109,7 +110,7 @@ export function classroom(root,api,{date,handle}){
   panel(api,'Class tools',`<div class="court-links">
     ${row('attendance','Attendance · '+ids.length+' of '+s.size,'team')}
     ${row('teacher','Give XP & manage teams','award')}
-    <button class="au-row room-plan" data-court="guide">Lesson plan</button>
+    <button class="au-row room-plan" data-court="guide">January walkthrough</button>
     ${row('cards','Home clues','person')}
     ${row('ceremony','House ceremony','shield')}
     ${row('cup','House Cup','award')}

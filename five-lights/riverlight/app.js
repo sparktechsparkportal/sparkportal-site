@@ -3,8 +3,8 @@ import {decks} from '../aurora/decks.js'
 import {mount as world,weather} from './lands.js'
 import {practiceJourney} from './voyage.js?story=5'
 import {ceremony} from './ceremony.js?court=3'
-import {journey,music} from './trail.js?court=4'
-import {showPass} from './courtyard.js?rooms=3'
+import {journey,music} from './trail.js?court=5'
+import {showPass} from './courtyard.js?rooms=5'
 import {isSolved,resetMission} from './mission.js'
 const $=id=>document.getElementById(id)
 const {icon,hero,pet,skills,houses,letters}=art

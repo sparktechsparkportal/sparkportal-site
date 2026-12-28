@@ -48,15 +48,15 @@ const shuffle = xs => {
  }
  return xs
 }
-// Assign at most two roles per new word. Reserve short solo recaps to
+// Assign at most two roles per new card. Reserve short solo recaps to
 // make the final number of speaking turns equal for every present seat.
-export function planTurn(ids, turns, solved, last, clues=[]) {
+export function planTurn(ids, turns, solved, last, clues=[], total=15) {
  if(!ids.length)return null
  const count=id=>turns[id]||0, min=Math.min(...ids.map(count)), max=Math.max(...ids.map(count))
- if(solved===15 && min===max)return null
+ if(solved>=total && min===max)return null
  const choose=(pool,kind)=>pool.slice().sort((a,b)=>count(a)-count(b)||kind*((clues[a]||0)-(clues[b]||0))||Number(a===last)-Number(b===last))[0]
  const first=choose(ids,1)
- if(ids.length===1 || solved===15)return {clue:null,reply:first}
+ if(ids.length===1 || solved>=total)return {clue:null,reply:first}
  const second=choose(ids.filter(id=>id!==first),-1)
  return {clue:first,reply:second}
 }
@@ -66,8 +66,8 @@ export function speechScore(tries,detail){
 
 const zeros=()=>Array(10).fill(0)
 const duration=18*60*1000
-function fresh(s,ids) {
- return {mode:s.mode,deck:s.deck,phase:'ready',remaining:duration,turns:zeros(),clues:zeros(),offset:zeros(),points:zeros(),coverage:[],present:ids.slice(),order:shuffle(Array.from({length:15},(_,i)=>i)),last:-1,blaze:0,checks:[],repeats:0,culprit:Math.floor(Math.random()*3)}
+function fresh(s,ids,length) {
+ return {mode:s.mode,deck:s.deck,phase:'ready',remaining:duration,turns:zeros(),clues:zeros(),offset:zeros(),points:zeros(),coverage:[],present:ids.slice(),order:shuffle(Array.from({length},(_,i)=>i)),last:-1,blaze:0,checks:[],repeats:0,culprit:Math.floor(Math.random()*3)}
 }
 function syncSeats(r,ids){
  const continuing=ids.filter(i=>r.present.includes(i)),base=continuing.length?Math.min(...continuing.map(i=>r.turns[i]+r.offset[i])):0
@@ -75,9 +75,9 @@ function syncSeats(r,ids){
  r.present=ids.slice()
 }
 function schedule(r,ids){
- const next=planTurn(ids,r.turns.map((n,i)=>n+r.offset[i]),r.coverage.length,r.last,r.clues)
+ const next=planTurn(ids,r.turns.map((n,i)=>n+r.offset[i]),r.coverage.length,r.last,r.clues,r.order.length)
  if(!next){r.phase=r.mode==='mystery'?'case':'done';return}
- const recap=r.coverage.length===15
+ const recap=r.coverage.length>=r.order.length
  r.turn={...next,card:recap?pick(r.order,r.repeats):r.order[r.coverage.length],recap,clueTry:0,replyTry:0,hint:0}
  r.phase=next.clue==null?'reply':'clue'
 }
@@ -89,13 +89,23 @@ const piece=(txt,head=false)=>'<span class="'+(head?'ar-tag':'ar-meta')+'">'+txt
 const groupNames=['Amber','Sapphire','Jade','Ruby','Opal','Pearl','Cobalt','Topaz','Silver','Gold']
 export function mount(root,api){
  const s=api.state, soloView=!!api.student
+ const lesson=api.lesson?api.decks[0]:null, novel=lesson?.kind==='novel'
+ const inEvent=!!(api.eventScope||lesson), unit=novel?'questions':'words'
+ const canPlay=i=>i!==5||!lesson||(lesson.kind==='words'&&lesson.words.length===15)
+ // A resumed card index belongs to one lesson only. Never use it in a new deck.
+ if(lesson){
+   s.deck=0
+   if(s.round&&(s.round.lesson!==lesson.name||s.round.kind!==lesson.kind||
+      s.round.order.length!==lesson.words.length||(!canPlay(5)&&s.round.mode==='mystery')))s.round=null
+ }
  let r=s.round,active=!!r,paused=!!r,sheet='',display=null,dead=false,now=performance.now(),saveAt=now,guard=-1
  const ids=()=>soloView?[s.selected]:api.present()
- const deck=()=>api.decks[r?.deck??s.deck]
+ const deck=()=>lesson||api.decks[r?.deck??s.deck]
  const mode=()=>Math.max(0,api.modes.findIndex(m=>m.id===(r?.mode||s.mode)))
  const findings=()=>evidence(r.culprit)
- const name=i=>soloView?'You':escape(s.players[i]?.name||('Seat '+(i+1)))
+ const name=i=>lesson?'Seat '+(i+1):soloView?'You':escape(s.players[i]?.name||('Seat '+(i+1)))
  const icon=api.icon
+ const label=()=>deck().words.length+' '+unit
  const word=()=>deck().words[r.turn.card]
  const rounds=()=>r.coverage.length
  const teams=()=>soloView?[ids()]:s.teams.map(t=>t.filter(i=>ids().includes(i))).filter(t=>t.length)
@@ -120,31 +130,62 @@ export function mount(root,api){
    return api.save()
  }
  function lobby(){
-   return '<div class="ar-lobby"><div class="ar-topline"><div><p class="ar-tag">'+(soloView?'Solo practice':(api.classLabel||'Speaking practice')+' · '+ids().length+' present')+'</p><h1>Activities</h1></div>'+(soloView?'':'<div class="rl-activity-actions">'+b('vault','Word Detective')+b('teacher',icon('team')+(api.eventScope?' Attendance':' Class setup'))+(api.eventScope?b('exit','Back to class'):'')+'</div>')+'</div>'+
+   const tiles='<div class="ar-lanes">'+modes.map(([title,subtitle],i)=>{
+     if(!canPlay(i))return ''
+     if(novel&&i===0)subtitle='Outrun Blaze. Block his boost with evidence from the book.'
+     return b('start'+i,hero(i)+'<span class="ar-copy"><strong>'+title+'</strong><span>'+subtitle+'</span></span>'+icon('play'),'ar-tile'+(mode()===i?' ar-picked':''))
+   }).join('')+'</div>'
+   if(lesson)return '<div class="ar-lobby"><div class="ar-topline"><div><p class="ar-tag">'+label()+' · '+ids().length+' present</p><h1>'+(novel?'Novel review':'Vocabulary review')+'</h1></div>'+
+     '<div class="rl-activity-actions">'+b('teacher',icon('team')+' Attendance')+b('exit','Back to lesson')+'</div></div>'+
+     '<p class="ar-deck">'+escape(lesson.name)+'</p>'+tiles+
+     '<p class="ar-meta">Choose a game · 18 min · Game points only</p></div>'
+   return '<div class="ar-lobby"><div class="ar-topline"><div><p class="ar-tag">'+(soloView?'Solo practice':(api.classLabel||'Speaking practice')+' · '+ids().length+' present')+'</p><h1>Activities</h1></div>'+(soloView?'':'<div class="rl-activity-actions">'+b('vault','Word Detective')+b('teacher',icon('team')+(inEvent?' Attendance':' Class setup'))+(inEvent?b('exit','Back to class'):'')+'</div>')+'</div>'+
    '<div class="ar-deck"><label for="arc-deck">15 words</label><select id="arc-deck">'+api.decks.map((d,i)=>'<option '+(i===s.deck?'selected':'')+' value="'+i+'">'+escape(d.name)+'</option>').join('')+'</select></div>'+
-   '<div class="ar-lanes">'+modes.map(([title,subtitle],i)=>b('start'+i,hero(i)+'<span class="ar-copy"><strong>'+title+'</strong><span>'+subtitle+'</span></span>'+icon('play'),'ar-tile'+(mode()===i?' ar-picked':''))).join('')+'</div>'+
-   '<p class="ar-meta">Choose an Activity to begin · 18 min · '+(api.eventScope?'Game points only':'Practice only')+'</p></div>'
+   tiles+
+   '<p class="ar-meta">Choose an Activity to begin · 18 min · '+(inEvent?'Game points only':'Practice only')+'</p></div>'
  }
  function start(i){
    if(!ids().length){api.toast('Mark a seat present first.');return}
+   if(!canPlay(i)){draw();return}
    s.mode=api.modes[i].id
-   r=fresh(s,ids());active=true;paused=false;sheet='';now=performance.now()
+   r=fresh(s,ids(),deck().words.length)
+   if(lesson){r.lesson=lesson.name;r.kind=lesson.kind}
+   active=true;paused=false;sheet='';now=performance.now()
    schedule(r,ids());save();api.immersive(true);draw()
  }
- const controls=()=>'<header class="ar-bar">'+b('pause',icon('pause')+' Pause','ar-pause','aria-keyshortcuts="Space"')+'<div class="ar-timing"><strong>'+modes[mode()][0]+'</strong><time>'+clock(r.remaining)+'</time></div>'+ (soloView||api.eventScope?'':b('screen',icon('sun')+' '+(display&&!display.closed?'Close view':'Project'),'ar-view'))+'</header>'
- const progress=()=>'<div class="ar-progress"><b>'+rounds()+' / 15 words</b><div aria-hidden="true">'+r.order.map((_,i)=>'<i class="'+(i<rounds()?'on':'')+'"></i>').join('')+'</div></div>'
+ const controls=()=>'<header class="ar-bar">'+b('pause',icon('pause')+' Pause','ar-pause','aria-keyshortcuts="Space"')+'<div class="ar-timing"><strong>'+modes[mode()][0]+'</strong><time>'+clock(r.remaining)+'</time></div>'+ (soloView||inEvent?'':b('screen',icon('sun')+' '+(display&&!display.closed?'Close view':'Project'),'ar-view'))+'</header>'
+ const progress=()=>'<div class="ar-progress"><b>'+rounds()+' / '+label()+'</b><div aria-hidden="true">'+r.order.map((_,i)=>'<i class="'+(i<rounds()?'on':'')+'"></i>').join('')+'</div></div>'
  const showRetry=()=>r.phase==='clue'?r.turn.clueTry:r.turn.replyTry
  const current=()=>r.phase==='clue'?r.turn.clue:r.turn.reply
  const detail=()=>pick(['Explain what happened next.','Give a real example.','Compare it to something else.','Explain what might go wrong.','Connect it to a memory.'],r.turn.card)
  function hint(){
-   const [w,m]=word()
+   const [w,m,sentence]=word()
+   if(lesson){
+     if(!r.turn.hint)return ''
+     if(novel)return '“I think … because in the book …”'
+     return sentence?.includes('____')?escape(sentence):'“My word is … . Here’s an example …”'
+   }
    const distractors=[r.turn.card,(r.turn.card+4)%15,(r.turn.card+11)%15].sort((a,b)=>a-b)
    if(r.turn.replyTry>1||r.turn.hint>1)return '“I think it’s '+escape(w)+' because …” Then use '+escape(w)+' in a new sentence.'
    if(r.turn.hint)return distractors.map(i=>escape(deck().words[i][0])).join(' · ')
    return ''
  }
  const prompt=()=>r.phase==='clue'?'Give a full-sentence clue without saying the word.':r.turn.recap?'Use the word in a new sentence and give a reason.':r.turn.clue==null?'Which word fits? Use it in a sentence with a reason.':'Use the word and a detail you heard. Explain why.'
+ // On one shared screen, everyone sees the prompt. Only grading reveals the
+ // answer. Hints give a sentence frame or a blank, including after retries.
+ function lessonSpeech(){
+   const asking=r.phase==='clue', [question,meaning]=word()
+   const title=novel?question:meaning
+   const task=asking?(novel?'Read the question aloud.':'Ask “Which word means …?” using this clue.'):
+     novel?'Answer in a full sentence. Add evidence from the book.':'Name the word and use it in a full sentence. Add a detail.'
+   return '<div class="ar-oral">'+piece(name(current())+' · '+(asking?'Ask':r.turn.recap?'Recap':'Answer'),true)+
+     '<h2 style="font-size:clamp(24px,2.6vw,36px)">'+escape(title)+'</h2><p>'+task+'</p>'+
+     (showRetry()?'<p class="ar-meta">Try the whole sentence again.</p>':'')+
+     (!asking&&hint()?'<p class="ar-guidance">'+hint()+'</p>':'')+
+     (mode()===5&&!asking&&rounds()?'<p class="ar-meta">Last clue · '+findings()[rounds()-1]+'</p>':'')+'</div>'
+ }
  function speech(projected=false){
+   if(lesson)return lessonSpeech()
    const clue=r.phase==='clue',solo=r.turn.clue==null,attempt=showRetry()
    const [w,m]=word()
    const title=clue?(projected?'Listen closely':escape(w)):solo?(r.turn.recap?escape(w):escape(m)):'What was the word?'
@@ -160,6 +201,15 @@ export function mount(root,api){
  }
  function marking(){
    const clue=r.phase==='clue',n=showRetry()
+   if(lesson){
+     const extra=novel?'With evidence':'With detail'
+     const marks=clue?b('hide',name(r.turn.reply)+' answers '+icon('right'),'ar-main'):
+       b('reason','Full sentence +'+speechScore(n,false),'ar-sub')+b('expand',extra+' +'+speechScore(n,true),'ar-main')
+     return '<div class="ar-marks">'+marks+'</div><div class="ar-lower">'+b('retry','Try again')+
+       (!clue&&!r.turn.hint?b('hint','Sentence hint'):'')+
+       (!clue&&r.turn.replyTry&&!r.turn.recap?b('wrong','Retry later'):'')+
+       (!clue&&r.turn.clue!=null?b('redo',icon('undo')+' Ask again'):'')+'</div>'
+   }
    if(soloView && !r.turn.check){
     return '<div class="ar-marks">'+b('self','Check my sentence','ar-main')+'</div><div class="ar-lower">'+b('hint',r.turn.hint?'Sentence help':'Show choices','',r.turn.hint>1?'disabled':'')+'</div>'
    }
@@ -199,7 +249,7 @@ export function mount(root,api){
  // credits, the capped receipts can safely be replayed after reopening.
  function flush(){
   if(!r.pending?.length)return
-  if(!soloView&&!api.eventScope){
+  if(!soloView&&!inEvent){
    save()
    for(const [id,skill,amount] of r.pending)api.xp(id,skill,'vocabulary',amount)
   }
@@ -232,20 +282,21 @@ export function mount(root,api){
      '<div class="ar-bolt"><i style="left:'+needle()+'%"></i></div>'+b('strike','Strike now','ar-main'), ''
    ]
    const total=r.gain+r.bonus
-   return '<div class="ar-reveal">'+piece(name(r.turn.reply)+' · '+(r.detail?'Expanded':'Reason'),true)+
-    '<h2>'+escape(word()[0])+'</h2><p>'+escape(word()[1])+'</p>'+
+   const mark=lesson?(novel?'Book check':'Word check'):(r.detail?'Expanded':'Reason')
+   return '<div class="ar-reveal">'+piece(name(r.turn.reply)+' · '+mark,true)+
+    (novel?'':'<h2>'+escape(word()[0])+'</h2>')+'<p>'+escape(word()[1])+'</p>'+
     (r.chosen?'<p class="ar-boost">'+escape(r.caption)+'</p>':'<div class="ar-choices">'+options[mode()]+'</div>')+
     (mode()===5?'':'<p class="ar-meta">'+(r.turn.clue!=null?name(r.turn.clue)+' +'+r.clueGain+' · ':'')+name(r.turn.reply)+' +'+total+' '+modes[mode()][2]+'</p>')+
-    (!projection?'<div class="ar-lower">'+b('undo',icon('undo')+' Undo')+b('next',r.chosen?'Next':'Auto pick')+'</div>'+countdown():'')+'</div>'
+    (!projection?'<div class="ar-lower">'+b('undo',icon('undo')+' Undo')+b('next',r.chosen?'Next':'Auto pick',lesson?'ar-main':'')+'</div>'+(lesson&&r.chosen?'':countdown()):'')+'</div>'
  }
  const countdown=()=>'<div class="ar-count" aria-hidden="true"><i></i></div>'
  function endView(projected=false){
    const best=Math.max(...scores().map(x=>x[1]))
    const winners=scores().filter(x=>x[1]===best).map(x=>x[0])
-   return '<div class="ar-finish">'+piece('All 15 words used · '+r.turns.reduce((x,y)=>x+y,0)+' speaking turns',true)+
+   return '<div class="ar-finish">'+piece('All '+label()+(novel?' answered':' used')+' · '+r.turns.reduce((x,y)=>x+y,0)+' speaking turns',true)+
    '<h2>'+(mode()===5?'The bell rings again!':winners.length>1?'A shared victory':winners[0]+(winners[0]==='You'?' win!':' wins!'))+'</h2>'+
    (mode()===5?'<p>'+stories[r.culprit][3]+'</p>':scoreline())+
-   (projected?'':api.eventScope?'<p>Points count for this game only.</p><div class="ar-marks">'+b('finish','Back to class','ar-main')+b('menu','More Activities')+'</div>':soloView?'<p>Great practice! Your school record stays unchanged.</p>'+b('menu','More Activities','ar-main'):'<p>Practice XP · One credit per skill per seat across vocabulary rematches.</p><div class="ar-marks">'+b('finish',mode()===0&&r.deck===0?'See my rewards':'See class','ar-main')+b('menu','More Activities')+'</div>')+'</div>'
+   (projected?'':inEvent?'<p>Points count for this game only.</p><div class="ar-marks">'+b(lesson?'exit':'finish',lesson?'Back to lesson':'Back to class','ar-main')+b('menu','More Activities')+'</div>':soloView?'<p>Great practice! Your school record stays unchanged.</p>'+b('menu','More Activities','ar-main'):'<p>Practice XP · One credit per skill per seat across vocabulary rematches.</p><div class="ar-marks">'+b('finish',mode()===0&&r.deck===0?'See my rewards':'See class','ar-main')+b('menu','More Activities')+'</div>')+'</div>'
  }
  function caseView(projection=false){
    return '<div class="ar-case">'+piece('15 clues · The Silent Bell',true)+'<h2>Who took the bell?</h2>'+
@@ -256,20 +307,20 @@ export function mount(root,api){
  }
  function hold(){
    const expired=r.remaining<=0
-   if(sheet==='stop')return section('End practice','<h2>Close this round?</h2><p>'+(api.eventScope?'The class will lose this round’s progress.':'Completed turns stay in the practice record. This round cannot be resumed.')+'</p><div class="ar-marks">'+b('back','Keep round','ar-main')+b('menu','End round')+'</div>')
+   if(sheet==='stop')return section('End practice','<h2>Close this round?</h2><p>'+(inEvent?'The class will lose this round’s progress.':'Completed turns stay in the practice record. This round cannot be resumed.')+'</p><div class="ar-marks">'+b('back','Keep round','ar-main')+b('menu','End round')+'</div>')
    const nobody=!ids().length
    return section('Practice · '+clock(r.remaining),'<h2>'+(nobody?'No one is present':expired?'Time is up':'Paused')+'</h2><p>'+
-     (expired?'Keep your progress and add time to finish.':nobody?'Choose at least one seat in Class.':api.eventScope?'Resume in this tab when everyone is ready.':'Your place is saved. Resume when everyone is ready.')+'</p>'+progress()+
-     '<div class="ar-marks">'+ (nobody?'':b('resume',expired?'Add 2 min & resume':'Resume','ar-main'))+(soloView?'':b('teacher',api.eventScope?'Attendance':'Class & teams'))+'</div>'+
-     '<div class="ar-lower">'+b('exit',api.eventScope?'Leave for now':'Save & leave')+b('stop','End round')+'</div>'+
+     (expired?'Keep your progress and add time to finish.':nobody?'Choose at least one seat in Class.':inEvent?'Resume in this tab when everyone is ready.':'Your place is saved. Resume when everyone is ready.')+'</p>'+progress()+
+     '<div class="ar-marks">'+ (nobody?'':b('resume',expired?'Add 2 min & resume':'Resume','ar-main'))+(soloView?'':b('teacher',inEvent?'Attendance':'Class & teams'))+'</div>'+
+     '<div class="ar-lower">'+b('exit',lesson?'Back to lesson':inEvent?'Leave for now':'Save & leave')+b('stop','End round')+'</div>'+
      (mode()===5&&r.phase==='reply'?'<p class="ar-meta">Story clue '+Math.min(15,rounds()+1)+' · '+(rounds()?findings()[rounds()-1]:'A bell vanished from the tower. Use your word to describe what might have happened.')+'</p>':'')+
-     (soloView?'<p>Say each word in a sentence. Give a reason and add a detail for extra points.</p>':'<details><summary>How to play</summary><p>Show the clue only to the first speaker. Everyone else looks away'+(api.eventScope?'':' or watches the projector')+'. Let the speaker hide it. The listener gives a full sentence with a reason. Add an example or consequence to earn more.</p><p>Missing a word? Repeat the whole sentence. A retry lowers only that speaker’s points. Wrong after a retry returns the word later.'+(api.eventScope?'':' A correct answer restores lost practice XP.')+'</p><p>'+modes[mode()][1]+' Team score is the average per present seat. Recap turns keep speaking opportunities fair.</p><p>Space pauses. Use C to hide a clue, R to retry, 1 or 2 to mark, Z to undo the latest uncommitted mark.</p></details>'))
+     (lesson?'<details><summary>How to play</summary><p>'+(novel?'Read the question aloud. Answer it in a full sentence and support your idea with evidence.':'Read the meaning aloud. Name the word, use it in a full sentence and add a detail.')+'</p><p>Mark the response to reveal the answer. Use Undo to try again or Next to continue. Recaps give everyone equal turns.</p></details>':soloView?'<p>Say each word in a sentence. Give a reason and add a detail for extra points.</p>':'<details><summary>How to play</summary><p>Show the clue only to the first speaker. Everyone else looks away'+(inEvent?'':' or watches the projector')+'. Let the speaker hide it. The listener gives a full sentence with a reason. Add an example or consequence to earn more.</p><p>Missing a word? Repeat the whole sentence. A retry lowers only that speaker’s points. Wrong after a retry returns the word later.'+(inEvent?'':' A correct answer restores lost practice XP.')+'</p><p>'+modes[mode()][1]+' Team score is the average per present seat. Recap turns keep speaking opportunities fair.</p><p>Space pauses. Use C to hide a clue, R to retry, 1 or 2 to mark, Z to undo the latest uncommitted mark.</p></details>'))
  }
  function content(projected=false){
    if(r.phase==='done')return endView(projected)
    if(paused)return projected?'<div class="ar-finish"><h2>Paused</h2><p>Hold your thought.</p></div>':hold()
    if(r.phase==='case')return caseView(projected)
-   if(r.phase==='wrong')return '<div class="ar-finish"><h2>Another try later</h2><p>We’ll come back to this word.</p>'+(projected?'':b('undo',icon('undo')+' Undo')+countdown())+'</div>'
+   if(r.phase==='wrong')return '<div class="ar-finish"><h2>Another try later</h2><p>We’ll come back to this '+(novel?'question':'word')+'.</p>'+(projected?'':b('undo',icon('undo')+' Undo')+countdown())+'</div>'
    if(r.phase==='bonus')return feedback(projected)
    return speech(projected)+(projected?'':marking())
  }
@@ -299,7 +350,7 @@ export function mount(root,api){
  }
  function draw(){
    if(dead)return
-   if(active&&!soloView&&!api.eventScope&&r.phase==='done'&&mode()===0&&r.deck===0&&!r.logged){
+   if(active&&!soloView&&!inEvent&&r.phase==='done'&&mode()===0&&r.deck===0&&!r.logged){
     r.logged=true
     const day=api.daily()
     day.rally={seats:r.turns.slice(),words:r.coverage.slice(),scores:scores(),at:Date.now()}
@@ -333,8 +384,9 @@ export function mount(root,api){
  function action(a){
    if(!a||dead||root.inert)return
    if(soloView&&['teacher','screen','wrong','finish'].includes(a))return
-   if(a==='vault'&&!soloView&&!active){api.go('vault');return}
+   if(a==='vault'&&!lesson&&!soloView&&!active){api.go('vault');return}
    if(a==='teacher'||a==='exit'){
+    if(lesson&&r?.phase==='done')r=null
     s.arcLaunch=false;save();api.go(a==='teacher'?'teacher':soloView?'home':'trail');return
    }
    if(!active){
@@ -342,12 +394,12 @@ export function mount(root,api){
     return
    }
    const stamp=performance.now()
-   if(a==='screen'){if(api.eventScope)return;screen();draw();return}
+   if(a==='screen'){if(inEvent)return;screen();draw();return}
    if(a==='pause'){suspend();return}
    if(a==='stop'||a==='back'){sheet=a==='stop'?'stop':'';draw();return}
    if(a==='menu'||a==='finish'){
      const rewards=r?.logged&&a==='finish'
-     s.arcLaunch=false;s.round=r=null;active=false;api.save();api.go(rewards?'recap':a==='finish'?api.eventScope?'trail':'teacher':a==='menu'&&sheet==='stop'&&!soloView?'trail':'activities');return
+     s.arcLaunch=false;s.round=r=null;active=false;api.save();api.go(rewards?'recap':a==='finish'?inEvent?'trail':'teacher':a==='menu'&&sheet==='stop'&&!soloView?'trail':'activities');return
    }
    if(a==='resume'){
     if(!ids().length)return
@@ -379,6 +431,7 @@ export function mount(root,api){
    now=stamp
    if(dead||paused||!active||r.phase==='done'||root.inert)return
    if(display&&display.closed){display=null;draw()}
+   if(lesson&&r.phase==='bonus'&&r.chosen)return // Leave the answer up until the teacher advances.
    if(r.phase==='wrong'||r.phase==='bonus'){
      r.wait-=elapsed
      const bar=root.querySelector('.ar-count i')
@@ -395,7 +448,7 @@ export function mount(root,api){
    if(time&&time.textContent!==label)time.textContent=label
  }
  function click(e){const btn=e.target.closest('button[data-arc]');if(btn&&root.contains(btn))action(btn.dataset.arc)}
- function change(e){if(!active&&e.target.id==='arc-deck'){s.deck=+e.target.value;s.coverage=[];s.turns=zeros();save();draw()}}
+ function change(e){if(!lesson&&!active&&e.target.id==='arc-deck'){s.deck=+e.target.value;s.coverage=[];s.turns=zeros();save();draw()}}
  function key(e){
    if(!active||e.ctrlKey||e.altKey||e.metaKey||e.repeat||r.phase==='done'||root.inert)return
    const a=e.code==='Space'?paused?'resume':'pause':({r:'retry',c:'hide','1':'reason','2':'expand',z:'undo',Escape:'pause'})[e.key]
