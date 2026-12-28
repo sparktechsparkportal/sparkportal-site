@@ -1,5 +1,6 @@
 import {course,plan,useBooks,words,novels,vocabulary,reading,meeting,dateLabel,seoulDay} from './lesson-plan.js'
 import {icon} from './art.js'
+import {verifyLessonBytes} from './portal-launch.js'
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const button=(id,label,style='',disabled=false)=>`<button type="button" class="${style}" data-lesson="${id}" ${disabled?'disabled':''}>${label}</button>`
@@ -15,51 +16,88 @@ const phases=['Lesson plan','Games']
 // The schedule is supplied by a teacher. Cache only within the current signed-in
 // visit so switching rooms needs no second import. Never persist the file.
 const sessions=new WeakMap()
-const edition='7a4d020e0f5aef9bcfe7057197ee167ccbec81ef15217e2582ee94b3b5bca36d'
+// Use a single open meeting in the selected schedule. Never infer a class
+// from its date, or substitute the nearest lesson on a school holiday.
+function linkedMeeting(course,code,{date,schedule='',view='lesson'}){
+ if(!['lesson','games'].includes(view)||typeof code!=='string'||typeof schedule!=='string'||typeof date!=='string')return
+ const route=schedule||code
+ if(!Object.hasOwn(course,route))return
+ if(route!==code){
+  const room=/^4-([1-4])S([MTW])\d+$/.exec(code)
+  const alias=/^4-([1-4])[OR]-(MW|MF|TTH|WF)$/.exec(route)
+  const days={M:['MW','MF'],T:['TTH'],W:['WF']}
+  if(!room||!alias||room[1]!==alias[1]||!days[room[2]].includes(alias[2]))return
+ }
+ let selected
+ for(const [week,w] of course[route].weeks.entries()){
+  for(const [day,d] of w.dates.entries()){
+   if(d!==date)continue
+   if(selected||!w.days[day])return
+   selected={route,week,day,view}
+  }
+ }
+ return selected
+}
+const cover=(title,note,actions,style='')=>`<section class="lp-cover${style}"><h1>${title}</h1><p>${note}</p><div>${actions}</div></section>`
+const classExit=['Stop sharing your screen.','Return to class only when the projector is off.',button('cancel','Stay here')+button('leave','Sharing off · Return to class','lp-primary')]
+const portalExit=['Stop sharing your screen.','Return to the Portal only when the projector is off.',button('cancel','Stay here')+button('leave','Sharing off · Return to Portal','lp-primary')]
 export function openLessons(root,options){
- const {session,rehearsal}=options
- if(rehearsal||sessions.has(session)){
+ const {session,rehearsal,portal,lessonData}=options
+ if(!portal&&(rehearsal||sessions.has(session))){
   useBooks(rehearsal?undefined:sessions.get(session))
   return player(root,options)
  }
  if(!session)throw Error('Sign in to teach')
  let stop,dead=false,readingFile=false
- document.body.dataset.page='lesson'
- root.innerHTML=`<section class="lp-desk"><header><div>${icon('book')} SPARKADE <span>Teacher</span></div>${button('leave','Return to class')}</header>
-  <div class="lp-empty lp-file"><small>January – February 2027</small><h1>Open your lesson file</h1>
-  <p>Choose <b>SPARKADE_Winter_2027.json</b> once for this visit. Then pick a week and day. Switch classes without reopening the file.</p>
-  <label>${button('open','Choose lesson file','lp-primary')}<input type="file" accept=".json,application/json" hidden></label>
-  <p role="status">Your file stays in this tab. Reloading clears it.</p>
-  <a href="riverlight/lesson.html">Rehearse with sample material</a>
-  ${button('quick','Open games without a file')}</div></section>`
- const input=root.querySelector('input'),info=root.querySelector('[role=status]')
  const launch=data=>{
+  const selected=portal&&linkedMeeting(data.course,options.code,portal)
+  if(portal&&!selected){
+   dead=true
+   root.replaceChildren()
+   options.onMismatch()
+   return
+  }
+  if(!portal&&data)sessions.set(session,data)
   useBooks(data)
-  stop=player(root,data?options:{...options,mode:'activities',quick:true})
+  stop=player(root,data?options:{...options,mode:'activities',quick:true},selected)
  }
- input.onchange=async()=>{
-  const file=input.files[0]
-  if(!file||dead||readingFile)return
-  readingFile=true
-  try{
-   if(file.size>500000)throw Error()
-   const bytes=await file.arrayBuffer()
-   const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
-   if(Array.from(sum,n=>n.toString(16).padStart(2,'0')).join('')!==edition)throw Error()
-   const data=JSON.parse(new TextDecoder().decode(bytes))
-   if(dead||stop||document.hidden||!input.isConnected)return
-   sessions.set(session,data)
-   launch(data)
-  }catch{info.textContent='Choose the original January–February lesson file. This file was not opened.'}
-  finally{input.value='';readingFile=false}
+ const ready=()=>!dead&&!stop&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')
+ function picker(){
+  document.body.dataset.page='lesson'
+  root.innerHTML=`<section class="lp-desk"><header><div>${icon('book')} SPARKADE <span>Teacher</span></div>${button('exit',portal?'Return to Portal':'Return to class')}</header>
+   <div class="lp-empty lp-file"><small>January – February 2027</small><h1>Open your lesson file</h1>
+   <p>${portal?'Stop sharing before choosing <b>SPARKADE_Winter_2027.json</b>. Your lesson will open on the date selected in the Portal.':'Choose <b>SPARKADE_Winter_2027.json</b> once for this visit. Then pick a week and day. Switch classes without reopening the file.'}</p>
+   <label>${button('open','Choose lesson file','lp-primary')}<input type="file" accept=".json,application/json" hidden></label>
+   <p role="status">Your file stays in this tab. Reloading clears it.</p>
+   ${portal?'':'<a href="riverlight/lesson.html">Rehearse with sample material</a>'+button('quick','Open games without a file')}</div></section>`
+  const input=root.querySelector('input'),info=root.querySelector('[role=status]')
+  input.onchange=async()=>{
+   const file=input.files[0]
+   if(!file||dead||readingFile)return
+   readingFile=true
+   try{
+    if(file.size>500000)throw Error()
+    const data=await verifyLessonBytes(await file.arrayBuffer())
+    if(dead||stop||document.hidden||!input.isConnected)return
+    launch(data)
+   }catch{info.textContent='Choose the original January–February lesson file. This file was not opened.'}
+   finally{input.value='';readingFile=false}
+  }
+  root.querySelector('[data-lesson=open]').onclick=e=>{e.preventDefault();if(ready()&&!readingFile)input.click()}
+  root.querySelector('[data-lesson=exit]').onclick=()=>{
+   if(!ready())return
+   root.innerHTML=cover(...(portal?portalExit:classExit))
+   root.querySelector('[data-lesson=cancel]').onclick=()=>{if(ready())picker()}
+   root.querySelector('[data-lesson=leave]').onclick=()=>{if(ready())options.onLeave()}
+  }
+  if(!portal)root.querySelector('[data-lesson=quick]').onclick=()=>{if(ready()&&!readingFile)launch()}
  }
- root.querySelector('[data-lesson=open]').onclick=e=>{e.preventDefault();input.click()}
- root.querySelector('[data-lesson=leave]').onclick=()=>options.onLeave()
- root.querySelector('[data-lesson=quick]').onclick=()=>{if(!readingFile)launch()}
+ if(portal&&lessonData?.course&&lessonData.words&&lessonData.novels&&lessonData.chunks&&lessonData.discuss)launch(lessonData)
+ else picker()
  return ()=>{dead=true;stop?.()}
 }
-function player(root,options){
- const choices=[
+function player(root,options,linked){
+ const choices=linked?[]:[
   ...Object.entries(words).flatMap(([b,us])=>us.map((_,u)=>vocabulary(b,u+1))),
   ...Object.entries(novels).flatMap(([b,gs])=>gs.map((_,i)=>reading(b,i)))
  ]
@@ -68,24 +106,25 @@ function player(root,options){
  const {rehearsal,scope,code,players}=options
  let present=options.present.slice()
  const canPlay=()=>present.length>0&&players.length<=10
- const match=!options.quick&&routes.find(k=>k===code||scheduleLabel(k).replace(' · ','-')===code)||''
+ const match=linked?linked.route:!options.quick&&routes.find(k=>k===code||scheduleLabel(k).replace(' · ','-')===code)||''
  // Only a local navigation bookmark. Scope is the existing opaque roster digest.
- const prefix='riverlight.lesson.1.'+(rehearsal?'demo':options.quick?'sample.'+scope:scope)+'.'+routes.indexOf(match)+'.'+seoulDay()
- const saved=rehearsal&&options.demoDay!=null&&performance.getEntriesByType('navigation')[0]?.type!=='reload'?{}:pick(prefix,{})
+ const prefix=linked?null:'riverlight.lesson.1.'+(rehearsal?'demo':options.quick?'sample.'+scope:scope)+'.'+routes.indexOf(match)+'.'+seoulDay()
+ const saved=linked||rehearsal&&options.demoDay!=null&&performance.getEntriesByType('navigation')[0]?.type!=='reload'?{}:pick(prefix,{})
  let route=valid(routes[saved.route])?routes[saved.route]:match
- const first=rehearsal?[1,options.demoDay??1]:meeting(route)
+ const first=linked?[linked.week,linked.day]:rehearsal?[1,options.demoDay??1]:meeting(route)
  let week=safeInt(saved.week??first[0],route?course[route].weeks.length:8),day=safeInt(saved.day??first[1],2)
- let tab=options.mode==='activities'?1:0,manual=-1,unit,progress,view='plan',oldView,stopGame
+ let tab=Number(linked?linked.view==='games':options.mode==='activities'),manual=-1,unit,progress,view='plan',oldView,stopGame
  let dead=false,launching=false,error='',paused=true,until=0,remaining=0,slide=0,materials=new Map(),checks=new Map(),shown=0
  const step=()=>unit.list[progress.i]
  const frame=()=>step().frames[progress.f]
  const key=()=>prefix+'.'+routes.indexOf(route)+'.'+week+'.'+day
- const track=()=>keep(key(),{id:step().id,f:progress.f,r:progress.r,lock:!!step().guard,seconds:Math.ceil(secondsLeft())})
+ const track=()=>{if(!linked)keep(key(),{id:step().id,f:progress.f,r:progress.r,lock:!!step().guard,seconds:Math.ceil(secondsLeft())})}
  function read(){
-  if(route&&!course[route].weeks[week].days[day])day=1-day
+  if(!linked&&route&&!course[route].weeks[week].days[day])day=1-day
   unit=route?plan(route,week,day):null
-  keep(prefix,{route:routes.indexOf(route),week,day})
   progress=null;error='';paused=true
+  if(linked)return
+  keep(prefix,{route:routes.indexOf(route),week,day})
   if(!unit)return
   const state=pick(key(),{}),i=unit.list.findIndex(b=>b.id===state.id)
   if(i<0)return
@@ -99,6 +138,7 @@ function player(root,options){
   materials.clear();checks.clear()
  }
  function choose(){
+  if(linked)return `<div class="lp-sub"><strong>Week ${week+1} · ${label()}</strong>${button('attendance',icon('team')+' '+present.length+' here','lp-att')}</div>`
   const row=route&&course[route].weeks[week]
   const schedules=option('','Choose a schedule',!route)+routes.map(c=>option(c,scheduleLabel(c),c===route)).join('')
   const weeks=route&&course[route].weeks.map((w,i)=>option(i,'Week '+(i+1)+' · '+dateLabel(w.dates[0]).split(', ')[1]+'–'+Number(w.dates[1].slice(-2)),i===week)).join('')
@@ -136,19 +176,19 @@ function player(root,options){
   return `<div class="lp-heading"><div><small>Speaking games · ${unit?label():'Choose a book'}</small><h1>What are we reviewing?</h1></div></div>
    ${unit&&!other?study():''}
    <section class="lp-games">
-    ${select('deck','Review set',(unit?option(-1,'Follow this week',manual<0):option(-1,'Select a book or chapter',manual<0))+choices.map((d,i)=>option(i,d.name,i===manual)).join(''))}
+    ${linked?'':select('deck','Review set',(unit?option(-1,'Follow this week',manual<0):option(-1,'Select a book or chapter',manual<0))+choices.map((d,i)=>option(i,d.name,i===manual)).join(''))}
     ${!canPlay()?'<p>Mark attendance for a class of one to ten to play.</p>':''}
     <div>${(other?choices[manual]?.kind==='words':unit)?button('words','Vocabulary games','lp-primary',!canPlay())+button('cup','House Cup','',!canPlay()):''}
     ${(other?choices[manual]?.kind==='novel':unit.n)?button('novel','Novel games','lp-primary',!canPlay()):''}
     ${button('vault','Word Detective · Photos','',!canPlay())}
     ${!rehearsal?button('mission','January mystery','',!canPlay()):''}</div>
-    <p>Choose a review set for Skyway Rally and the other speaking games. Word Detective uses its own photo cases. Game points stay in the game.</p>
+    <p>${linked?'Skyway Rally and the other speaking games use this week’s review.':'Choose a review set for Skyway Rally and the other speaking games.'} Word Detective uses its own photo cases. Game points stay in the game.</p>
    </section>`
  }
  function planner(){
   return `<section class="lp-desk">
     <header><div>${icon('book')} SPARKADE <span>${rehearsal?'Sample lesson':options.quick?'Sample games':'Teacher'}</span></div>
-    ${rehearsal?'<a href="riverlight/classes.html?lesson=1">My classes '+icon('right')+'</a>':button('exit','Exit lesson')}</header>
+    ${rehearsal?'<a href="riverlight/classes.html?lesson=1">My classes '+icon('right')+'</a>':button('exit',linked?'Return to Portal':'Exit lesson')}</header>
     <nav>${(options.quick?[]:phases).map((t,i)=>button('tab'+i,t,tab===i?'lp-active':'')).join('')}</nav>
     ${options.quick?'<p>Sample materials · Exit to load your school file.</p>':choose()}${tab?games():agenda()}
    </section>`
@@ -201,8 +241,8 @@ function player(root,options){
   if(dead||view==='game')return
   document.body.dataset.page='lesson'
   const panels={
-   exit:['Stop sharing your screen.','Return to class only when the projector is off.',button('cancel','Stay here')+button('leave','Sharing off · Return to class','lp-primary')],
-   attendance:['Stop sharing your screen.','Check attendance privately, then reopen Teach lesson.',button('cancel','Stay here')+button('roster','Sharing off · Attendance','lp-primary')],
+   exit:linked?portalExit:classExit,
+   attendance:['Stop sharing your screen.',linked?'Check attendance privately. Your lesson will stay open.':'Check attendance privately, then reopen Teach lesson.',button('cancel','Stay here')+button('roster','Sharing off · Attendance','lp-primary')],
    reset:['Restart this lesson?','Your place in this lesson will be cleared.',button('cancel','Cancel')+button('restart','Start over','lp-primary')],
    blank:['','',button('show','Show lesson')],
    done:['Lesson complete','',button('plan','Lesson plan','lp-primary')],
@@ -223,14 +263,14 @@ function player(root,options){
    html=`<div class="lp-view"><img alt="Classroom page ${slide+1}" src="${esc(urls[slide])}"><footer>${button('prevPage','Back','',!slide)} ${slide+1} / ${urls.length} ${button('nextPage','Next','',slide===urls.length-1)} ${button('show','Close pages')}</footer></div>`
   }else{
    const [title,note,actions]=panels[view]
-   html=`<section class="lp-cover ${view==='blank'?'lp-black':''}"><h1>${title}</h1><p>${note}</p><div>${actions}</div></section>`
+   html=cover(title,note,actions,view==='blank'?' lp-black':'')
   }
   root.innerHTML=html+(error?'<p role="alert" class="lp-error">'+esc(error)+'</p>':'')
   tick()
   window.scrollTo(0,0)
  }
  function enter(i,f=0,r=0){
-  if(i>=unit.list.length){keep(key(),null);progress=null;view='done';render();return}
+  if(i>=unit.list.length){if(!linked)keep(key(),null);progress=null;view='done';render();return}
   const reset=!progress||progress.i!==i||frame().clock&&progress.f!==f
   progress={i,f,r};view='stage'
   if(reset||frame().clock)remaining=frame().clock||step().minutes*60
@@ -270,7 +310,7 @@ function player(root,options){
    const mode=['words','novel'].includes(action)?'activities':action
    const slot=[route,week,mode==='vault'?'pair':day,action,mode==='vault'?'':deck?.name].join('|')
    view='game'
-   stopGame=openEvent(root,{...options,mode,present,lesson:{deck,day,slot},
+   stopGame=openEvent(root,{mode,code,players,present,scope,sound:options.sound,portrait:options.portrait,lesson:{deck,day,slot},
     onLeave:()=>leave(),onAttendance:()=>leave(true)})
   }catch{
    error='This game could not open. Your lesson is still here.'
@@ -292,8 +332,20 @@ function player(root,options){
    status.textContent=items.length+' ready'
    return
   }
-  if(id==='leave')return options.onLeave()
-  if(id==='roster')return options.onAttendance()
+  if(id==='leave'&&view==='exit')return options.onLeave()
+  if(id==='roster'&&view==='attendance'){
+   if(!linked)return options.onAttendance()
+   let used=false
+   return options.onAttendance(indices=>{
+    if(dead||used||view!=='attendance')return
+    used=true
+    if(!Array.isArray(indices)||new Set(indices).size!==indices.length||
+       indices.some(i=>!Number.isInteger(i)||i<0||i>=players.length))return options.onMismatch()
+    present=indices.slice()
+    view='plan'
+    render()
+   })
+  }
   if(id==='confirm')return enter(progress.i+1)
   if(id==='start'&&progress){resume();view='stage';track()}
   else if(id==='start'||id==='restart'){progress=null;return enter(0)}
@@ -329,6 +381,7 @@ function player(root,options){
    const prep=root.querySelector('details');prep.open=true;prep.scrollIntoView()
    return
   }
+  if(linked)return
   if(k==='size')present=players.slice(0,Number(val)).map((_,i)=>i)
   else if(k==='deck')manual=Number(val)
   else if(['route','week','day'].includes(k)){

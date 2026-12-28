@@ -22,6 +22,16 @@ const today=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',weekday:'
 const home=local('./my.html')
 const studentURL=code=>home+'?class='+encodeURIComponent(code)
 const isLive=r=>!closed&&r===room&&!!r&&access.contains(root)
+let portal,attendanceReturn
+function endLaunch(message='The class could not be verified. Check the class in SPARK Portal and open the lesson again.'){
+ dispose()
+ document.documentElement.classList.remove('room-hidden')
+ access.innerHTML='<div class="school-wrap"><article class="school-card"><h1>SPARK Portal</h1><p role="status">'+clean(message)+'</p><p>Stop sharing your screen before closing this tab.</p></article></div>'
+}
+function backToPortal(){
+ endLaunch('Lesson closed. You can return to your original SPARK Portal tab.')
+ window.close()
+}
 let staffBack,stopSignIn,owner,room,revision=0,closed=false,loading=false,busy=false,stopGame,paintTimer,alertTimer,expiry,offSince,game='',sound=true
 function announce(t){
  clearTimeout(alertTimer);toast.textContent=t;toast.classList.add('shown')
@@ -35,6 +45,9 @@ function closeEditor(){
 function dismiss(){
  closeEditor()
  if(desk.open)desk.close()
+ const back=attendanceReturn
+ attendanceReturn=null
+ if(back&&!closed&&room&&game==='lesson')back(present())
  desk.replaceChildren()
 }
 function popup(title,body){
@@ -55,10 +68,11 @@ function clear(){
 }
 function dispose(){
  if(closed)return
- closed=true;clear();clearTimeout(expiry)
+ closed=true;portal?.close();portal=null;clear();clearTimeout(expiry)
  stopSignIn?.();owner=null;access.replaceChildren()
 }
 function lock(){
+ if(portal)return endLaunch('This visit has ended. Open a new lesson from SPARK Portal.')
  dispose()
  document.documentElement.classList.remove('room-hidden')
  document.body.classList.add('immersive')
@@ -77,6 +91,7 @@ function listButton(){
 }
 function failure(){
  if(closed)return
+ if(portal)return endLaunch()
  const onStage=game==='journey'
  clear()
  if(onStage){
@@ -101,6 +116,11 @@ async function list(){
   const d=await data()
   if(closed||version!==revision)return
   const all=classList(d.classes)
+  if(portal){
+   const chosen=all.find(c=>c.classId===portal.classId&&c.code===portal.code)
+   if(!chosen)return failure()
+   return await load(chosen)
+  }
   const selected=all
   if(!selected.length){
    status('No active classes','Create a class to add your first students.',btn('create','Create a class','au-primary')+btn('list','Refresh')+`<a href="${local('./#trail')}" class="rl-btn">Practice</a>`);return
@@ -139,6 +159,8 @@ async function load(chosen,afterSave=false){
 }
 async function enter(cls,options,version,absent,outfits,planning=false){
  const kids=activeClass(cls,options.chosen),code=classCode(cls.code)
+ if(portal&&(cls.classId!==portal.classId||code!==portal.code))throw Error('Class changed')
+ if(portal&&!kids.length)throw Error('No active roster')
  if(!kids.length&&!owner){status(code,'This class has no active students.',listButton());return}
  const scope=await rosterScope(cls,kids)
  if(version!==revision||closed)return
@@ -161,7 +183,9 @@ function staff(cls,back,logout,controls){
  access.append(root)
  const version=revision
  loading=true
- enter(cls,{back,logout,controls},version).catch(()=>{if(version===revision)failure()}).finally(()=>{if(version===revision)loading=false})
+ enter(cls,{back,logout,controls},version,null,null,!!portal).then(()=>{
+  if(portal&&version===revision&&room){loading=false;return play('lesson')}
+ }).catch(()=>{if(version===revision)failure()}).finally(()=>{if(version===revision)loading=false})
  return ()=>{clear();root.remove();staffBack=null}
 }
 async function signedIn(auth){
@@ -423,13 +447,42 @@ async function play(mode){
  clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
  status('Lesson plan','Checking this class…')
  try{
-  const [mod,ok]=await Promise.all([import('./lesson.js?v=1'),owner?verifyRoom(r).catch(()=>false):true])
+  const [mod,ok]=await Promise.all([import('./lesson.js?v=2'),owner?verifyRoom(r).catch(()=>false):true])
   if(!isLive(r))return
   if(!ok||document.hidden)return failure()
+  let linked
+  if(portal){
+   const {date,schedule,view}=portal
+   const bytes=await portal.finish()
+   let lessonData
+   if(bytes){
+    const {verifyLessonBytes}=await import('./portal-launch.js')
+    lessonData=await verifyLessonBytes(bytes).catch(()=>undefined)
+   }
+   if(!isLive(r))return
+   if(document.hidden||owner&&!await verifyRoom(r))return isLive(r)&&failure()
+   linked={portal:{date,schedule,view},lessonData,onLeave:backToPortal,
+    onMismatch:()=>endLaunch('The schedule and date did not match an open lesson. Check both in SPARK Portal.'),
+    onAttendance:async back=>{
+     if(!isLive(r)||attendanceReturn||loading)return
+     loading=true
+     try{
+      if(owner&&!await verifyRoom(r))return isLive(r)&&failure()
+      if(!isLive(r)||document.hidden)return
+      attendanceReturn=back
+      attendance()
+     }catch{if(isLive(r))failure()}
+     finally{if(isLive(r))loading=false}
+    }}
+  }
+  if(!isLive(r))return
   stop();game='lesson'
-  stopGame=mod.openLessons(root,{mode,session:owner||r.options,code:r.code,players:r.students,present:present(),onLeave:draw,
-   onAttendance:()=>{draw();attendance()},sound,scope:r.scope})
+  const cleanup=mod.openLessons(root,{mode,session:owner||r.options,code:r.code,players:r.students,present:present(),onLeave:draw,
+   onAttendance:()=>{draw();attendance()},sound,scope:r.scope,...linked})
+  if(isLive(r))stopGame=cleanup
+  else cleanup?.()
  }catch{
+  if(isLive(r)&&portal)return failure()
   if(isLive(r)){draw();announce('The activity could not open. Please try again.')}
  }finally{if(isLive(r))loading=false}
 }
@@ -474,6 +527,7 @@ async function action(e){
  const b=e.target.closest('[data-do]')
  if(!b||b.disabled||busy||loading||closed||document.hidden||access.style.visibility==='hidden'||document.documentElement.classList.contains('room-hidden'))return
  const id=b.dataset.do,cmd=id.replace(/\d+$/,''),i=+id.slice(cmd.length)
+ if(portal&&(!attendanceReturn||!desk.contains(b)||!['close','apply'].includes(id)))return
  if(id==='list')return room?room.options.back():owner?list():staffBack?.()
  if(id==='exit'){const logout=room?.options.logout||owner?.logout;clear();logout?.();return}
  if(id==='reload')return location.reload()
@@ -502,7 +556,9 @@ async function action(e){
   const boxes=[...desk.querySelectorAll('input[data-person]')]
   if(boxes.length!==r.present.length)return
   if(r.pending&&!boxes[r.pending.i].checked){popup('Check the last award',btn('retry','Check same change','au-primary'));return}
-  r.present=boxes.map(box=>box.checked);return draw()
+  r.present=boxes.map(box=>box.checked)
+  if(portal)return dismiss()
+  return draw()
  }
  if(id==='refresh')return owner?load(r.options.chosen):location.reload()
  if(id==='sound'){sound=!sound;tools();desk.querySelector('[data-do=sound]')?.focus();return}
@@ -534,7 +590,8 @@ async function visibility(){
  offSince=null
  const r=room
  try{
- if(owner&&!r&&!busy){await list()}
+ if(owner&&!r&&!busy&&(!portal||!loading)){await list()}
+ else if(portal&&r&&!owner)return lock()
  else if(r&&owner){
   try{
    const verified=await verifyRoom(r)
@@ -543,12 +600,19 @@ async function visibility(){
  }
  }finally{if(check===visibilityId&&!document.hidden)document.documentElement.classList.remove('room-hidden')}
 }
-function start(){
+async function start(){
  if(window.self!==window.top){access.textContent='Open My classes in a new tab.';return}
+ if(new URLSearchParams(location.search).has('portal')){
+  try{
+   const {receivePortalLaunch}=await import('./portal-launch.js')
+   portal=await receivePortalLaunch()
+   if(!portal||!lessonEntry)throw Error()
+  }catch{return endLaunch('This link has expired. Launch the lesson again from SPARK Portal.')}
+ }
  document.addEventListener('visibilitychange',visibility)
  for(const k of ['pointerdown','keydown'])document.addEventListener(k,activity,true)
  document.addEventListener('click',action)
- desk.oncancel=e=>{if(busy)e.preventDefault();else if(editor){e.preventDefault();dismiss()}}
+ desk.oncancel=e=>{if(busy)e.preventDefault();else if(editor||attendanceReturn){e.preventDefault();dismiss()}}
  window.addEventListener('pagehide',dispose,{once:true})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  artWatch.observe(document.body,{childList:true,subtree:true})
