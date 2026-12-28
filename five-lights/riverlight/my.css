@@ -56,6 +56,22 @@ a{text-decoration:none}
 }
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 #loading{position:absolute;inset:auto 10px 10px;background:#101f42ed;border-radius:12px;padding:8px}
+.my-house{
+  position:relative;width:fit-content;max-width:96%;margin:-18px auto 0;
+  display:flex;align-items:center;gap:11px;padding:6px 18px 6px 12px;
+  border-radius:20px;border:1px solid #f7d697;background:linear-gradient(120deg,#182e50,#0b1730);
+  box-shadow:0 4px 15px #08133088;text-align:left;
+}
+.my-house svg{flex:none;filter:drop-shadow(0 0 5px var(--house-glow))}
+.my-house strong{font:600 19px/1.25 Lora,Georgia,serif;color:var(--gold)}
+.my-house p{font-size:14px;line-height:1.3;margin-top:2px}
+.my-house:not([hidden])+figcaption{margin-top:8px}
+@media(max-height:740px){
+ .my-house{padding:5px 12px;gap:8px}
+ .my-house svg{width:36px;height:43px}
+ .my-house strong{font-size:17px}
+ .my-house p{font-size:13px}
+}
 figcaption{color:#fff4da;margin-top:13px;font-size:18px;text-shadow:0 2px 5px #0e1836}
 .wallet{border-block:1px solid #ffdf965e;padding:7px 0;gap:4px}
 .wallet div{gap:8px}

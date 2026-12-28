@@ -5,6 +5,7 @@ import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,position,rosterScope} from './roster.js'
 import {casebook} from './casebook.js?book=1'
+import {crest,houses,letters} from './art.js'
 import {decodePass} from './pass.js'
 
 const root = document.getElementById('visit')
@@ -71,7 +72,7 @@ function start() {
 
   async function open({studentId, board, personal, refresh, logout}) {
     if (stopped) return
-    if (!studentId || board?.me?.studentId !== studentId || (order && order.id!==studentId)) return reset()
+    if (!studentId || board?.ok===false || board?.me?.studentId !== studentId || (order && order.id!==studentId)) return reset()
     const originalRoom=room(board)
     const memory = await createLookMemory(studentId, {demo:!personal})
     if (stopped) return
@@ -79,7 +80,18 @@ function start() {
     const find = selector => card.querySelector(selector)
     const title = find('h1'), caption = find('figcaption'), canvas = find('canvas')
     const loading = find('#loading'), balance = find('#balance'), update = find('#update')
-    const reload = find('#refresh')
+    const reload = find('#refresh'), badge = find('.my-house')
+    // Only the verified student's own board can supply a House at home.
+    // Never infer it from a class seat, a pet or a ceremony on this device.
+    function showHouse(key) {
+      badge.hidden = true
+      badge.replaceChildren()
+      if (!letters.includes(key)) return
+      const h = houses[key]
+      badge.style.setProperty('--house-glow',h.glow)
+      badge.innerHTML = crest(key,46) + '<div><strong>House ' + h.name + '</strong><p>' + h.motto + '</p></div>'
+      badge.hidden = false
+    }
     const actors = createActors(canvas)
     find('#leave').onclick = () => {
       if (stopped) return
@@ -113,6 +125,7 @@ function start() {
       const s = memory.withLook(me)
       const first = String(me.name || '').trim().split(/\s+/)[0]
       title.textContent = first ? 'Hi, ' + first + '!' : 'Welcome!'
+      showHouse(me.house)
       const n = me.balance
       balance.textContent = Number.isFinite(n) ? n + (n === 1 ? ' Sparkle' : ' Sparkles') : 'Balance unavailable'
       const pet = s.companion
@@ -150,7 +163,7 @@ function start() {
       try {
         const next = await refresh()
         if (stopped) return
-        if (next?.me?.studentId !== studentId || room(next)!==originalRoom) return reset()
+        if (next?.ok===false || next?.me?.studentId !== studentId || room(next)!==originalRoom) return reset()
         paint(next.me)
         update.textContent = 'Up to date.'
         statusTimer = setTimeout(() => { update.textContent = '' }, 2400)

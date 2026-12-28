@@ -1,4 +1,5 @@
 // The signed-in owner supplies run. Restricted staff and student sessions have no such capability.
+import {letters,houses,crest} from './art.js'
 import {drawPetPortrait} from '../cast.js?v=18'
 import {classCode,classList,activeClass,labels as seatLabels} from './roster.js'
 
@@ -22,12 +23,17 @@ const register=list=>Array.isArray(list)&&list.every(s=>hasID(s?.studentId)&&has
  new Set(list.map(s=>s.studentId)).size===list.length
 const stale='These details changed. Close this window and refresh the class before editing.'
 
-export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={}){
+// The school must explicitly opt in on the signed-in owner's class response.
+// A generic owner session or a locally stored crest is never permission.
+export function canSaveHouse(cls){
+ return cls?.capabilities?.riverlightHouseV1==='portalPointsSetHouse'
+}
+export function manage({mode,cls,student,house,run,popup,dismiss,valid,lock,onSaved}={}){
  if(typeof run!=='function'||typeof valid!=='function'||!valid())return
  const create=mode==='create',classId=create?null:cls?.classId,code=create?'':classCode(cls?.code)
  const title=create?'':String(cls?.name??'')
  if(!create&&(!hasID(classId)||!code||!enabled(cls)))return
- const labels={create:'Create class',edit:'Edit class',students:'Students · '+code,pet:'Pet · '+code,access:'Private access · '+code}
+ const labels={create:'Create class',edit:'Edit class',students:'Students · '+code,pet:'Pet · '+code,house:'House · '+code,access:'Private access · '+code}
  if(!Object.hasOwn(labels,mode))return
  popup(labels[mode],'<section class="mg-wrap"></section>')
  const area=document.querySelector('#desk .mg-wrap'),desk=area.closest('#desk')
@@ -49,7 +55,7 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
  function review(lines,accept,method,payload,check,receipt=()=>true,art){
   if(!current()||busy||finished)return
   const original=[...area.children].filter(n=>n!==note)
-  const back=button('Back',()=>show(...original))
+  const back=original.length?button('Back',()=>show(...original)):button('Cancel',dismiss)
   const confirm=button(accept,save,'au-primary')
   show(...(art?[art]:[]),el('ul','mg-review',...lines.map(line=>el('li','',line))),confirm,back)
   back.focus({preventScroll:true})
@@ -83,6 +89,10 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
     if(!current())return
     if(result?.ok===false||result?.ready===false){
      finished=true
+     if(mode==='pet'){
+      const request=method==='GiveEgg'?'egg request':'hatch request'
+      return message('The school declined the '+request+'. Refresh the class to check the pet record.')
+     }
      return message('The school declined this change. Close and refresh before editing again.')
     }
     if(!result||typeof result!=='object'||(create?!hasID(result.classId)||list.some(c=>c.classId===result.classId):
@@ -272,8 +282,28 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
   }
  }
 
+ function membership(){
+  if(!canSaveHouse(cls)||!letters.includes(house)||!student)return show(hint(stale))
+  const {studentId,name}=student,expectedHouse=student.house??null
+  if(expectedHouse===house||expectedHouse!==null&&!letters.includes(expectedHouse))return show(hint(stale))
+  function matches(c){
+   if(!canSaveHouse(c)||!register(c.students))return false
+   const row=c.students.find(s=>s.studentId===studentId)
+   return row&&enabled(row)&&row.name===name&&(row.house??null)===expectedHouse
+  }
+  if(!matches(cls))return show(hint(stale))
+  const kids=activeClass(cls),seat=kids.findIndex(s=>s.studentId===studentId)
+  const badge=el('div','court-profile')
+  badge.innerHTML=crest(house,80)
+  const change=expectedHouse?'Replace '+houses[expectedHouse].name+' with '+houses[house].name:'Save '+houses[house].name
+  review([change+' for '+seatLabels(kids)[seat]+' · Seat '+(seat+1)+'?',
+    'This changes the House shown at home. Sparkles and pets stay the same.'],
+    'Save House to account','SetHouse',{classId,studentId,house,expectedHouse},
+    data=>data.ok===true&&matches(data.cls)?null:stale,
+    result=>result.ok===true&&result.classId===classId&&result.studentId===studentId&&result.house===house,badge)
+ }
  function pet(){
-  const {EGG_MARK,COMPANIONS}=globalThis.PointsCore.SPARKADE
+  const {COMPANIONS}=globalThis.PointsCore.SPARKADE
   const {studentId,name,balance,companion:c}=student||{}
   const signature=p=>p==null?null:[p.species,p.state,p.stage]
   const before=signature(c)
@@ -281,12 +311,11 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
    if(!register(list))return false
    const s=list.find(s=>s.studentId===studentId)
    return s&&enabled(s)&&s.name===name&&same(signature(s.companion),before)&&
-    (before||Number.isFinite(s.balance)&&s.balance>=EGG_MARK)
+    s.balance===balance&&(before!==null||Number.isFinite(s.balance))
   }
   const k=COMPANIONS.find(k=>k.id===c?.species)
-  const ready=Number.isFinite(balance)&&balance>=EGG_MARK
   const egg=c?.state==='egg'&&c.stage===0
-  const hatched=p=>p?.state==='pet'&&Number.isInteger(p.stage)&&p.stage>=1
+  const hatched=p=>p?.state==='pet'&&Number.isInteger(p.stage)&&p.stage>=1&&p.stage<=5
   if(!student||!register(cls.students)||!cls.students.some(s=>s.studentId===studentId&&enabled(s)&&s.name===name&&
     same(signature(s.companion),before)&&s.balance===balance))return show(hint(stale))
   const kids=activeClass(cls),short=seatLabels(kids)[kids.findIndex(s=>s.studentId===studentId)]
@@ -303,6 +332,7 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
     egg?'Hatch egg':'Give egg',egg?'Hatch':'GiveEgg',{classId,studentId,species:kind.id},
     data=>matches(data.cls.students)?null:stale,
     result=>result.ok===true&&result.studentId===studentId&&result.companion?.species===kind.id&&
+     (result.balance==null||result.balance===balance)&&
      (egg?hatched(result.companion):result.companion.state==='egg'&&result.companion.stage===0||
        result.unchanged===true&&hatched(result.companion)),art(kind))
   }
@@ -315,15 +345,15 @@ export function manage({mode,cls,student,run,popup,dismiss,valid,lock,onSaved}={
   if(!Number.isFinite(balance))return show(hint(stale))
   const gallery=el('div','mg-gallery',...COMPANIONS.map(kind=>{
    const tile=button(kind.name,()=>choose(kind),'mg-tile')
-   tile.disabled=!ready
    tile.prepend(art(kind))
    return tile
   }))
-  show(who,hint((ready?'Ready':'Locked')+' · A free egg unlocks at '+EGG_MARK+' Sparkles.'+
-   (ready?' Choose a pet together. The choice is permanent.':'')),gallery)
+  // Only an owner can request an egg. The school still decides eligibility.
+  show(who,hint('Choose a companion together. You’ll confirm the egg before asking the school to add it. No Sparkles are spent.'),gallery)
  }
  if(mode==='students')students()
  else if(mode==='access')access()
+ else if(mode==='house')membership()
  else if(mode==='pet')pet()
  else classForm()
 }

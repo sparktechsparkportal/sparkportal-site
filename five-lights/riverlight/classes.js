@@ -4,10 +4,10 @@ import {signInTeacher} from '../school-access.js?v=220'
 import {createActors} from '../cast.js?v=18'
 import {lookFor} from '../show.js?v=181'
 import {classCode,classList,activeClass,rosterScope,labels} from './roster.js'
-import {manage} from './manage.js?story=2'
+import {manage,canSaveHouse} from './manage.js?story=3'
 import {houseBook,voyage} from './voyage.js?story=4'
 import {createMirror} from './mirror.js?v=1'
-import {icon,crest} from './art.js'
+import {icon,crest,houses,letters} from './art.js'
 import {wallet} from './give.js'
 
 const $=id=>document.getElementById(id)
@@ -109,9 +109,14 @@ async function list(){
 }
 async function load(chosen,afterSave=false){
  if(busy||closed)return
- const absent=room?.cls.classId===chosen.classId?new Set(room.kids.filter((_,i)=>!room.present[i]).map(s=>s.studentId)):null
+ const sameClass=room?.cls.classId===chosen.classId
+ const absent=sameClass?new Set(room.kids.filter((_,i)=>!room.present[i]).map(s=>s.studentId)):null
+ // Giving an egg reloads the class. Retain the ceremony outfit only for
+ // the same verified child during this open visit, even if seats changed.
+ const outfits=new Map()
+ if(sameClass)for(const [i,look] of room.looks)outfits.set(room.kids[i].studentId,look)
  clear();const version=revision;loading=true
- status(afterSave?'Saved':chosen.code,'Opening the courtyard…')
+ status(afterSave?'Checking school records':chosen.code,'Opening the courtyard…')
  try{
   const d=await data(chosen.classId)
   if(closed||version!==revision)return
@@ -119,11 +124,11 @@ async function load(chosen,afterSave=false){
   const found=rows.find(c=>c.classId===chosen.classId)
   if(!found||!afterSave&&found.code!==chosen.code)throw Error('No class')
   chosen=found
-  await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent)
+  await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent,outfits)
  }catch{if(version===revision)failure()}
  finally{if(version===revision)loading=false}
 }
-async function enter(cls,options,version,absent){
+async function enter(cls,options,version,absent,outfits){
  const kids=activeClass(cls,options.chosen),code=classCode(cls.code)
  if(!kids.length&&!owner){status(code,'This class has no active students.',listButton());return}
  const scope=await rosterScope(cls,kids)
@@ -132,9 +137,10 @@ async function enter(cls,options,version,absent){
  if(version!==revision||closed)return
  const r=room={kids,code,cls,book,scope,options,looks:new Map(),names:labels(kids),students:[],present:kids.map(s=>!absent?.has(s.studentId)),awards:new Map(),uncertain:new Set(),pending:null}
  r.students=kids.map((s,i)=>{
+  if(outfits?.has(s.studentId))r.looks.set(i,outfits.get(s.studentId))
   const c=s.companion,pet=['dragon','wolf','sunbird','otter','grove'].indexOf(c?.species)
   const stage=pet<0?-1:c.state==='egg'?0:Number.isInteger(c.stage)&&c.stage>0&&c.stage<=5?c.stage:-1
-  const house=typeof s.house==='string'&&/^[SPARK]$/.test(s.house)?s.house:book.read(i)
+  const house=letters.includes(s.house)?s.house:book.read(i)
   return {name:r.names[i],pet:Math.max(0,pet),stage,house}
  })
  r.wallet=wallet({cls,...options,valid:id=>isLive(r)&&!document.hidden&&r.present[kids.findIndex(k=>k.studentId===id)]===true})
@@ -228,16 +234,16 @@ function tools(){
 function nursery(){
  const r=room
  if(!owner||!isLive(r))return
- const {EGG_MARK,companion}=PointsCore.SPARKADE
+ const {companion}=PointsCore.SPARKADE
  const rows=r.kids.map((s,i)=>{
   const pet=s.companion,kind=companion(pet?.species),egg=kind&&pet.state==='egg'&&pet.stage===0
-  const ready=!pet&&Number.isFinite(s.balance)&&s.balance>=EGG_MARK
+  const ready=!pet&&Number.isFinite(s.balance)
   const rank=!r.present[i]?4:egg?0:ready?1:!pet?2:3
-  const verb=['Hatch egg','Give egg','See eggs','View pet','Away'][rank]
-  const detail=kind?kind.name+(egg?' egg':''):pet?'Check record':rank===1?'Ready for an egg':'No companion yet'
+  const verb=['Hatch egg','Give egg','Check record','View pet','Away'][rank]
+  const detail=kind?kind.name+(egg?' egg':''):pet?'Check record':rank===1?'Choose a companion':'No companion yet'
   return {rank,row:btn('pet'+i,portrait(i,56)+`<span>${clean(r.names[i])}<small>${clean(detail)}</small></span><b>${verb}</b>`,'nest-row'+(rank<2?' nest-ready':''),rank===4)}
  }).sort((a,b)=>a.rank-b.rank)
- popup('Pets & eggs',`<p class="room-hint">The first egg unlocks at ${EGG_MARK} Sparkles and costs nothing. Confirm each choice with the child.</p>
+ popup('Pets & eggs',`<p class="room-hint">Choose a free egg with the child. The school checks each request. You decide when to hatch it.</p>
   <div class="nest">${rows.map(item=>item.row).join('')}</div>
   ${btn('refresh','Refresh school records','au-mini')}`)
 }
@@ -250,13 +256,24 @@ function profile(i){
  if(!s||!r.present[i])return
  const kind=PointsCore.SPARKADE.companion(s.companion?.species)
  const desc=p.stage<0?'No companion yet':kind?.name+(p.stage===0?' · Egg':' · Stage '+p.stage)
+ const schoolHouse=letters.includes(s.house)?s.house:null
+ let badge=''
+ if(owner&&p.house){
+  const linked=schoolHouse===p.house
+  const where=linked?'School account':r.book.read(i)===p.house?'This browser only':'This visit only'
+  badge=`<p class="room-hint">House ${houses[p.house].name} · ${where}</p>`
+  if(!linked&&schoolHouse)badge+=`<p class="room-hint">Account House · ${houses[schoolHouse].name}</p>`
+  if(!linked&&canSaveHouse(r.cls)&&(s.house==null||schoolHouse)){
+   badge+=btn('house'+i,'Review House for home','au-mini')
+  }
+ }
  const allow=r.wallet.reasons.length&&(!owner||Number.isFinite(s.points))
  const award=r.pending?(i===r.pending.i?btn('retry','Check same change','au-primary'):'<p>Check the previous award first.</p>'):
   r.uncertain.has(i)?btn('refresh','Check school records','au-primary'):
   won?'<p>One Sparkle awarded.</p>'+(r.awards.get(i)?btn('undo'+i,'Undo this award','au-mini'):''):
   allow?`<select aria-label="Award reason" required><option value="">Choose a reason</option>${r.wallet.reasons.map((v,j)=>`<option value="${j}">${clean(v.label)}</option>`).join('')}</select>
   ${btn('give'+i,'Award 1 Sparkle','au-primary',true)}<small>Saves to the school record.</small>`:'<p>No award controls for this visit.</p>'
- popup(r.names[i]+' · Seat '+(i+1),`<div class="court-profile">${portrait(i,172)}<h3>${clean(desc)}</h3>${owner&&p.stage<=0?btn('pet'+i,icon('egg')+(p.stage<0?' Give egg':' Hatch egg'),'au-mini egg-control'):''}${award}<p role="status"></p></div>`)
+ popup(r.names[i]+' · Seat '+(i+1),`<div class="court-profile">${portrait(i,172)}${badge}<h3>${clean(desc)}</h3>${owner&&p.stage<=0?btn('pet'+i,icon('egg')+(p.stage<0?' Give egg':' Hatch egg'),'au-mini egg-control'):''}${award}<p role="status"></p></div>`)
  const select=desk.querySelector('select')
  if(select)select.onchange=()=>{desk.querySelector('[data-do^=give]').disabled=select.value===''}
 }
@@ -284,13 +301,16 @@ async function issue(i,task,reversing=false){
  const status=desk.querySelector('[role=status]')
  if(status)status.textContent=result.message||'Refresh before making another change.'
 }
-function edit(mode,student){
+function edit(mode,student,house){
  if(!owner||busy||loading||closed)return
  const version=revision,r=room
  if(r?.pending)return popup('Check the last award',btn('retry','Check same change','au-primary'))
  const current=()=>!closed&&version===revision&&!!owner&&access.contains(root)
- const valid=()=>current()&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')
- manage({mode,cls:mode==='create'?null:r?.cls,student,run:owner.run,popup,dismiss,valid,
+ const seat=student?r?.kids.indexOf(student):-1
+ const valid=()=>current()&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')&&
+  (!['pet','house'].includes(mode)||isLive(r)&&r.present[seat]&&r.kids[seat]===student&&
+   (mode!=='house'||r.students[seat].house===house&&canSaveHouse(r.cls)))
+ manage({mode,house,cls:mode==='create'?null:r?.cls,student,run:owner.run,popup,dismiss,valid,
   lock:value=>{if(current()){busy=value;const x=desk.querySelector('.room-x');if(x)x.disabled=value}},
   onSaved:async (id,expectedPet)=>{
    if(!current())return
@@ -299,12 +319,23 @@ function edit(mode,student){
    if(!isLive(room)||room.cls.classId!==id||document.hidden)return
    if(mode==='create'&&!room.kids.length)edit('students')
    if(mode==='students'&&room.kids.length)setup()
+   if(mode==='house'){
+    const i=room.kids.findIndex(k=>k.studentId===student.studentId)
+    const fresh=room.kids[i]
+    if(!fresh||!room.present[i]||fresh.name!==student.name||fresh.house!==house){
+     return popup('Check the House record',btn('refresh','Refresh school records','au-primary'))
+    }
+    popup('House saved to account',`<div class="court-profile">${crest(house,72)}
+     <h3>${clean(room.names[i])} · ${houses[house].name}</h3>
+     <p>Open My Riverlight at home or tap Refresh to see the badge.</p></div>`)
+   }
    if(mode==='pet'){
     // Resolve the refreshed identity again. A new class order can move a seat.
     const i=room.kids.findIndex(k=>k.studentId===student.studentId)
     const pet=room.kids[i]?.companion
     if(i<0||!room.present[i]||!pet||room.kids[i].name!==student.name||
-       !expectedPet||pet.species!==expectedPet.species||pet.state!==expectedPet.state||pet.stage!==expectedPet.stage){
+       !expectedPet||pet.species!==expectedPet.species||pet.state!==expectedPet.state||pet.stage!==expectedPet.stage||
+       room.kids[i].balance!==student.balance){
      return popup('Check the pet record',btn('refresh','Refresh school records','au-primary'))
     }
     const egg=pet.state==='egg'&&pet.stage===0,kind=PointsCore.SPARKADE.companion(pet.species)
@@ -379,6 +410,9 @@ async function action(e){
  if(id==='students'&&owner&&r.cls.students.length)return popup('Private roster',`<p class="room-hint">Stop projecting before opening student names and archived records.</p>${btn('roster','Screen sharing is off','au-primary')}`)
  if(id==='roster'&&owner&&desk.open)return edit('students')
  if(id==='edit'||id==='students'||id==='access')return edit(id)
+ if(cmd==='house'&&owner&&desk.open&&canSaveHouse(r.cls)&&r.present[i]&&r.students[i]?.house){
+  return edit('house',r.kids[i],r.students[i].house)
+ }
  if(cmd==='pet'&&r.kids[i]&&r.present[i])return edit('pet',r.kids[i])
  if(id==='custom'&&present().length)return popup('Private ceremony editor',
   `<p class="room-hint">Stop sharing before opening student names or typing questions. For class, use numbered travelers. Private questions stay off the projector.</p>
