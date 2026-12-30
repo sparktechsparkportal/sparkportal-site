@@ -11,6 +11,8 @@ import {createMirror} from './mirror.js?v=3'
 import {avatarBook,avatarEditor} from './wardrobe.js?v=1'
 import {icon,crest,houses,letters} from './art.js'
 import {wallet} from './give.js'
+import {awardGroup} from './bonus.js?v=1'
+import {bonusForm} from './bonus-form.js?v=1'
 
 const $=id=>document.getElementById(id)
 const access=$('access'),root=$('screen'),desk=$('desk'),toast=$('toast')
@@ -23,6 +25,8 @@ const home=local('./my.html')
 const studentURL=code=>home+'?class='+encodeURIComponent(code)
 const isLive=r=>!closed&&r===room&&!!r&&access.contains(root)
 let portal,attendanceReturn
+const arcadeLink='<a href="riverlight/arcade.html" class="room-link">'+icon('play')+' Arcade</a>'
+const intent=new URLSearchParams(location.search).get('open')
 function endLaunch(message='The class could not be verified. Check the class in SPARK Portal and open the lesson again.'){
  dispose()
  document.documentElement.classList.remove('room-hidden')
@@ -122,11 +126,12 @@ async function list(){
    return await load(chosen)
   }
   const selected=all
+  const prompt=lessonEntry?'Teach a lesson':intent==='bonus'?'Give Sparkles':intent==='pets'?'Pets & eggs':'My classes'
   if(!selected.length){
    status('No active classes','Create a class to add your first students.',btn('create','Create a class','au-primary')+btn('list','Refresh')+`<a href="${local('./#trail')}" class="rl-btn">Practice</a>`);return
   }
-  root.innerHTML=`<section class="school-wrap"><header><div>${emblem}</div>${btn('exit','Sign out')}</header>
-   <section class="school-list"><div class="rl-eyebrow">${today()}</div><h1>My classes</h1>
+  root.innerHTML=`<section class="school-wrap"><header><div>${emblem}</div><nav class="class-nav">${arcadeLink}${btn('exit','Sign out')}</nav></header>
+   <section class="school-list"><div class="rl-eyebrow">${today()}</div><h1>${prompt}</h1>${prompt==='My classes'?'':'<p class="pick-instruction">Choose your class.</p>'}
    <div class="school-groups">${selected.map(c=>btn('load',`<span><strong>${clean(c.title||c.code)}</strong>${c.title&&c.title!==c.code?`<small>${clean(c.code)}</small>`:''}</span>${icon('right')}`,'room-group')).join('')}${btn('create',icon('plus')+' Create a class','room-group new-room')}</div>
    <footer>${btn('list',icon('refresh')+' Refresh','room-link')}<a href="${local('./#trail')}">Practice courtyard</a><a href="${home}">Student sign-in</a></footer>
    </section></section>`
@@ -153,7 +158,14 @@ async function load(chosen,afterSave=false){
   if(!found||!afterSave&&found.code!==chosen.code)throw Error('No class')
   chosen=found
   await enter(d.cls,{chosen,run:owner.run,behaviours:d.behaviours,back:list,logout:owner.logout},version,absent,outfits,lessonEntry&&!afterSave)
-  if(lessonEntry&&!afterSave&&version===revision&&room){loading=false;await play('lesson')}
+  if(!afterSave&&version===revision&&room){
+    loading=false
+    if(lessonEntry)await play('lesson')
+    else if(!portal&&room.kids.length&&owner){
+     if(intent==='pets')nursery()
+     if(intent==='bonus')bonus()
+    }
+   }
  }catch{if(version===revision)failure()}
  finally{if(version===revision)loading=false}
 }
@@ -236,7 +248,12 @@ function draw(){
   <div class="court-intro"><p>${today()}${title&&title!==r.code?' · '+clean(r.code):''}</p><h1>${clean(title||r.code)}</h1><div>${r.pending?'Check the last award before giving another.':n?owner?(r.wallet.reasons.length?'Tap a portrait to edit the avatar, manage a pet or give a Sparkle.':'Tap a portrait to edit the avatar or manage a pet.'):r.wallet.reasons.length?'Choose a student to give a Sparkle.':'Choose a student to see their companion.':'Take attendance to begin.'}</div></div>
   <div class="court-cast ${n>5?'crowd':''}" style="--columns:${Math.min(5,n>5?Math.ceil(n/2):n)}" data-size="${n}">
    ${n?ids.map(hero).join(''):btn('attendance','Take attendance','au-primary')}</div>
-  <footer>${btn('lesson',icon('book')+' Teach lesson','au-primary')}${canPlay?btn('activities','Games'):''}</footer>
+  <footer class="room-actions">
+    ${canPlay?btn('vault',icon('play')+' Word Detective','au-primary')+btn('activities','Arcade'):''}
+    ${owner&&n?btn('bonus',icon('sparkle')+' Give Sparkles'):''}
+    ${owner?btn('pets',icon('egg')+' Pets & eggs'):''}
+    ${btn('lesson',icon('book')+' Lessons')}
+   </footer>
  </section>`
 }
 function setup(){
@@ -280,15 +297,57 @@ function nursery(){
  const {companion}=PointsCore.SPARKADE
  const rows=r.kids.map((s,i)=>{
   const pet=s.companion,kind=companion(pet?.species),egg=kind&&pet.state==='egg'&&pet.stage===0
-  const ready=!pet&&Number.isFinite(s.balance)
+  const ready=!pet&&Number.isFinite(s.balance)&&s.balance>=PointsCore.SPARKADE.EGG_MARK
   const rank=!r.present[i]?4:egg?0:ready?1:!pet?2:3
-  const verb=['Hatch egg','Give egg','Check record','View pet','Away'][rank]
-  const detail=kind?kind.name+(egg?' egg':''):pet?'Check record':rank===1?'Choose a companion':'No companion yet'
+  const verb=['Hatch egg','Give egg',Number.isFinite(s.balance)?'Choose pet':'Check record','View pet','Away'][rank]
+  const detail=kind?kind.name+(egg?' egg':''):pet?'Check record':rank===1?'Choose a companion':!pet&&Number.isFinite(s.balance)?s.balance+' / '+PointsCore.SPARKADE.EGG_MARK+' Sparkles':'No companion yet'
   return {rank,row:btn('pet'+i,portrait(i,56)+`<span>${clean(r.names[i])}<small>${clean(detail)}</small></span><b>${verb}</b>`,'nest-row'+(rank<2?' nest-ready':''),rank===4)}
  }).sort((a,b)=>a.rank-b.rank)
- popup('Pets & eggs',`<p class="room-hint">Choose a free egg with the child. The school checks each request. You decide when to hatch it.</p>
+ popup('Pets & eggs',`<p class="room-hint">Eggs are free at 10 Sparkles. Choose together, then hatch when you’re ready.</p>
   <div class="nest">${rows.map(item=>item.row).join('')}</div>
+   ${present().length?btn('bonus',icon('sparkle')+' Give Sparkles','au-primary'):''}
   ${btn('refresh','Refresh school records','au-mini')}`)
+}
+function bonus(){
+ const r=room
+ if(!owner||portal||!isLive(r)||loading||busy||game||!present().length)return
+ if(r.pending)return popup('Check the last award',btn('retry','Check same change','au-primary'))
+ if(r.uncertain.size)return popup('Check school records',btn('refresh','Refresh school records','au-primary'))
+ const ids=present(),reasons=r.wallet.reasons
+ if(!reasons.length)return popup('Give Sparkles','<p>This class needs an active one-Sparkle reason.</p>'+btn('refresh','Refresh school records','au-primary'))
+ bonusForm({popup,title:r.code,names:ids.map(i=>r.names[i]),reasons,send:async (indexes,amount,reason)=>{
+  if(busy||!isLive(r)||!owner||!desk.open||!indexes.length||!reasons.includes(reason))return
+  const targets=indexes.map(j=>ids[j])
+  const valid=()=>isLive(r)&&!!owner&&!document.hidden&&!document.documentElement.classList.contains('room-hidden')&&
+    targets.every(i=>r.present[i]===true)
+  if(!valid())return
+  const recipients=targets.map(i=>{
+   const {studentId,name,points,balance}=r.kids[i]
+   return {studentId,name,balance,points:points+(r.awards.has(i)?1:0)}
+  })
+  busy=true
+  popup('Giving Sparkles','<p role="status">Checking the register and saving this award…</p>')
+  const result=await awardGroup({run:owner.run,cls:r.cls,recipients,reason,amount,valid})
+  if(!isLive(r))return
+  busy=false
+  if(result.status!=='saved'){
+   if(result.status==='uncertain')targets.forEach(i=>r.uncertain.add(i))
+   return popup('Check school records','<p role="alert">'+(result.status==='uncertain'?
+    'The school did not confirm every change. Check the balances before giving more.':
+    'Nothing was sent. Check the class, reason and balances before trying again.')+'</p>'+btn('refresh','Refresh school records','au-primary'))
+  }
+  // Read back by stable identity after the whole group is committed. Never replay a write.
+  await load(r.options.chosen,true)
+  if(!isLive(room)||room.cls.classId!==r.cls.classId||document.hidden)return
+  const confirmed=recipients.every(t=>room.kids.some(k=>k.studentId===t.studentId&&k.name===t.name&&
+   k.balance===t.balance+amount&&k.points===t.points+amount))
+  if(!confirmed){
+   room.kids.forEach((_,i)=>room.uncertain.add(i))
+   return popup('Review the award','<p>The school accepted this award. Check the latest balances before giving more.</p>'+btn('refresh','Refresh school records','au-primary'))
+  }
+  popup('Sparkles saved','<p role="status">+'+amount+' for '+targets.map(i=>clean(r.names[i])).join(', ')+'.</p>'+
+    btn('pets',icon('egg')+' Pets & eggs','au-primary')+btn('close','Back to courtyard','au-mini'))
+ }})
 }
 function attendance(){
  popup('Who’s here?',`<div class="attend">${room.names.map((name,i)=>`<label><input type="checkbox" data-person="${i}" ${room.present[i]?'checked':''}>${clean(name)} <small>Seat ${i+1}</small></label>`).join('')}</div>
@@ -440,6 +499,40 @@ function edit(mode,student,house){
    }
   }})
 }
+// Project only seat numbers. A private class can only reappear after the
+// teacher closes the projected view and the existing register check passes.
+async function playArcade(mode){
+ const r=room
+ if(!isLive(r)||portal||game||busy||loading||!present().length||r.kids.length>10)return
+ dismiss();loading=true;stop();game='arcade'
+ clearTimeout(alertTimer);toast.replaceChildren();toast.classList.remove('shown')
+ const cover=roll=>{
+  if(!isLive(r))return
+  stop();game=roll?'roll':'back'
+  status('Game closed','Stop projecting before showing student names.',btn('returnroom','Sharing is off · '+(roll?'Attendance':'Courtyard'),'au-primary'))
+ }
+ status('Arcade','Opening the game…')
+ try{
+  const {openEvent}=await import('./events.js?rooms=6')
+  if(!isLive(r))return
+  if(document.hidden)return cover(false)
+  stopGame=openEvent(root,{mode,code:r.code,scope:r.scope,sound,present:present(),
+   players:r.students.map((_,i)=>({name:'Seat '+(i+1),pet:i%5,stage:-1})),
+   portrait:(i,px)=>crest(letters[i%5],px),onLeave:()=>cover(false),onAttendance:()=>cover(true)})
+ }catch{if(isLive(r))cover(false)}
+ finally{if(isLive(r))loading=false}
+}
+async function returnRoom(){
+ const r=room,roll=game==='roll'
+ if(!isLive(r)||portal||(!roll&&game!=='back')||loading||busy)return
+ loading=true
+ try{
+  if(owner&&!await verifyRoom(r))return isLive(r)&&failure()
+  if(!isLive(r)||document.hidden)return
+  draw();if(roll)attendance()
+ }catch{if(isLive(r))failure()}
+ finally{if(isLive(r))loading=false}
+}
 async function play(mode){
  const r=room
  if(!r||loading||busy||game)return
@@ -560,7 +653,7 @@ async function action(e){
   if(portal)return dismiss()
   return draw()
  }
- if(id==='refresh')return owner?load(r.options.chosen):location.reload()
+ if(id==='refresh')return owner?load(r.options.chosen,true):location.reload()
  if(id==='sound'){sound=!sound;tools();desk.querySelector('[data-do=sound]')?.focus();return}
  if(id==='copy'){
   const status=desk.querySelector('[role=status]')
@@ -575,7 +668,10 @@ async function action(e){
  }
  if(cmd==='undo'&&!r.pending)return issue(i,r.awards.get(i),true)
  if(cmd==='retry'&&r.pending)return issue(r.pending.i,r.pending.task,r.pending.reversing)
- if(['lesson','activities'].includes(id))return play(id)
+ if(id==='bonus'&&owner)return bonus()
+  if(id==='returnroom')return returnRoom()
+  if(['vault','activities'].includes(id))return playArcade(id)
+  if(id==='lesson')return play(id)
 }
 let visibilityId=0
 async function visibility(){
@@ -621,7 +717,8 @@ async function start(){
  // The shared sign-in uses hash links meant for the original single-page app.
  const gate=access.querySelector('.schoolGate')
  if(gate){
-  const routes={'#student':'my.html','#practice':'./#trail','#classes':'classes.html','#teacher':'classes.html'}
+   if(!portal)gate.querySelector('article')?.insertAdjacentHTML('beforeend',arcadeLink)
+   const routes={'#student':'my.html','#practice':'./#trail','#classes':'classes.html','#teacher':'classes.html'}
   for(const link of gate.querySelectorAll('a'))if(routes[link.getAttribute('href')])link.href=local(routes[link.getAttribute('href')])
   const note=gate.querySelector('[data-note]')
   if(gate.classList.contains('teacherGate')&&note)note.textContent=ownerOnly?'Sign in as the owner to manage classes and pets.':'Open your SPARK classes with your school account.'

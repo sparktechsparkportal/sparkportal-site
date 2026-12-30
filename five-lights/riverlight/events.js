@@ -4,7 +4,7 @@ import * as art from './art.js?rooms=4'
 import {classCode} from './roster.js'
 import {decks} from '../aurora/decks.js'
 import {mount as activities,modes as games} from './activities.js?rooms=5'
-import {mount as vault} from './vault.js?rooms=5'
+import {mount as vault} from './vault.js?rooms=6'
 import {mount as cup} from './cup.js?rooms=5'
 import {mount as mission,isSolved} from './mission.js?rooms=3'
 import {mount as starlight} from './starlight.js?rooms=4'
@@ -16,20 +16,26 @@ const caseSet=()=>({dojo:0,solved:[],attempts:[],caseIndex:0})
 const visits=new Map()
 let watching=false
 
-export function openEvent(root,{mode,code,players,present,onLeave,onAttendance,sound,scope,portrait,lesson}){
+export function openEvent(root,{mode,code,players,present,onLeave,onAttendance,sound,scope,portrait,lesson,arcade}){
  if(!Object.hasOwn(events,mode)||!classCode(code)||typeof scope!=='string'||!/^[a-f0-9]{64}$/i.test(scope)||
     !Array.isArray(players)||!players.length||players.length>10||players.some(p=>typeof p?.name!=='string'||!p.name.trim())||
     !Array.isArray(present)||!present.length||new Set(present).size!==present.length||
     present.some(id=>!Number.isInteger(id)||id<0||id>=players.length))throw Error('Check class and attendance')
  const ids=present.slice()
  const date=new Date(Date.now()+9*3600000).toISOString().slice(0,10)
- const key=scope+'|'+date+(lesson?'|'+lesson.slot+'|'+ids.join('.'):'')
+ if(arcade&&(lesson||!['activities','vault'].includes(mode)||!Number.isInteger(arcade.index)||
+    !modes[arcade.index]||!Number.isInteger(arcade.deck)||!decks[arcade.deck]))throw Error('Unknown game')
+ const key=scope+'|'+date+(lesson?'|'+lesson.slot+'|'+ids.join('.'):arcade?'|arcade|'+
+    (mode==='vault'?'vault':arcade.index+'|'+arcade.deck):'')
  if(!visits.has(key))visits.set(key,{ship:lesson?.day===1,towerCases:caseSet(),shipCases:caseSet(),round:null,deck:0,mode:'rally'})
  const visit=visits.get(key)
  const state={
   players:players.map(({name,pet,stage,house},id)=>({id,name:lesson?'Seat '+(id+1):name,house:art.letters.includes(house)?house:null,
    pet:Number.isInteger(pet)&&pet>=0&&pet<5?pet:0,stage:Number.isInteger(stage)&&stage>=0&&stage<=5?stage:-1})),
   size:players.length,teams:[ids],teacher:{},date,sound:!!sound,round:visit.round,deck:visit.deck,mode:visit.mode
+ }
+ if(arcade&&mode==='activities'&&!state.round){
+  state.mode=modes[arcade.index].id;state.deck=arcade.deck;state.arcLaunch=true
  }
  const link=new URL('./my.html',import.meta.url)
  link.searchParams.set('class',classCode(code))
@@ -47,7 +53,7 @@ export function openEvent(root,{mode,code,players,present,onLeave,onAttendance,s
   if(toastNode){toastNode.classList.remove('shown');toastNode.textContent=''}
  }
  function music(s,cue){
-  if(disposed||!s.sound||cue!=='hatch'||document.hidden){recording?.pause();return}
+  if(disposed||!s.sound||cue!=='hatch'||document.hidden||arcade?.offline){recording?.pause();return}
   recording??=new Audio(new URL('./riverlight.mp3',import.meta.url).href)
   recording.volume=.4;recording.currentTime=33.7
   recording.play().catch(()=>{})
@@ -70,7 +76,7 @@ export function openEvent(root,{mode,code,players,present,onLeave,onAttendance,s
   visit.round=state.round;visit.deck=state.deck;visit.mode=state.mode
   return true
  }
- const api={...art,state,lesson:!!lesson,decks:lesson?[lesson.deck]:decks,modes,escape,go,save,toast,chime,music,
+ const api={...art,state,arcade:!!arcade,lesson:!!lesson,decks:lesson?[lesson.deck]:decks,modes,escape,go,save,toast,chime,music,
   eventScope:scope,eventMemory:visit,classLabel:lesson?'Speaking practice':escape(classCode(code)),studentLink:escape(link.href),
   hero:(p,px)=>lesson?art.crest(art.letters[p.id%5],px):portrait(p.id,px),roleName:id=>escape(state.players[id].name),
   present:()=>ids.slice(),daily:()=>visit.ship?visit.shipCases:visit.towerCases,

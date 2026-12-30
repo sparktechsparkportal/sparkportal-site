@@ -52,7 +52,7 @@ export function mount(root,api){
  const point=n=>n>0?'+'+n:String(n)
  function header(){
   const timed=game&&!['invite','score'].includes(game.phase)
-  return `<header class="v-head">${overlay||game?.phase==='score'?'':game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.lesson?' Lesson':api.eventScope?' Class':' Lesson'))}
+  return `<header class="v-head">${overlay||game?.phase==='score'?'':game?b('pause',icon('pause')+' Pause'):b('exit',icon('left')+(api.arcade?' Arcade':api.lesson?' Lesson':api.eventScope?' Class':' Lesson'))}
    <div><strong>Word Detective</strong> ${timed?'<time>'+clock(timer())+'</time>':''}</div>
    <div>${overlay?'':b('rulebook',icon('book')+' Rules')}<span class="v-score">${day.dojo+(game?.phase==='score'?net(game):0)} game XP</span></div></header>`
  }
@@ -65,12 +65,12 @@ export function mount(root,api){
   const credits=api.eventScope?`<a href="${new URL('./photos/credits.html',import.meta.url).href}" target="_blank" rel="noopener noreferrer">Photo credits</a>`:'<a href="./photos/credits.html">Photo credits</a>'
   return frame(`<section class="v-intro"><div class="v-art">${api.pet({stage:1,pet:wed?1:0},179,2)}${api.letters.map((key,j)=>`<i style="--n:${j}">${crest(key,56)}</i>`).join('')}</div>
    <div class="v-brief">${lights}${tag((wed?'The lost ship':'The lantern tower')+' · '+day.attempts.length+' / 4 cases')}
-   <h1>${complete?day.solved.length===4?'The gates are open!':'The expedition is over':'The five seals'}</h1>
+   <h1>${complete?day.solved.length===4?'The gates are open!':'The expedition is over':'Word Detective'}</h1>
    <p>${complete?'Your class earned '+day.dojo+' game XP. Which clue helped you most?':'Detective, turn away and listen for five clues. Say each answer in a full sentence. Then try the bonus word for double XP.'}</p>
    ${complete?'':`<div class="v-picks">${cards.map((_,i)=>b('case'+i,day.attempts.includes(i)?icon('check'):'Case '+(i+1),'v-choice','aria-pressed="'+(current===i)+'" '+(day.attempts.includes(i)?'disabled':''))).join('')}</div>
    <label>Detective <select aria-label="Detective" data-detective>${names.map(i=>'<option value="'+i+'" '+(i===detective?'selected':'')+'>'+seat(i)+'</option>').join('')}</select></label>`}
-   <div class="rl-strip">${complete?gold('exit',api.lesson?'Back to lesson':api.eventScope?'Back to class':'Continue lesson'):gold('open','Start case '+icon('right'))}
-   ${complete?b('replay','Play again'):b('class',api.eventScope?'Attendance':'Seats')}</div>
+   <div class="rl-strip">${complete?gold('exit',api.arcade?'Back to arcade':api.lesson?'Back to lesson':api.eventScope?'Back to class':'Continue lesson'):gold('open','Start case '+icon('right'))}
+   ${complete?b('replay','Play again'):b('class',api.arcade?'Seats':api.eventScope?'Attendance':'Seats')}</div>
    <p class="v-game-note">Five words in one sentence · 5 XP &nbsp; / &nbsp; All six · 10 XP<br>Game XP stays in Word Detective.</p><div class="v-fine">${b('edit','Edit bonuses','au-link')} ${credits} · ${api.eventScope?b('set','Switch to '+(wed?'The lantern tower':'The lost ship'),'au-link'):b('exit','Lesson menu','au-link')}</div>
    </div></section>`)
  }

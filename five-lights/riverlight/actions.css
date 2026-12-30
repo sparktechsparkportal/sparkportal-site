@@ -1,0 +1,26 @@
+.class-nav{display:flex;align-items:center;gap:20px}
+.school-wrap .pick-instruction{font-size:18px;margin:-15px 0 20px}
+.school-room .room-actions{gap:10px;padding-block:12px}
+.school-room .room-actions button{min-height:50px;font-size:clamp(16px,1.35vw,21px);padding:10px clamp(13px,1.55vw,24px)}
+.school-room .room-actions button[data-do=bonus]{background:#0e4a4c;color:#ffeaab;border-color:#8ce3cf}
+.school-room .room-actions button[data-do=bonus]:hover{background:#116567}
+.school-room .room-actions button[data-do=pets] svg{color:#ffa65d}
+.schoolGate .room-link{display:flex;justify-content:center;gap:7px;color:inherit}
+@media(max-width:920px){
+ .school-room .room-actions button{font-size:15px;min-height:46px;padding:8px 12px}
+ .school-room .room-actions{gap:8px}
+}
+@media(max-width:780px){
+ .school-room .court-cast{order:2}
+ .school-room .room-actions{padding-block:0}
+ .school-room .room-actions{display:grid;grid-template-columns:1fr 1fr;width:min(100%,480px);margin:auto}
+ .school-room .room-actions button:first-child{grid-column:1/-1}
+ .school-room .room-actions button{padding:8px 5px;gap:5px}
+ .class-nav{gap:10px}
+}
+@media(max-width:430px){
+ .class-nav a svg,.school-room .room-actions .rl-btn svg{display:none}
+ .school-wrap>header img{width:106px}
+ .class-nav .rl-btn{font-size:14px}
+ .school-room .room-actions button{font-size:14px}
+}

@@ -16,6 +16,7 @@ async function route(){
  const id=++visit;
  leave?.();leave=null;
  const hash=teacherLanding(location.hash.slice(1));
+ if(hash==='arcade'){location.replace('./riverlight/arcade.html');return}
  if(hash==='castle'){location.replace('./castle.html?v=19');return}
  const selected=selectedClass(hash);
  try{
@@ -25,6 +26,10 @@ async function route(){
    document.title='SPARKADE · '+(hash==='student'?'Student sign-in':['practice','pets','preview','classroom'].includes(hash)?'Practice class':hash==='practice-student'?'Student practice':'My classes');
    ui.innerHTML='<div class="school-loading" role="status">Opening SPARKADE…</div>';
    leave=mountSchool(ui,selected?'classes':hash,selected);
+   if(hash==='teacher'){
+    const card=ui.querySelector('.schoolGate article')
+    if(card)card.insertAdjacentHTML('beforeend','<p><a href="./riverlight/arcade.html">Arcade</a> · <a href="./riverlight/arcade.html?play=detective">Word Detective</a></p>')
+   }
   }else{
    const {mountGame}=await import('./game.js?v=220');
    if(id===visit)leave=mountGame(hash);

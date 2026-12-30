@@ -1,0 +1,16 @@
+.bonus-form{display:grid;gap:8px;width:100%;text-align:left;color:#152746}
+.bonus-form .bonus-class{margin:0;font-weight:800;color:#236254}
+.bonus-form .bonus-top,.bonus-form .bonus-list label,.bonus-presets{display:flex;align-items:center;gap:8px}
+.bonus-form .bonus-top{justify-content:space-between}
+.bonus-form .bonus-top button{font-size:15px;color:#165783;text-decoration:underline}
+.bonus-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:30dvh;overflow:auto}
+.bonus-list label{border-radius:10px;background:#fffdf8;padding:8px;cursor:pointer;min-height:44px;border:1px solid #cec5ac;overflow-wrap:anywhere}
+.bonus-list label:has(:checked){background:#e0f4eb;border-color:#54a68e}
+.bonus-list input{width:18px;height:18px;flex:none;accent-color:#12544a;margin:0}
+.bonus-amount{font-weight:850;margin:6px 0 0}
+.bonus-form .bonus-presets>*{font-weight:850;font-size:19px;color:#142744;height:46px;width:0;flex:1;border-radius:10px;background:#fffdf9;border:1px solid #b4b7bf;text-align:center}
+.bonus-form .bonus-presets [aria-pressed=true]{color:white;background:#174365;border-color:#032b4e}
+.bonus-form .bonus-note{font-size:14px;line-height:1.35;color:#47576b;margin:5px 0 0}
+.bonus-form select{width:100%;min-height:44px;background:white;color:#152746;border:1px solid #a2a8ab;border-radius:10px;padding:0 10px}
+#desk .bonus-form .au-primary{margin:3px 0 0}
+@media (max-height:670px){.bonus-form{gap:4px}.bonus-list{max-height:24dvh}}
