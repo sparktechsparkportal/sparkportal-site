@@ -712,16 +712,40 @@ async function start(){
  window.addEventListener('pagehide',dispose,{once:true})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  artWatch.observe(document.body,{childList:true,subtree:true})
- const ownerOnly=new URLSearchParams(location.search).has('manage')
+ const ownerOnly=new URLSearchParams(location.search).has('manage')||(!portal&&['bonus','pets'].includes(intent))
  stopSignIn=signInTeacher(access,signedIn,'',staff,false,ownerOnly)
  // The shared sign-in uses hash links meant for the original single-page app.
  const gate=access.querySelector('.schoolGate')
  if(gate){
-   if(!portal)gate.querySelector('article')?.insertAdjacentHTML('beforeend',arcadeLink)
-   const routes={'#student':'my.html','#practice':'./#trail','#classes':'classes.html','#teacher':'classes.html'}
-  for(const link of gate.querySelectorAll('a'))if(routes[link.getAttribute('href')])link.href=local(routes[link.getAttribute('href')])
-  const note=gate.querySelector('[data-note]')
-  if(gate.classList.contains('teacherGate')&&note)note.textContent=ownerOnly?'Sign in as the owner to manage classes and pets.':'Open your SPARK classes with your school account.'
+  const routes={'#student':'my.html','#practice':'arcade.html?play=practice','#classes':'classes.html','#teacher':'classes.html'}
+  const heading=gate.querySelector('h1'),note=gate.querySelector('[data-note]')
+  // The same gate may fall back to manual sign-in after a session expires.
+  // Keep the teacher's destination visible without changing verification.
+  const decorate=()=>{
+   for(const link of gate.querySelectorAll('a')){
+    const href=link.getAttribute('href')
+    if(Object.hasOwn(routes,href))link.href=local(routes[href])
+   }
+   if(portal||!heading||!note)return
+   const bonus=intent==='bonus'
+   const manual=gate.classList.contains('teacherGate')&&gate.querySelector('[data-google]')
+   const denied=bonus&&heading.textContent==='Pets & eggs'&&note.textContent.startsWith('Only the class owner')
+   if(!manual&&!denied)return
+   const title=bonus?'Give Sparkles':intent==='pets'?'Pets & eggs':lessonEntry?'Lessons':'My classes'
+   const message=denied?'Only the class owner can give group Sparkles.':
+    bonus?'Sign in as the class owner, then choose a class and the students to reward.':
+    intent==='pets'?'Sign in as the class owner to choose or hatch an egg.':
+    lessonEntry?'Sign in with your school account to choose a class and teach a lesson.':
+    ownerOnly?'Sign in as the owner to manage classes and pets.':'Open your SPARK classes with your school account.'
+   if(heading.textContent!==title)heading.textContent=title
+   if(note.textContent!==message)note.textContent=message
+   const back=gate.querySelector('.back')
+   if(back&&manual){back.href=local('arcade.html');if(back.textContent!=='Back to Arcade')back.textContent='Back to Arcade'}
+  }
+  decorate()
+  const watcher=new MutationObserver(decorate)
+  watcher.observe(gate,{childList:true,subtree:true})
+  window.addEventListener('pagehide',()=>watcher.disconnect(),{once:true})
  }
 }
 start()
